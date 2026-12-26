@@ -82,9 +82,15 @@ GitHub Pagesで配信しているWeb画面を維持するため、ドメイン�
 
 現行Crossoverの定期監査による1語の修正には、`audit_crossover_words` の
 `content_revision` と子行stable IDを用いて、`preview_crossover_content_change` →
-本人が差分・影響範囲を承認 → 同じ引数・`proposal_hash`・`confirm:true` による
+本人の承認範囲・差分・影響範囲を確認 → 同じ引数・`proposal_hash`・`confirm:true` による
 `apply_crossover_content_change` → `list_crossover_content_history`/再取得を使用します。
-読取は `vocab:read`、実行は `vocab:read vocab:write`。共有語・旧版・試作版は編集不可。
+読取は `vocab:read`、実行は `vocab:read vocab:write`。既定モードは現行専用、共有語は拒否。
+明確な既存の発音・語義・派生語訳・フレーズ訳の誤りに限る共有訂正は
+`mode:"shared_objective"`・`evidence:{kind,source,finding}` を明示してプレビューし、
+全所属（stable list ID・名前・掲載位置）を確認、実行に `confirm_shared:true` も必須です。
+共有の所属、語revision、旧値の競合は拒否します。メモ、品詞、バッジ、綴り、語の移動・追加・削除・版組整理は
+共有モードの対象外。旧版・試作版・他のリストに同じマスターIDが存在する場合だけ影響します。
+新しい引数が認証済み接続に公開されない間は共有訂正を保留してください。
 主見出しIPA訂正は自動音声生成を保留し、外部APIや音源削除は行いません。
 詳細な制限・保留解除の扱いは [AUDIT.md](../AUDIT.md) を参照してください。
 

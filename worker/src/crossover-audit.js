@@ -140,7 +140,7 @@ async function auditWords(db, args) {
   const records = result.results.slice(0, limit).map(row => {
     const record = { ...row, ...Object.fromEntries(
       ["other_memberships", "senses", "derivatives", "phrases", "tags"].map(k => [k, json(row[k])])) };
-    return { ...record, note_write_eligible: record.other_memberships.length === 0, content_write_eligible: record.other_memberships.length === 0, ...diagnoseWord(record) };
+    return { ...record, note_write_eligible: record.other_memberships.length === 0, content_write_eligible: record.other_memberships.length === 0, content_shared_objective_preview_eligible: record.other_memberships.length > 0, ...diagnoseWord(record) };
   });
   return { list_id: LIST_ID, section_id:args.section_id ?? null, count: records.length, records,
     next_after_id: result.results.length > limit ? records.at(-1).id : null,

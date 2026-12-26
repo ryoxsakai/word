@@ -403,6 +403,190 @@ try {
   await reconcileAutomaticAudioJobs(env);
   assert.equal(await db.prepare("SELECT 1 FROM word_audio_jobs WHERE word_id='safe-test'").first(),null);
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM crossover_audit_guard").first()).n,0);
+  // Explicit shared objective corrections use the same protected tool, and
+  // never broaden the legacy note/slot paths. All fixture data are synthetic.
+  await db.exec(normalizeSql(`
+    INSERT INTO lists(id,name) VALUES('sample-fixture','試作版'),('oxford-fixture','Other word list'),('race-fixture','Race list');
+    INSERT INTO words(id,spelling,pronunciation,notes,audio_url) VALUES
+      ('shared-test','shared-test','old-ipa','keep memo','/old-shared-audio');
+    INSERT INTO list_items(list_id,word_id,no,branch,section_id,label_id) VALUES
+      ('crossover-v3','shared-test',40,0,1,1),('legacy','shared-test',41,0,null,null),
+      ('sample-fixture','shared-test',42,0,null,null),('oxford-fixture','shared-test',43,0,null,null);
+    INSERT INTO senses(word_id,pos,meaning,pronunciation,is_primary,sort_order) VALUES
+      ('shared-test','名','old meaning','old sense ipa',1,0),('shared-test','動','keep sense',NULL,0,1);
+    INSERT INTO derivatives(word_id,word,pos,meaning) VALUES ('shared-test','shared derivative','形','old derivative meaning');
+    INSERT INTO examples(word_id,sentence,translation,type) VALUES ('shared-test','shared phrase','old phrase translation','phrase');
+    INSERT INTO word_audio(word_id,variant_key,ipa,source_spelling,provider,voice_id,model_id,object_key,generated_at)
+      VALUES ('shared-test','primary','old-ipa','shared-test','elevenlabs','old','old','test-shared.mp3',datetime('now'));
+  `));
+  const sharedEntry=()=>rpc("audit_crossover_words",{section_id:1,after_id:"shared",limit:10}).then(ok).then(x=>x.records.find(w=>w.id==="shared-test"));
+  const memberships=()=>db.prepare(`SELECT li.list_id,l.name,li.no,li.branch,li.section_id,li.label_id
+    FROM list_items li JOIN lists l ON l.id=li.list_id WHERE li.word_id='shared-test' ORDER BY li.list_id`).all().then(x=>x.results);
+  const snapshot=await memberships();
+  let sharedWord=await sharedEntry();
+  assert.equal(sharedWord.content_write_eligible,false);
+  assert.equal(sharedWord.content_shared_objective_preview_eligible,true);
+  assert.equal(sharedWord.note_write_eligible,false);
+  const s1=sharedWord.senses[0].id,s2=sharedWord.senses[1].id,d1=sharedWord.derivatives[0].id,p1=sharedWord.phrases[0].id;
+  const sharedEdit={word_id:"shared-test",mode:"shared_objective",expected_revision:sharedWord.content_revision,
+    reason:"synthetic objectively wrong pronunciation and translations",
+    evidence:{kind:"dictionary",source:"synthetic reference page 1",finding:"confirmed old IPA and translations are incorrect"},
+    patches:[
+      {scope:"word",field:"pronunciation",value:"new-ipa"},
+      {scope:"sense",row_id:s1,field:"pronunciation",value:"new sense ipa"},
+      {scope:"sense",row_id:s1,field:"meaning",value:"new meaning"},
+      {scope:"derivative",row_id:d1,field:"meaning",value:"new derivative meaning"},
+      {scope:"phrase",row_id:p1,field:"translation",value:"new phrase translation"}
+    ]};
+  const {mode:omittedMode,evidence:omittedEvidence,...defaultShared}=sharedEdit;
+  await fail("preview_crossover_content_change",defaultShared,/Shared word master entry/);
+  await fail("preview_crossover_content_change",{...defaultShared,mode:"current_only"},/Shared word master entry/);
+  await fail("preview_crossover_content_change",{...defaultShared,mode:"shared_objective"},/requires evidence/);
+  await fail("preview_crossover_content_change",{...sharedEdit,evidence:{...sharedEdit.evidence,kind:"style"}},/Invalid/);
+  await fail("preview_crossover_content_change",{...sharedEdit,evidence:{...sharedEdit.evidence,source:"  "}},/Invalid/);
+  for(const patch of [
+    {scope:"word",field:"notes",value:"shortened memo"},
+    {scope:"word",field:"polysemous_caution",value:true},
+    {scope:"word",field:"related_words",value:"other words"},
+    {scope:"sense",row_id:s1,field:"pos",value:"動"},
+    {scope:"derivative",row_id:d1,field:"word",value:"new alias"},
+    {scope:"phrase",row_id:p1,field:"sentence",value:"new phrase"},
+  ])await fail("preview_crossover_content_change",{...sharedEdit,patches:[patch]},/permits only existing/);
+  await fail("preview_crossover_content_change",{...sharedEdit,patches:[{scope:"sense",row_id:s2,field:"pronunciation",value:"new content"}]},/cannot add missing/);
+  await fail("preview_crossover_content_change",{...sharedEdit,patches:[{scope:"sense",row_id:s1,field:"pronunciation",value:null}]},/clear a value/);
+  await fail("preview_crossover_content_change",{...sharedEdit,patches:[{scope:"sense",row_id:foreign,field:"meaning",value:"not this word"}]},/Stable row ID/);
+  await fail("preview_crossover_content_change",{...sharedEdit,word_id:"safe-test",expected_revision:word.content_revision},/actually shared/);
+  // Neither auth alias nor the new opt-in changes access scopes.
+  for(const path of ["/mcp","/mcp-write"]){
+    assert.equal((await rpc("vocab.preview_crossover_content_change",sharedEdit,null,path)).status,401);
+    assert.equal((await rpc("vocab.apply_crossover_content_change",sharedEdit,read,path)).status,403);
+  }
+  // Both production entry points expose the additive optional inputs and
+  // preserve the old required fields for previously authorized clients.
+  for(const path of ["/mcp","/mcp-write"]){
+    const response=await handleMcpRoute(new Request(origin+path,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})
+    }),env);
+    assert.equal(response.status,200);
+    const schemaTools=(await response.json()).result.tools;
+    for(const prefix of ["","vocab."]){
+      const previewSchema=schemaTools.find(t=>t.name===prefix+"preview_crossover_content_change").inputSchema;
+      const applySchema=schemaTools.find(t=>t.name===prefix+"apply_crossover_content_change").inputSchema;
+      assert.deepEqual(previewSchema.properties.mode.enum,["current_only","shared_objective"]);
+      assert.ok(previewSchema.properties.evidence);
+      assert.equal(previewSchema.properties.confirm_shared,undefined);
+      assert.equal(applySchema.properties.confirm_shared.type,"boolean");
+      assert.deepEqual(previewSchema.required,["word_id","expected_revision","patches","reason"]);
+      assert.deepEqual(applySchema.required,["word_id","expected_revision","patches","reason","proposal_hash","confirm"]);
+    }
+  }
+  let sharedPreview=ok(await rpc("preview_crossover_content_change",sharedEdit,read));
+  assert.deepEqual(sharedPreview.affected_notebooks,snapshot);
+  assert.deepEqual(sharedPreview.affected_notebooks.map(m=>m.list_id),["crossover-v3","legacy","oxford-fixture","sample-fixture"]);
+  assert.equal(sharedPreview.mode,"shared_objective");
+  assert.deepEqual(sharedPreview.evidence,sharedEdit.evidence);
+  assert.equal(sharedPreview.audio.automatic_generation,"held");
+  const applyShared=()=>({...sharedEdit,proposal_hash:sharedPreview.proposal_hash,confirm:true,confirm_shared:true});
+  const logsBeforeShared=await countLogs();
+  await fail("apply_crossover_content_change",{...applyShared(),confirm_shared:false},/shared correction confirmation/);
+  const {confirm_shared:unused,...notConfirmed}=applyShared();
+  await fail("apply_crossover_content_change",notConfirmed,/shared correction confirmation/);
+  await fail("apply_crossover_content_change",{...applyShared(),confirm:false},/Explicit confirmation/);
+  await fail("apply_crossover_content_change",{...applyShared(),evidence:{...sharedEdit.evidence,finding:"changed finding"}},/hash conflict/);
+  await fail("apply_crossover_content_change",applyShared(),/hash conflict/,token("vocab:read vocab:write","another-client"));
+  await fail("apply_crossover_content_change",{...defaultShared,proposal_hash:sharedPreview.proposal_hash,confirm:true,confirm_shared:true},/Shared confirmation requires/);
+  // Existing shared note tool remains unavailable; no legacy update bypass.
+  await fail("preview_crossover_note_change",{word_id:"shared-test",expected_revision:0,notes:"new note",reason:"fixture"},/Shared/);
+  // Membership ABA, even if exact pre/post list rows are restored.
+  await db.exec("INSERT INTO list_items(list_id,word_id,no) VALUES('race-fixture','shared-test',1); DELETE FROM list_items WHERE list_id='race-fixture' AND word_id='shared-test'");
+  await fail("apply_crossover_content_change",applyShared(),/Revision conflict/);
+  sharedWord=await sharedEntry();sharedEdit.expected_revision=sharedWord.content_revision;
+  sharedPreview=ok(await rpc("preview_crossover_content_change",sharedEdit,write));
+  // A membership change after preview and before the atomic batch.
+  const sharedRace=new Proxy(db,{get(target,key){if(key==="batch")return async statements=>{
+    await db.prepare("INSERT INTO list_items(list_id,word_id,no) VALUES('race-fixture','shared-test',1)").run();
+    return db.batch(statements);
+  };const v=target[key];return typeof v==="function"?v.bind(target):v;}});
+  const raceSharedResult=await rpc("apply_crossover_content_change",applyShared(),write,"/mcp",{...env,DB:sharedRace});
+  assert.equal(raceSharedResult.body.result.isError,true);
+  assert.match(raceSharedResult.body.result.content[0].text,/conflict/i);
+  assert.equal(await countLogs(),logsBeforeShared);
+  assert.equal((await db.prepare("SELECT pronunciation FROM words WHERE id='shared-test'").first()).pronunciation,"old-ipa");
+  assert.equal(await db.prepare("SELECT 1 FROM crossover_audio_holds WHERE word_id='shared-test'").first(),null);
+  await db.exec("DELETE FROM list_items WHERE list_id='race-fixture' AND word_id='shared-test'");
+  // The list's name is metadata, so a rename need not touch the word
+  // revision. The transaction must still reject the changed disclosed scope.
+  sharedWord=await sharedEntry();sharedEdit.expected_revision=sharedWord.content_revision;
+  sharedPreview=ok(await rpc("preview_crossover_content_change",sharedEdit,write));
+  const renameRace=new Proxy(db,{get(target,key){if(key==="batch")return async statements=>{
+    await db.prepare("UPDATE lists SET name='Renamed edition' WHERE id='legacy'").run();return db.batch(statements);
+  };const v=target[key];return typeof v==="function"?v.bind(target):v;}});
+  const renamed=await rpc("apply_crossover_content_change",applyShared(),write,"/mcp",{...env,DB:renameRace});
+  assert.equal(renamed.body.result.isError,true);
+  assert.match(renamed.body.result.content[0].text,/conflict/i);
+  assert.equal(await countLogs(),logsBeforeShared);
+  assert.equal((await db.prepare("SELECT meaning FROM senses WHERE id=?").bind(s1).first()).meaning,"old meaning");
+  await db.exec("UPDATE lists SET name='crossover legacy' WHERE id='legacy'");
+  sharedWord=await sharedEntry();sharedEdit.expected_revision=sharedWord.content_revision;
+  // A processing audio job blocks preview; queued work is safely held.
+  await db.exec("UPDATE word_audio_jobs SET status='processing' WHERE word_id='shared-test'");
+  await fail("preview_crossover_content_change",sharedEdit,/processing/);
+  await db.exec("UPDATE word_audio_jobs SET status='pending' WHERE word_id='shared-test'");
+  sharedPreview=ok(await rpc("preview_crossover_content_change",sharedEdit,write));
+  await publish();
+  await db.exec("CREATE TRIGGER fail_shared_log BEFORE INSERT ON mcp_audit_log BEGIN SELECT RAISE(ABORT,'shared fixture rollback'); END;");
+  const rollbackShared=await rpc("apply_crossover_content_change",applyShared(),write);
+  assert.equal(rollbackShared.body.result.isError,true);
+  assert.equal(await countLogs(),logsBeforeShared);
+  assert.equal((await db.prepare("SELECT pronunciation FROM words WHERE id='shared-test'").first()).pronunciation,"old-ipa");
+  assert.equal(await db.prepare("SELECT 1 FROM crossover_audio_holds WHERE word_id='shared-test'").first(),null);
+  assert.equal((await db.prepare("SELECT status FROM word_audio_jobs WHERE word_id='shared-test'").first()).status,"pending");
+  await db.exec("DROP TRIGGER fail_shared_log");
+  sharedPreview=ok(await rpc("preview_crossover_content_change",sharedEdit,write));
+  const savedShared=ok(await trackedRpc("apply_crossover_content_change",applyShared()));
+  assert.deepEqual(savedShared.affected_notebooks,snapshot);
+  assert.equal(savedShared.mode,"shared_objective");
+  assert.deepEqual(savedShared.evidence,sharedEdit.evidence);
+  assert.deepEqual(await memberships(),snapshot,"all edition memberships and stable positions unchanged");
+  sharedWord=await sharedEntry();
+  assert.equal(sharedWord.content_revision,savedShared.revision);
+  assert.equal(sharedWord.senses[0].id,s1);
+  assert.equal(sharedWord.senses[0].meaning,"new meaning");
+  assert.equal(sharedWord.senses[0].pronunciation,"new sense ipa");
+  assert.equal(sharedWord.senses[1].id,s2);assert.equal(sharedWord.senses[1].meaning,"keep sense");
+  assert.equal(sharedWord.derivatives[0].id,d1);assert.equal(sharedWord.derivatives[0].meaning,"new derivative meaning");
+  assert.equal(sharedWord.phrases[0].id,p1);assert.equal(sharedWord.phrases[0].translation,"new phrase translation");
+  assert.equal(sharedWord.notes,"keep memo");
+  assert.equal((await db.prepare("SELECT notes FROM words WHERE id='outside-test'").first()).notes,"outside");
+  assert.equal((await db.prepare("SELECT pronunciation FROM words WHERE id='shared-test'").first()).pronunciation,"new-ipa");
+  assert.equal((await db.prepare("SELECT audio_url FROM words WHERE id='shared-test'").first()).audio_url,null);
+  assert.equal((await db.prepare("SELECT is_stale,object_key FROM word_audio WHERE word_id='shared-test'").first()).is_stale,1);
+  assert.equal((await db.prepare("SELECT object_key FROM word_audio WHERE word_id='shared-test'").first()).object_key,"test-shared.mp3");
+  assert.equal(await db.prepare("SELECT 1 FROM word_audio_jobs WHERE word_id='shared-test'").first(),null);
+  assert.equal(savedShared.audio.external_api_called,false);
+  await reconcileAutomaticAudioJobs(env);
+  assert.equal(await db.prepare("SELECT 1 FROM word_audio_jobs WHERE word_id='shared-test'").first(),null);
+  const sharedHistory=ok(await rpc("list_crossover_content_history",{word_id:"shared-test"}));
+  assert.equal(sharedHistory.changes[0].change_id,savedShared.change_id);
+  assert.equal(sharedHistory.changes[0].mode,"shared_objective");
+  assert.deepEqual(sharedHistory.changes[0].evidence,sharedEdit.evidence);
+  assert.deepEqual(sharedHistory.changes[0].affected_notebooks,snapshot);
+  assert.equal(await countLogs(),logsBeforeShared+1);
+  await fail("apply_crossover_content_change",applyShared(),/Revision conflict/);
+  const dirtyShared=await dirty();
+  for(const id of snapshot.map(x=>x.list_id))assert.ok(dirtyShared.some(x=>x.list_id===id&&x.kind==="word-section"),id);
+  assert.ok(!dirtyShared.some(x=>x.list_id==="race-fixture"),"unaffected list not dirtied by correction");
+  const publishedShared=await publish();
+  for(const m of snapshot){
+    const key=JSON.stringify([m.list_id,"word-section",m.section_id===null?"none":String(m.section_id)]);
+    assert.ok(publishedShared.files[key],key);
+    const data=await (await bucket.get(publishedShared.files[key].key)).json();
+    const serialized=JSON.stringify(data);
+    for(const value of ["new meaning","new derivative meaning","new phrase translation"])assert.ok(serialized.includes(value),m.list_id+":"+value);
+  }
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM crossover_audit_guard").first()).n,0);
+  console.log("Crossover shared objective: explicit mode+evidence+confirmation, exact membership and metadata CAS, no structural/style edits, rollback/replay, all-edition publication and audio cost protection passed");
   console.log("Crossover content audit: stable row ID, scope, explicit confirmation, actor/hash, ABA, race, history, publication, IPA hold and queue cost protection passed");
   console.log("Crossover audit: OAuth scopes, cursor pages, markup diagnostics, preview, note CAS/replay/history/restore, slot swap/replacement, dependency and concurrent rollback checks passed");
 } finally { await mf.dispose(); rmSync(bundleDir,{recursive:true,force:true}); }
