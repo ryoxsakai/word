@@ -12,6 +12,7 @@ const app = await readFile(new URL('../../public/viewer/app.js', import.meta.url
 const css = await readFile(new URL('../../public/viewer/style.css', import.meta.url), 'utf8');
 const extract = (start, end) => app.slice(app.indexOf(start), app.indexOf(end, app.indexOf(start)));
 const functions = [
+  extract('const NOTE_BADGE_LABELS', 'function applyFilters('),
   extract('function registerPagedProgressHandler(', 'function preparePrintHierarchy('),
   extract('function preparePrintIllustrationWrapping(', 'function prepareLightweightPrintDom('),
 ].join('\n');
@@ -32,7 +33,7 @@ try {
         <div class="entry-head"><span class="headword">word-${no}</span></div><div class="entry-content"><div class="entry-card">
         <figure class="entry-illustration"><img src="${image}" width="100" height="100"></figure>
         <div class="sense-line">Meaning ${no}</div><div class="example-list">${Array.from({length:6}, (_, k) => `<div class="example-line"><span class="bullet">◇</span><span class="example-phrase">Phrase ${no}-${k}</span><span class="example-translation">Translation ${no}-${k}</span></div>`).join('')}</div>
-        <div class="entry-notes"><div class="notes-block">First note ${no}</div><div class="notes-block">Last note ${no}</div></div>
+        <div class="entry-notes"><div class="notes-block notes-irregular"><span class="notes-label irregular-badge"><span class="notes-label-text">不規則</span></span><span class="notes-content">go – went – gone – going</span></div><div class="notes-block">First note ${no}</div><div class="notes-block">Last note ${no}</div></div>
         </div></div></div></article></div></section>`).join('');
       // Pin placeholder geometry to exercise page-boundary behavior independently of heading design.
       const boundaryHeadingCss = "\n.group-divider {\n  display: grid;\n  grid-template-columns: var(--hierarchy-copy-column) minmax(0, 1fr);\n  align-items: center;\n  gap: 0;\n  min-height: 4.75rem;\n  margin: 0 0 0.8rem;\n  padding: 0.85rem 1rem 0.85rem 0;\n  color: var(--text);\n  background: linear-gradient(100deg, color-mix(in srgb, var(--chapter-color) 10%, var(--surface)), var(--surface) 72%);\n  border: 1px solid color-mix(in srgb, var(--chapter-color) 36%, var(--border));\n  border-left: 1px solid color-mix(in srgb, var(--chapter-color) 36%, var(--border));\n  border-radius: 11px;\n  box-shadow: 0 2px 8px color-mix(in srgb, var(--chapter-color-deep) 5%, transparent);\n  scroll-margin-top: 6.2rem;\n}\n\n.section-divider {\n  display: grid;\n  grid-template-columns: var(--hierarchy-copy-column) minmax(0, 1fr);\n  align-items: center;\n  gap: 0;\n  min-height: 2.75rem;\n  margin: 0 0 0.45rem;\n  padding: 0.34rem 0.9rem 0.34rem 0;\n  background: linear-gradient(100deg, color-mix(in srgb, var(--chapter-color) 12%, var(--surface)), color-mix(in srgb, var(--chapter-color) 5%, var(--surface)));\n  border: 1px solid color-mix(in srgb, var(--chapter-color) 30%, var(--border));\n  border-radius: 9px;\n  scroll-margin-top: 6.2rem;\n}\n.section-divider::after { content: none; }\n@media print {\n.group-divider {\n    break-inside: avoid;\n    grid-template-columns: var(--hierarchy-copy-column) minmax(0, 1fr);\n    gap: 0;\n    min-height: 14mm;\n    margin-bottom: 2.5mm;\n    padding: 2.4mm 3mm 2.4mm 0;\n    border-radius: 2mm;\n    box-shadow: none;\n  }\n.section-divider {\n    grid-template-columns: var(--hierarchy-copy-column) minmax(0, 1fr);\n    gap: 0;\n    min-height: 10.5mm;\n    margin-bottom: 1.5mm;\n    padding: 1.8mm 2.6mm 1.8mm 0;\n    border-radius: 1.6mm;\n  }\n}";
@@ -51,6 +52,7 @@ try {
       await page.addScriptTag({path:pagedPath});
       await page.addScriptTag({content:functions});
       const expected = await page.evaluate(() => {
+        vectorizeBadges(document.querySelector('.word-list'));
         preparePrintEntryFlow();
         preparePrintIllustrationWrapping();
         return [...document.querySelectorAll('.entry')].map(e=>({id:e.dataset.wordId,text:e.textContent}));
@@ -60,6 +62,8 @@ try {
         registerPagedProgressHandler(state.sections.map(s=>s.key));
         await PagedPolyfill.preview();
       });
+      assert.deepEqual(await page.locator('.pagedjs_page .irregular-badge svg text').allTextContents(), entries.map(()=>'活'), 'compact conjugation badges survive Paged.js printing');
+      assert.deepEqual(await page.locator('.pagedjs_page .irregular-badge').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))), entries.map(()=>'不規則'), 'retain full accessible labels');
       const result = await page.evaluate(() => [...document.querySelectorAll('.pagedjs_page')].map((p, i)=>({
         page:i,
         header:!!p.querySelector('.print-running-header'),
