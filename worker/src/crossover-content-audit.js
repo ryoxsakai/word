@@ -1,5 +1,7 @@
 import { reviewReplacement } from "./crossover-reference-review.js";
-import { validateMarkup } from "../../public/shared/markup.js";
+import { validateMarkup,renderMarkup,renderWordListMarkup,createMemoRenderer,parseWordListItems } from "../../public/shared/markup.js";
+import { chapterContext } from "../../public/viewer/static-chapter.js";
+import { readIdiomIndex } from "./idioms.js";
 import { MCP_READ_SCOPE, MCP_WRITE_SCOPE } from "./mcp-oauth.js";
 
 const LIST_ID = "crossover-v3";
@@ -169,15 +171,55 @@ function buildPhrasePlan(row,args){
   for(const patch of args.patches)if(patch.scope==="phrase"&&seen.has(patch.row_id))throw Error("Phrase row cannot have both field and phrase operations");
   return plan;
 }
-// Conservative global dependency scan. It does NOT infer that a mention is a
-// resolvable reference: any potential occurrence outside the changed row is
-// enough to deny a write. Exact duplicate alias declarations are reported
-// separately. This includes all master/list data, not only current Crossover.
+// Only rendered references are protected from changing destination. Plain text,
+// duplicate declarations in an independent idiom mode or other word, and a
+// newly resolved previously missing reference are not a reason to reject an
+// addition. Resolve each eligible field in the actual affected notebook before
+// and after the proposed phrase rows using the viewer's own resolver; preserve
+// existing stable IDs, authorization, revision and transaction guards.
+const structuralFields=new Set(["synonyms","antonyms","related_words"]);
+const renderedFields=new Set(["notes","etymology","irregular_forms","synonyms","antonyms","related_words",
+  "sense.meaning","derivative.meaning","phrase.sentence","phrase.translation","phrase.answer"]);
+function resolvedTargets(row,context){
+  const hits=new Map();
+  const resolve=target=>{
+    const hit=context.resolveRef(target);
+    hits.set(target,hit?.found?{type:hit.type==="idiom"?"idiom":"word",id:hit.id}:null);
+    return hit;
+  };
+  if(row.field==="notes")createMemoRenderer({resolve})(row.value);
+  else if(structuralFields.has(row.field))renderWordListMarkup(row.value,{resolve});
+  else renderMarkup(row.value,{resolve});
+  return hits;
+}
+async function notebookPhraseContexts(db,listId,wordId,plan){
+  const [index,idioms]=await Promise.all([
+    db.prepare(`SELECT w.id,w.spelling,li.branch,li.no,
+      (SELECT json_group_array(word) FROM derivatives WHERE word_id=w.id) AS derivatives,
+      (SELECT json_group_array(sentence) FROM examples WHERE word_id=w.id AND type='phrase') AS phrases
+      FROM list_items li JOIN words w ON w.id=li.word_id
+      LEFT JOIN sections s ON s.id=li.section_id LEFT JOIN chapters c ON c.id=s.chapter_id
+      LEFT JOIN section_labels sl ON sl.id=li.label_id WHERE li.list_id=?
+      ORDER BY COALESCE(c.sort_order,-1),COALESCE(s.sort_order,-1),COALESCE(sl.sort_order,-1),li.no,li.branch`).bind(listId).all(),
+    readIdiomIndex(db,listId)
+  ]);
+  const words=index.results.map(r=>({...r,seqNo:String(r.no),derivatives:json(r.derivatives),phrases:json(r.phrases)}));
+  const after=words.map(w=>{
+    if(w.id!==wordId)return w;
+    const phrases=[...w.phrases];
+    for(const c of plan){
+      if(c.before){const i=phrases.indexOf(c.before.sentence);if(i>=0)phrases.splice(i,1);}
+      if(c.after)phrases.push(c.after.sentence);
+    }
+    return {...w,phrases};
+  });
+  return {before:chapterContext({words},idioms),after:chapterContext({words:after},idioms),
+    wordIds:new Set(words.map(w=>w.id)),idiomIds:new Set(idioms.entries.filter(e=>!e.hidden).map(e=>e.key))};
+}
 async function editorialPhraseReferenceReview(db,row,plan){
   const changed=plan.filter(x=>aliasKey(x.before?.sentence)!==aliasKey(x.after?.sentence));
   if(!changed.length)return null;
   const terms=[...new Set(changed.flatMap(x=>[x.before?.sentence,x.after?.sentence]).filter(Boolean).map(aliasKey))].sort();
-  const added=[...new Set(changed.filter(x=>x.after).map(x=>aliasKey(x.after.sentence)))];
   const changedIds=changed.filter(x=>x.before).map(x=>x.before.id);
   const reference_revision=await refRevision(db);
   const wordsQuery=await db.prepare(`WITH sources(owner_type,owner_id,row_id,field,value) AS (
@@ -191,7 +233,13 @@ async function editorialPhraseReferenceReview(db,row,plan){
       json_each(json_object('phrase.sentence',e.sentence,'phrase.translation',e.translation,'phrase.answer',e.answer)) f
       WHERE NOT(e.word_id=?1 AND e.id IN (SELECT value FROM json_each(?2)))
   )
-  SELECT * FROM sources WHERE value IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(?3) t WHERE instr(lower(sources.value),t.value)>0)
+  SELECT * FROM sources WHERE value IS NOT NULL AND (
+    field IN ('synonyms','antonyms','related_words') OR instr(value,'[')>0 OR instr(value,'#')>0
+    OR (field IN ('spelling','derivative.word','phrase.sentence','phrase') AND lower(trim(value)) IN (SELECT value FROM json_each(?3)))
+  ) AND EXISTS(SELECT 1 FROM json_each(?3) t WHERE (instr(lower(sources.value),t.value)>0
+    OR (sources.field IN ('synonyms','antonyms','related_words')
+      AND (instr(sources.value,'[')>0 OR instr(sources.value,'#')>0 OR instr(sources.value,'*')>0)
+      AND instr(lower(sources.value),CASE WHEN instr(t.value,' ')>0 THEN substr(t.value,1,instr(t.value,' ')-1) ELSE t.value END)>0)))
   ORDER BY owner_type,owner_id,row_id,field LIMIT 301`).bind(row.id,JSON.stringify(changedIds),JSON.stringify(terms)).all();
   const idiomsQuery=await db.prepare(`WITH sources(owner_type,owner_id,row_id,field,value) AS (
     SELECT 'idiom',i.id,NULL,f.key,f.value FROM idioms i,
@@ -199,25 +247,49 @@ async function editorialPhraseReferenceReview(db,row,plan){
         'aliases',i.aliases,'alternate_forms',i.alternate_forms)) f
     UNION ALL SELECT 'idiom',i.id,NULL,'sense.meaning',s.meaning FROM idioms i JOIN idiom_senses s ON s.idiom_id=i.id
   )
-  SELECT * FROM sources WHERE value IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(?1) t WHERE instr(lower(sources.value),t.value)>0)
+  SELECT * FROM sources WHERE value IS NOT NULL AND (
+    field IN ('synonyms','antonyms','related_words') OR instr(value,'[')>0 OR instr(value,'#')>0
+    OR (field IN ('spelling','derivative.word','phrase.sentence','phrase') AND lower(trim(value)) IN (SELECT value FROM json_each(?1)))
+  ) AND EXISTS(SELECT 1 FROM json_each(?1) t WHERE (instr(lower(sources.value),t.value)>0
+    OR (sources.field IN ('synonyms','antonyms','related_words')
+      AND (instr(sources.value,'[')>0 OR instr(sources.value,'#')>0 OR instr(sources.value,'*')>0)
+      AND instr(lower(sources.value),CASE WHEN instr(t.value,' ')>0 THEN substr(t.value,1,instr(t.value,' ')-1) ELSE t.value END)>0)))
   ORDER BY owner_type,owner_id,row_id,field LIMIT 301`).bind(JSON.stringify(terms)).all();
   const contexts={results:[...wordsQuery.results,...idiomsQuery.results]};
-  if(await refRevision(db)!==reference_revision)throw Error("Reference data changed; preview again");
-  const truncated=contexts.results.length>300,references=[],aliases=[];
+  const truncated=contexts.results.length>300,references=[],aliases=[],newly_resolved=[];
+  const candidates=[];
   for(const r of contexts.results.slice(0,300)){
     const key=aliasKey(r.value);
     const aliasDeclaration=terms.includes(key)&&plainAlias(r.value)&&
       ["spelling","derivative.word","phrase.sentence","phrase"].includes(r.field);
     const detail={owner_type:r.owner_type,owner_id:r.owner_id,row_id:r.row_id,field:r.field,text:String(r.value).slice(0,240)};
-    // A plain exact declaration cannot itself be an explicit reference; a
-    // colliding alias introduced by an add/replace is still fail-closed.
-    if(aliasDeclaration){
-      aliases.push(detail);
-      if(added.includes(key))references.push(detail);
-    }else references.push(detail);
+    if(aliasDeclaration)aliases.push(detail);
+    if(!renderedFields.has(r.field))continue;
+    // Without a structural field or explicit ref markup, the actual renderer
+    // has no reference to resolve. Keep such plain mentions out of the safety gate.
+    const markup=validateMarkup(r.value);
+    const targets=[...markup.refs,...(structuralFields.has(r.field)?parseWordListItems(r.value).map(x=>x.target):[])];
+    if(!targets.some(target=>terms.includes(aliasKey(target))))continue;
+    candidates.push({row:r,detail});
   }
+  if(!truncated&&candidates.length){
+    for(const membership of row.memberships){
+      const ctx=await notebookPhraseContexts(db,membership.list_id,row.id,plan);
+      for(const {row:r,detail} of candidates){
+        if(!(r.owner_type==="word"?ctx.wordIds:ctx.idiomIds).has(r.owner_id))continue;
+        const before=resolvedTargets(r,ctx.before),after=resolvedTargets(r,ctx.after);
+        for(const [target,old] of before){
+          const next=after.get(target)??null;
+          if(old&&(!next||old.id!==next.id||old.type!==next.type))
+            references.push({...detail,list_id:membership.list_id,target,before:old,after:next});
+          else if(!old&&next)newly_resolved.push({...detail,list_id:membership.list_id,target,after:next});
+        }
+      }
+    }
+  }
+  if(await refRevision(db)!==reference_revision)throw Error("Reference data changed; preview again");
   return {reference_revision,truncated,terms,possible_references:references,other_alias_declarations:aliases,
-    eligible:!truncated&&!references.length};
+    newly_resolved,eligible:!truncated&&!references.length};
 }
 async function proposal(db,args,auth){
   const row=await current(db,args.word_id);
@@ -289,7 +361,7 @@ async function apply(db,args,auth){
   const p=await proposal(db,args,auth);
   if(p.proposal_hash!==args.proposal_hash)throw Error("Proposal hash conflict; review the preview again");
   if(p.alias_review&&!p.alias_review.eligible)throw Error("Alias has incoming references or incomplete scan; separate reference-preserving correction required");
-  if(p.phrase_reference_review&&!p.phrase_reference_review.eligible)throw Error("Phrase has possible incoming references, alias collisions or incomplete scan; separate reference-preserving edit required");
+  if(p.phrase_reference_review&&!p.phrase_reference_review.eligible)throw Error("Phrase has changed existing references or incomplete scan; separate reference-preserving edit required");
   // Atomic transaction: verify the exact word revision and exact membership
   // snapshot, including list IDs, names and placement; the current-only
   // path independently checks exclusivity. Membership row ABA is covered by
