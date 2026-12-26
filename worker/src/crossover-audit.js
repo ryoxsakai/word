@@ -26,7 +26,7 @@ function tool(name, description, properties, required = [], write = false) {
 }
 export const CROSSOVER_AUDIT_READ_TOOLS = [
   tool("audit_crossover_words",
-    "現行Crossover (crossover-v3) に限定した単語精査。固定DB IDの昇順でページ取得しnext_after_idで続行。メモ記法・発音記号・CEFR・語義等の機械的な要確認項目、語義・派生語・フレーズ・他単語帳との共有有無、メモrevisionを取得。修正はしない。",
+    "現行Crossover (crossover-v3) に限定した単語精査。固定DB IDの昇順でページ取得しnext_after_idで続行。メモ記法・発音記号・CEFR・語義等の機械的な要確認項目、語義・派生語・フレーズ・他単語帳との共有有無、メモと語単位content revisionを取得。修正はしない。",
     { ...pageFields, section_id: { type: "integer", minimum: 1, description: "現行CrossoverのSection DB ID（省略時は全収録語）" } }),
   tool("audit_crossover_idioms",
     "現行Crossoverの掲載熟語を固定DB ID順で精査。next_after_idで続行。メモ記法・語義・参照などの要確認項目。非表示はinclude_hiddenでのみ取得。修正はしない。",
@@ -118,6 +118,9 @@ async function auditWords(db, args) {
       w.related_words,w.irregular_forms,w.conjugation_caution,w.pronunciation_caution,w.accent_caution,w.polysemous_caution,w.spelling_caution,w.usage_caution,w.ergative,w.derived_from_id,
       w.updated_at,li.no,li.branch,li.section_id,li.label_id,s.chapter_id,s.group_id,s.sort_order AS section_sort_order,s.subtitle AS section_subtitle,c.sort_order AS chapter_sort_order,c.subtitle AS chapter_subtitle,g.sort_order AS group_sort_order,g.subtitle AS group_subtitle,
       COALESCE(r.revision,0) AS note_revision,
+      COALESCE((SELECT revision FROM crossover_content_revisions WHERE word_id=w.id),0) AS content_revision,
+      EXISTS(SELECT 1 FROM crossover_audio_holds WHERE word_id=w.id) AS audio_auto_held,
+      (SELECT reason FROM crossover_audio_holds WHERE word_id=w.id) AS audio_hold_reason,
       (SELECT revision FROM crossover_membership_revision WHERE id=1) AS membership_revision,
       (SELECT json_group_array(json_object('list_id',l.id,'name',l.name)) FROM list_items m JOIN lists l ON l.id=m.list_id WHERE m.word_id=w.id AND m.list_id<>?) AS other_memberships,
       (SELECT json_group_array(json_object('id',x.id,'pos',x.pos,'meaning',x.meaning,'pronunciation',x.pronunciation,'is_primary',x.is_primary))
@@ -137,7 +140,7 @@ async function auditWords(db, args) {
   const records = result.results.slice(0, limit).map(row => {
     const record = { ...row, ...Object.fromEntries(
       ["other_memberships", "senses", "derivatives", "phrases", "tags"].map(k => [k, json(row[k])])) };
-    return { ...record, note_write_eligible: record.other_memberships.length === 0, ...diagnoseWord(record) };
+    return { ...record, note_write_eligible: record.other_memberships.length === 0, content_write_eligible: record.other_memberships.length === 0, ...diagnoseWord(record) };
   });
   return { list_id: LIST_ID, section_id:args.section_id ?? null, count: records.length, records,
     next_after_id: result.results.length > limit ? records.at(-1).id : null,

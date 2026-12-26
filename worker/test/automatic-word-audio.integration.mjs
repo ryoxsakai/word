@@ -67,6 +67,10 @@ sqlite.exec(`
     is_stale INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (word_id, variant_key)
   );
+  CREATE TABLE senses (word_id TEXT);
+  CREATE TABLE examples (word_id TEXT);
+  CREATE TABLE derivatives (word_id TEXT);
+  CREATE TABLE tags (word_id TEXT);
   CREATE TABLE list_items (
     list_id TEXT NOT NULL,
     word_id TEXT NOT NULL,
@@ -76,6 +80,8 @@ sqlite.exec(`
 sqlite.exec(readFileSync(new URL("../migrations/0025_automatic_word_audio.sql", import.meta.url), "utf8"));
 sqlite.exec(readFileSync(new URL("../migrations/0026_crossover_audio_scope.sql", import.meta.url), "utf8"));
 sqlite.exec(readFileSync(new URL("../migrations/0027_pronunciation_generation_mode.sql", import.meta.url), "utf8"));
+
+sqlite.exec(readFileSync(new URL("../migrations/0063_crossover_content_revisions.sql", import.meta.url), "utf8"));
 
 const db = d1Adapter(sqlite);
 await db.prepare("INSERT INTO words (id, spelling, pronunciation) VALUES (?, ?, ?)")
@@ -133,6 +139,7 @@ assert.deepEqual(status, {
   modelId: "test-model",
   eligible: 2,
   generated: 0,
+  held: 0,
   queued: 1,
   pending: 0,
   processing: 0,

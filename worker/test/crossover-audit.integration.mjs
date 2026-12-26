@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { Miniflare } from "miniflare";
 import { handleMcpRoute } from "../src/mcp.js";
+import { automaticAudioStatus, reconcileAutomaticAudioJobs, processAutomaticAudio, generateAudioAfterSpellingChange } from "../src/audio-auto-generation.js";
 const bundleDir=mkdtempSync(join(tmpdir(),"crossover-audit-publisher-"));
 const bundlePath=join(bundleDir,"publisher.mjs");
 await build({entryPoints:[new URL("../src/viewer-snapshots.js",import.meta.url).pathname],
@@ -36,7 +37,7 @@ try {
   const db=await mf.getD1Database("DB");
   const env={DB:db,VOCAB_MCP_SESSION_SECRET:secret};
   const dir=new URL("../migrations/",import.meta.url);
-  const selected=["0001","0002","0003","0004","0005","0006","0007","0008","0009","0010","0011","0012","0013","0014","0015","0016","0024","0028","0030","0031","0035","0036","0037","0048","0051","0052","0053","0055"];
+  const selected=["0001","0002","0003","0004","0005","0006","0007","0008","0009","0010","0011","0012","0013","0014","0015","0016","0024","0025","0026","0028","0030","0031","0035","0036","0037","0048","0051","0052","0053","0055"];
   for(const prefix of selected) {
     let sql=readFileSync(new URL(readdirSync(dir).find(x=>x.startsWith(prefix+"_")),dir),"utf8");
     // Only needed schema, not production seed data.
@@ -77,6 +78,7 @@ try {
   `));
   // Migration adds only revision metadata; pre-existing notes remain at rev0.
   await db.exec(normalizeSql(readFileSync(new URL("0062_crossover_note_revisions.sql",dir),"utf8")));
+  await db.exec(normalizeSql(readFileSync(new URL("0063_crossover_content_revisions.sql",dir),"utf8")));
   await db.exec(normalizeSql(readFileSync(new URL("0057_viewer_snapshot_journal.sql",dir),"utf8")));
   const bucket=await mf.getR2Bucket("VIEWER_SNAPSHOTS");
   const stored=new Map(),calls=[];let alarm=null;
@@ -129,6 +131,7 @@ try {
   const first=ok(await rpc("audit_crossover_words",{limit:2}));
   assert.deepEqual(first.records.map(x=>x.id),["a","b"]);assert.equal(first.next_after_id,"b");
   assert.equal(first.membership_revision,0);
+  assert.equal(first.records[0].content_revision,0);
   assert.deepEqual(ok(await rpc("audit_crossover_words",{section_id:2})).records.map(x=>x.id),["b"]);
   await fail("audit_crossover_words",{section_id:999},/Section is not/);
   assert.equal(first.records[0].senses.length,2);assert.equal(first.records[0].derivatives.length,1);
@@ -275,5 +278,131 @@ try {
   assert.equal((await db.prepare("SELECT revision FROM crossover_membership_revision").first()).revision,7);
   assert.equal(await countLogs(),4);
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM crossover_audit_guard").first()).n,0);
+  // Dedicated protected content path. Existing child row IDs and order are kept.
+  await db.exec("DROP TRIGGER fail_log");
+  await db.exec(normalizeSql(`
+    INSERT INTO words(id,spelling,pronunciation,notes,audio_url) VALUES
+      ('safe-test','safe-test','old','old note','/old-audio'),('outside-test','outside-test','x','outside',NULL);
+    INSERT INTO list_items(list_id,word_id,no,section_id) VALUES ('crossover-v3','safe-test',30,1),('legacy','outside-test',30,NULL);
+    INSERT INTO senses(word_id,pos,meaning,is_primary,sort_order) VALUES ('safe-test','名','old sense',1,0),('safe-test','動','stay sense',0,1),('outside-test','名','foreign',1,0);
+    INSERT INTO derivatives(word_id,word,pos,meaning) VALUES ('safe-test','safe derivative','形','old derivative');
+    INSERT INTO examples(word_id,sentence,translation,type) VALUES ('safe-test','safe phrase','old phrase','phrase');
+    INSERT INTO word_audio(word_id,variant_key,ipa,source_spelling,provider,voice_id,model_id,object_key,generated_at)
+      VALUES ('safe-test','primary','old','safe-test','elevenlabs','old','old','test-safe.mp3',datetime('now'));
+  `));
+  const entry=()=>rpc("audit_crossover_words",{section_id:1,after_id:"safe-test".slice(0,4),limit:10}).then(ok).then(x=>x.records.find(w=>w.id==="safe-test"));
+  let word=await entry();
+  assert.ok(word.content_revision>0);assert.equal(word.content_write_eligible,true);
+  const sense=word.senses[0].id,derivative=word.derivatives[0].id,phrase=word.phrases[0].id;
+  const foreign=(await db.prepare("SELECT id FROM senses WHERE word_id='outside-test'").first()).id;
+  const edit={word_id:"safe-test",expected_revision:word.content_revision,reason:"synthetic editorial corrections",patches:[
+    {scope:"word",field:"notes",value:"[bold]new note[/bold]"},
+    {scope:"sense",row_id:sense,field:"meaning",value:"new sense"},
+    {scope:"derivative",row_id:derivative,field:"meaning",value:"new derivative"},
+    {scope:"phrase",row_id:phrase,field:"translation",value:"new phrase"},
+    {scope:"word",field:"polysemous_caution",value:true}
+  ]};
+  for(const path of ["/mcp","/mcp-write"]){
+    assert.equal((await rpc("vocab.preview_crossover_content_change",edit,null,path)).status,401);
+    assert.equal((await rpc("apply_crossover_content_change",edit,read,path)).status,403);
+  }
+  await fail("preview_crossover_content_change",{...edit,word_id:"c"},/Shared/);
+  await fail("preview_crossover_content_change",{...edit,word_id:"outside-test"},/not in current/);
+  await fail("preview_crossover_content_change",{...edit,patches:[{scope:"sense",row_id:foreign,field:"meaning",value:"bad"}]},/Stable row ID/);
+  await fail("preview_crossover_content_change",{...edit,patches:[{scope:"word",field:"spelling",value:"bad"}]},/Invalid/);
+  await fail("preview_crossover_content_change",{...edit,patches:[{scope:"word",field:"notes",value:"[bold]bad"}]},/Invalid markup/);
+  await fail("preview_crossover_content_change",{...edit,patches:[{scope:"word",field:"conjugation_caution",value:true}]},/must agree/);
+  await fail("preview_crossover_content_change",{...edit,patches:[edit.patches[0],edit.patches[0]]},/Duplicate/);
+  const previewContent=ok(await rpc("preview_crossover_content_change",edit,write));
+  assert.deepEqual(previewContent.affected_notebooks.map(m=>m.list_id),["crossover-v3"]);
+  assert.equal(previewContent.diffs.length,5);
+  const applyContent={...edit,proposal_hash:previewContent.proposal_hash,confirm:true};
+  await fail("apply_crossover_content_change",{...applyContent,confirm:false},/confirmation/);
+  await fail("apply_crossover_content_change",{...applyContent,reason:"changed"},/hash conflict/);
+  await fail("apply_crossover_content_change",applyContent,/hash conflict/,token("vocab:read vocab:write","another-client"));
+  // Membership ABA even when it is no longer shared: revision must not revive.
+  await db.exec("INSERT INTO list_items(list_id,word_id,no) VALUES('legacy','safe-test',31); DELETE FROM list_items WHERE list_id='legacy' AND word_id='safe-test'");
+  await fail("apply_crossover_content_change",applyContent,/Revision conflict/);
+  word=await entry();edit.expected_revision=word.content_revision;
+  let prep=ok(await rpc("preview_crossover_content_change",edit,write));
+  let request={...edit,proposal_hash:prep.proposal_hash,confirm:true};
+  const raceContent=new Proxy(db,{get(target,key){if(key==="batch")return async statements=>{
+    await db.prepare("UPDATE senses SET meaning='editor concurrent' WHERE id=?").bind(sense).run();
+    return db.batch(statements);
+  };const v=target[key];return typeof v==="function"?v.bind(target):v;}});
+  const conflictResult=await rpc("apply_crossover_content_change",request,write,"/mcp",{...env,DB:raceContent});
+  assert.equal(conflictResult.body.result.isError,true);
+  assert.match(conflictResult.body.result.content[0].text,/conflict/i);
+  assert.equal((await db.prepare("SELECT notes FROM words WHERE id='safe-test'").first()).notes,"old note");
+  word=await entry();edit.expected_revision=word.content_revision;
+  prep=ok(await rpc("preview_crossover_content_change",edit,write));
+  request={...edit,proposal_hash:prep.proposal_hash,confirm:true};
+  const beforePublish=await publish();
+  const updated=ok(await trackedRpc("apply_crossover_content_change",request));
+  const afterPublish=await publish();
+  assert.notEqual(afterPublish.chapters[chapterKey("crossover-v3","viewer","1")].hash,beforePublish.chapters[chapterKey("crossover-v3","viewer","1")].hash);
+  const published=await (await bucket.get(afterPublish.chapters[chapterKey("crossover-v3","viewer","1")].key)).text();
+  for(const value of ["new note","new sense","new derivative","new phrase"])assert.ok(published.includes(value),value);
+  word=await entry();
+  assert.equal(word.content_revision,updated.revision);
+  assert.equal(word.senses[0].id,sense);assert.equal(word.senses[1].meaning,"stay sense");
+  assert.equal(word.derivatives[0].id,derivative);assert.equal(word.phrases[0].id,phrase);
+  assert.equal(word.senses[0].meaning,"new sense");
+  assert.equal(word.polysemous_caution,1);
+  const ch=ok(await rpc("list_crossover_content_history",{word_id:"safe-test"}));
+  assert.equal(ch.changes[0].change_id,updated.change_id);assert.equal(ch.changes[0].after_revision,updated.revision);
+  await fail("apply_crossover_content_change",request,/Revision conflict/);
+  // IPA edit is cost-free: primary audio stale/hidden, job suppressed, hold persists.
+  const incomingAlias={word_id:"safe-test",expected_revision:word.content_revision,reason:"fixture linked phrase",patches:[{scope:"phrase",row_id:phrase,field:"sentence",value:"corrected phrase"}]};
+  await db.exec("UPDATE words SET notes='[ref]safe phrase[/ref]' WHERE id='q'");
+  const aliasPreview=ok(await rpc("preview_crossover_content_change",incomingAlias,write));
+  assert.equal(aliasPreview.alias_review.eligible,false);
+  await fail("apply_crossover_content_change",{...incomingAlias,proposal_hash:aliasPreview.proposal_hash,confirm:true},/incoming references/);
+  await db.exec("UPDATE words SET notes='no incoming alias' WHERE id='q'");
+  const clearAlias=ok(await rpc("preview_crossover_content_change",incomingAlias,write));
+  assert.equal(clearAlias.alias_review.eligible,true);
+  const aliasSaved=ok(await trackedRpc("apply_crossover_content_change",{...incomingAlias,proposal_hash:clearAlias.proposal_hash,confirm:true}));
+  word=await entry();assert.equal(word.content_revision,aliasSaved.revision);
+  assert.equal(word.phrases[0].id,phrase);assert.equal(word.phrases[0].sentence,"corrected phrase");
+  const ipa={word_id:"safe-test",expected_revision:word.content_revision,reason:"verified IPA fixture",patches:[{scope:"word",field:"pronunciation",value:"new-ipa"}]};
+  await db.exec("UPDATE word_audio_jobs SET status='processing' WHERE word_id='safe-test'");
+  await fail("preview_crossover_content_change",ipa,/processing/);
+  await db.exec("UPDATE word_audio_jobs SET status='pending' WHERE word_id='safe-test'");
+  const ip=ok(await rpc("preview_crossover_content_change",ipa,write));assert.equal(ip.audio.automatic_generation,"held");
+  assert.equal(ip.audio.current_audio_hidden,true);assert.equal(ip.audio.previous_job,"pending");
+  const ipaReq={...ipa,proposal_hash:ip.proposal_hash,confirm:true};
+  await db.exec("CREATE TRIGGER fail_content_log BEFORE INSERT ON mcp_audit_log BEGIN SELECT RAISE(ABORT,'test rollback'); END;");
+  const ipFail=await rpc("apply_crossover_content_change",ipaReq,write);
+  assert.equal(ipFail.body.result.isError,true);
+  assert.equal((await db.prepare("SELECT pronunciation FROM words WHERE id='safe-test'").first()).pronunciation,"old");
+  assert.equal(await db.prepare("SELECT 1 FROM crossover_audio_holds WHERE word_id='safe-test'").first(),null);
+  assert.equal((await db.prepare("SELECT status FROM word_audio_jobs WHERE word_id='safe-test'").first()).status,"pending");
+  await db.exec("DROP TRIGGER fail_content_log");
+  const ipSaved=ok(await trackedRpc("apply_crossover_content_change",ipaReq));
+  assert.equal(ipSaved.audio.external_api_called,false);
+  assert.equal((await db.prepare("SELECT pronunciation FROM words WHERE id='safe-test'").first()).pronunciation,"new-ipa");
+  assert.equal((await db.prepare("SELECT audio_url FROM words WHERE id='safe-test'").first()).audio_url,null);
+  assert.equal((await db.prepare("SELECT is_stale FROM word_audio WHERE word_id='safe-test'").first()).is_stale,1);
+  assert.equal(await db.prepare("SELECT 1 FROM word_audio_jobs WHERE word_id='safe-test'").first(),null);
+  assert.equal((await automaticAudioStatus(env)).held,1);
+  word=await entry();assert.equal(word.audio_auto_held,1);assert.equal(word.audio_hold_reason,ipa.reason);
+  assert.equal(ok(await rpc("list_crossover_content_history",{word_id:"safe-test"})).changes[0].audio.automatic_generation,"held");
+  // Ordinary edits on a different word still enqueue normally.
+  await db.exec("UPDATE words SET pronunciation='unheld-ipa' WHERE id='b'");
+  assert.equal(await db.prepare("SELECT 1 FROM crossover_audio_holds WHERE word_id='b'").first(),null);
+  assert.equal((await db.prepare("SELECT status FROM word_audio_jobs WHERE word_id='b'").first()).status,"pending");
+  await reconcileAutomaticAudioJobs(env);
+  assert.equal(await db.prepare("SELECT 1 FROM word_audio_jobs WHERE word_id='safe-test'").first(),null);
+  // Simulate a previously queued job (or stale external consumer input); it is not selected or claimed.
+  await db.exec("INSERT INTO word_audio_jobs(word_id,variant_key) VALUES('safe-test','primary')");
+  const generated=[];
+  await processAutomaticAudio(env,{generate:async(_env,id)=>{generated.push(id)},limit:20});
+  assert.ok(!generated.includes("safe-test"));
+  assert.ok(generated.includes("b"),"unheld word remains eligible");
+  assert.equal(await generateAudioAfterSpellingChange(env,"safe-test","old","safe-test",{generate:async()=>{throw Error("paid call")}}),false);
+  await reconcileAutomaticAudioJobs(env);
+  assert.equal(await db.prepare("SELECT 1 FROM word_audio_jobs WHERE word_id='safe-test'").first(),null);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM crossover_audit_guard").first()).n,0);
+  console.log("Crossover content audit: stable row ID, scope, explicit confirmation, actor/hash, ABA, race, history, publication, IPA hold and queue cost protection passed");
   console.log("Crossover audit: OAuth scopes, cursor pages, markup diagnostics, preview, note CAS/replay/history/restore, slot swap/replacement, dependency and concurrent rollback checks passed");
 } finally { await mf.dispose(); rmSync(bundleDir,{recursive:true,force:true}); }

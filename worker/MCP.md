@@ -80,6 +80,14 @@ GitHub Pagesで配信しているWeb画面を維持するため、ドメイン�
 | 単語 | `create_words`, `update_word`, `add_words_to_notebook`, `move_words`, `remove_words_from_notebook` |
 | 監査 | `list_recent_changes` |
 
+現行Crossoverの定期監査による1語の修正には、`audit_crossover_words` の
+`content_revision` と子行stable IDを用いて、`preview_crossover_content_change` →
+本人が差分・影響範囲を承認 → 同じ引数・`proposal_hash`・`confirm:true` による
+`apply_crossover_content_change` → `list_crossover_content_history`/再取得を使用します。
+読取は `vocab:read`、実行は `vocab:read vocab:write`。共有語・旧版・試作版は編集不可。
+主見出しIPA訂正は自動音声生成を保留し、外部APIや音源削除は行いません。
+詳細な制限・保留解除の扱いは [AUDIT.md](../AUDIT.md) を参照してください。
+
 `create_words` は1回に30語まで作成でき、語義・例文・派生語・タグ・注意フラグ・派生語ファミリーを扱います。既存スペルは上書きせず、明示的な部分更新には `update_word` を使用します。
 
 ## テスト
