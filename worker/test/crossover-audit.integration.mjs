@@ -1,0 +1,276 @@
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { readFileSync, readdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { build } from "esbuild";
+import { Miniflare } from "miniflare";
+import { handleMcpRoute } from "../src/mcp.js";
+const bundleDir=mkdtempSync(join(tmpdir(),"crossover-audit-publisher-"));
+const bundlePath=join(bundleDir,"publisher.mjs");
+await build({entryPoints:[new URL("../src/viewer-snapshots.js",import.meta.url).pathname],
+  bundle:true,platform:"node",format:"esm",outfile:bundlePath});
+const {ViewerSnapshotPublisher,trackViewerEdits}=await import(pathToFileURL(bundlePath));
+const chapterKey=(list,kind,chapter)=>JSON.stringify([list,kind+"-chapter",String(chapter)]);
+
+const mf = new Miniflare({ modules:true,
+  script:'export default { fetch() { return new Response("ok"); } }',
+  compatibilityDate:"2024-11-01", d1Databases:["DB"], r2Buckets:["VIEWER_SNAPSHOTS"] });
+const origin="https://audit-test.example";
+const secret="synthetic-crossover-audit-test-only";
+function token(scope,client_id="fixture") {
+  const header=Buffer.from(JSON.stringify({alg:"HS256",typ:"at+jwt"})).toString("base64url");
+  const payload=Buffer.from(JSON.stringify({iss:origin,aud:"vocab-mcp",client_id,scope,exp:Math.floor(Date.now()/1000)+600})).toString("base64url");
+  return header+"."+payload+"."+createHmac("sha256",secret).update(header+"."+payload).digest("base64url");
+}
+const read=token("vocab:read"),write=token("vocab:read vocab:write");
+function normalizeSql(sql) {
+  const triggers=[];
+  return sql.replace(/^\s*--.*$/gm,"").replace(/CREATE\s+TRIGGER[\s\S]*?END\s*;/gi,t=>{
+    const marker="__TRIGGER_"+triggers.length+"__";triggers.push(t.replace(/;\s*$/,"").replace(/\s+/g," "));return marker+";";
+  }).split(";").map(s=>s.trim().replace(/\s+/g," ")).filter(Boolean)
+    .map(s=>s.replace(/__TRIGGER_(\d+)__/g,(_,i)=>triggers[Number(i)])+";").join("\n");
+}
+try {
+  const db=await mf.getD1Database("DB");
+  const env={DB:db,VOCAB_MCP_SESSION_SECRET:secret};
+  const dir=new URL("../migrations/",import.meta.url);
+  const selected=["0001","0002","0003","0004","0005","0006","0007","0008","0009","0010","0011","0012","0013","0014","0015","0016","0024","0028","0030","0031","0035","0036","0037","0048","0051","0052","0053","0055"];
+  for(const prefix of selected) {
+    let sql=readFileSync(new URL(readdirSync(dir).find(x=>x.startsWith(prefix+"_")),dir),"utf8");
+    // Only needed schema, not production seed data.
+    if(prefix==="0030") sql=sql.slice(0,sql.indexOf("-- crossover Chapter"));
+    if(prefix==="0053") sql=sql.split("CREATE TABLE")[0];
+    await db.exec(normalizeSql(sql));
+  }
+  await db.exec(normalizeSql(`
+    INSERT INTO lists(id,name) VALUES('crossover-v3','crossover'),('legacy','crossover legacy');
+    INSERT INTO chapters(id,list_id,subtitle,sort_order) VALUES(1,'crossover-v3','C1',1),(2,'crossover-v3','C2',2),(3,'crossover-v3','C3',3);
+    INSERT INTO sections(id,list_id,name,chapter_id) VALUES(1,'crossover-v3','S1',1),(2,'crossover-v3','S2',2),(3,'crossover-v3','S3',3);
+    INSERT INTO section_labels(id,list_id,section_id,name) VALUES(1,'crossover-v3',1,'A'),(2,'crossover-v3',2,'B');
+    INSERT INTO words(id,spelling,pronunciation,notes) VALUES
+      ('a','alpha','æ','[A] literal'),('b','beta','b','[bold]old[/bold]'),('c','gamma',null,'[bold]bad'),
+      ('d','delta','d','legacy'),('e','epsilon','e',null),('f','phi','f',null),('g','gamma2','g',null),
+      ('h','eta','h',null),('z','zeta','z',null),
+      ('q','typed-reference','q','[ref headword="word:alpha" /]'),
+      ('r','phrase-reference','r','alpha phraseを参照'),
+      ('t','derivative-reference','t','[ref]alpha-derivative[/ref]');
+    INSERT INTO list_items(list_id,word_id,no,branch,section_id,label_id) VALUES
+      ('crossover-v3','a',1,0,1,1),('crossover-v3','b',2,0,2,2),('crossover-v3','c',3,0,1,1),
+      ('crossover-v3','e',4,0,1,1),('crossover-v3','f',4,1,1,1),('crossover-v3','g',5,0,1,1),
+      ('crossover-v3','q',6,0,3,null),('crossover-v3','r',7,0,3,null),('crossover-v3','t',8,0,3,null),
+      ('legacy','c',3,0,null,null),('legacy','d',4,0,null,null),('legacy','h',5,0,null,null);
+    INSERT INTO senses(word_id,pos,meaning,is_primary) VALUES ('a','名','意味',1),('a','形','形容',0),('c','名','意味／異義',1);
+    INSERT INTO derivatives(word_id,word,pos,meaning) VALUES('a','alpha-derivative','形','意味');
+    INSERT INTO examples(word_id,sentence,translation,type) VALUES('a','alpha phrase','訳','phrase');
+    INSERT INTO tags(word_id,tag_key,tag_value) VALUES('a','oxford5000','B1'),('c','oxford5000','B1'),('c','cefr_provisional','B1');
+    INSERT INTO idiom_sections(list_id,section_key,subtitle,chapter_key,chapter_subtitle,chapter_order,sort_order) VALUES
+      ('crossover-v3','s','s','c','c',1,1),('legacy','s','s','c','c',1,1);
+    INSERT INTO idioms(id,list_id,phrase,section_key,notes) VALUES
+      ('i1','crossover-v3','alpha idiom','s','[bold]memo[/bold]'),
+      ('i2','crossover-v3','second idiom','s','[bold]broken'),('j1','legacy','legacy idiom','s','');
+    UPDATE idioms SET hidden=1 WHERE id='i2';
+    INSERT INTO idiom_senses(id,idiom_id,meaning) VALUES('is1','i1','熟語'),('is2','i2','隠し');
+    INSERT INTO idiom_word_refs(sense_id,word_id) VALUES('is1','g');
+  `));
+  // Migration adds only revision metadata; pre-existing notes remain at rev0.
+  await db.exec(normalizeSql(readFileSync(new URL("0062_crossover_note_revisions.sql",dir),"utf8")));
+  await db.exec(normalizeSql(readFileSync(new URL("0057_viewer_snapshot_journal.sql",dir),"utf8")));
+  const bucket=await mf.getR2Bucket("VIEWER_SNAPSHOTS");
+  const stored=new Map(),calls=[];let alarm=null;
+  const storage={
+    get:async key=>stored.get(key),put:async(key,value)=>stored.set(key,structuredClone(value)),
+    delete:async key=>stored.delete(key),getAlarm:async()=>alarm,setAlarm:async value=>{alarm=value;},
+  };
+  const publisher=new ViewerSnapshotPublisher({storage,blockConcurrencyWhile:fn=>fn()},{...env,VIEWER_SNAPSHOTS:bucket});
+  const publisherEnv={...env,VIEWER_SNAPSHOTS:bucket,VIEWER_PUBLISHER:{
+    idFromName:name=>name,get:()=>({fetch:async(url,opts)=>{
+      calls.push(new URL(url).pathname);return publisher.fetch(new Request(url,opts));
+    }})
+  }};
+  async function publish() {
+    for(let i=0;i<60;i++){
+      alarm=null; await publisher.alarm();
+      const st=stored.get("status");
+      if(st?.state==="ready")return (await bucket.get("current.json")).json();
+      assert.notEqual(st?.state,"failed",JSON.stringify(st));
+    }
+    throw new Error("Fixture publication did not finish");
+  }
+  async function dirty() {
+    return (await db.prepare("SELECT list_id,kind,section_key FROM viewer_snapshot_dirty ORDER BY list_id,kind,section_key").all()).results;
+  }
+  const initialManifest=await publish();
+  const countLogs=async()=>Number((await db.prepare("SELECT COUNT(*) AS n FROM mcp_audit_log").first()).n);
+  async function rpc(name,args={},access=read,path="/mcp",overrideEnv=env) {
+    const response=await handleMcpRoute(new Request(origin+path,{
+      method:"POST",headers:{"Content-Type":"application/json",...(access?{Authorization:"Bearer "+access}:{})},
+      body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name,arguments:args}})
+    }),overrideEnv);
+    return {status:response.status,body:await response.json()};
+  }
+  async function trackedRpc(name,args) {
+    const tracked=trackViewerEdits(publisherEnv);
+    try{return await rpc(name,args,write,"/mcp",tracked.env);}
+    finally{await tracked.finish();}
+  }
+  function ok(r){assert.equal(r.status,200);assert.equal(r.body.result?.isError,false,JSON.stringify(r));return r.body.result.structuredContent;}
+  async function fail(name,args,pattern,access=write){
+    const r=await rpc(name,args,access);assert.equal(r.body.result?.isError,true,JSON.stringify(r));assert.match(r.body.result.content[0].text,pattern);
+  }
+  // Auth checks both endpoints; alias does not bypass scope.
+  for(const path of ["/mcp","/mcp-write"]) {
+    assert.equal((await rpc("vocab.audit_crossover_words",{},null,path)).status,401);
+    assert.equal((await rpc("apply_crossover_note_change",{},read,path)).status,403);
+    assert.equal((await rpc("apply_crossover_slot_change",{},read,path)).status,403);
+  }
+  const first=ok(await rpc("audit_crossover_words",{limit:2}));
+  assert.deepEqual(first.records.map(x=>x.id),["a","b"]);assert.equal(first.next_after_id,"b");
+  assert.equal(first.membership_revision,0);
+  assert.deepEqual(ok(await rpc("audit_crossover_words",{section_id:2})).records.map(x=>x.id),["b"]);
+  await fail("audit_crossover_words",{section_id:999},/Section is not/);
+  assert.equal(first.records[0].senses.length,2);assert.equal(first.records[0].derivatives.length,1);
+  assert.equal(first.records[0].phrases.length,1);assert.equal(first.records[0].issues.length,0,JSON.stringify(first.records[0].issues));
+  const second=ok(await rpc("audit_crossover_words",{after_id:"b",limit:20}));
+  assert.deepEqual(second.records.map(x=>x.id),["c","e","f","g","q","r","t"]);assert.equal(second.next_after_id,null);
+  assert.equal(second.records[0].note_write_eligible,false);
+  const codes=second.records[0].issues.map(x=>x.code);
+  for(const code of ["missing_headword_ipa","duplicate_cefr_sources","check_sense_gloss_separator"]) assert.ok(codes.includes(code));
+  assert.equal(second.records[0].markup.valid,false);
+  assert.equal(ok(await rpc("audit_crossover_idioms",{})).records.length,1);
+  const idioms=ok(await rpc("audit_crossover_idioms",{include_hidden:true,limit:1}));
+  assert.equal(idioms.next_after_id,"i1");assert.equal(idioms.records[0].meanings[0].refs[0].word_id,"g");
+  assert.equal(ok(await rpc("audit_crossover_idioms",{include_hidden:true,after_id:"i1"})).records[0].markup.valid,false);
+
+  const note={word_id:"a",expected_revision:0,notes:"[bold]new memo[/bold]",reason:"format"};
+  await fail("preview_crossover_note_change",{...note,word_id:"c"},/Shared/);
+  await fail("preview_crossover_note_change",{...note,word_id:"d"},/not in current/);
+  await fail("preview_crossover_note_change",{...note,notes:"[bold]bad"},/Invalid memo markup/);
+  const preview=ok(await rpc("preview_crossover_note_change",note,write));assert.equal(await countLogs(),0);
+  assert.equal(preview.before,"[A] literal");assert.equal(preview.after,note.notes);
+  const patch={...note,proposal_hash:preview.proposal_hash};
+  await fail("apply_crossover_note_change",{...patch,notes:"different"},/hash conflict/);
+  await fail("apply_crossover_note_change",patch,/hash conflict/,token("vocab:read vocab:write","other-client"));
+  const result=ok(await trackedRpc("apply_crossover_note_change",patch));
+  assert.deepEqual(calls.slice(-2),["/begin","/end"]);
+  assert.ok((await dirty()).some(r=>r.list_id==="crossover-v3"&&r.kind==="word-section"&&r.section_key==="1"));
+  const noteManifest=await publish();
+  assert.notEqual(noteManifest.chapters[chapterKey("crossover-v3","viewer","1")].hash,initialManifest.chapters[chapterKey("crossover-v3","viewer","1")].hash);
+  assert.match(await (await bucket.get(noteManifest.chapters[chapterKey("crossover-v3","viewer","1")].key)).text(),/new memo/);
+  assert.equal(result.revision,1);assert.equal(result.notes,note.notes);
+  assert.equal(await countLogs(),1);
+  await fail("apply_crossover_note_change",patch,/Revision conflict/);
+  const history=ok(await rpc("list_crossover_note_history",{word_id:"a"}));
+  assert.equal(history.changes.length,1);assert.equal(history.changes[0].before,preview.before);
+  assert.equal(history.changes[0].after,note.notes);
+  assert.equal(history.changes[0].change_id,result.change_id);
+  const restore={word_id:"a",expected_revision:1,restore_change_id:result.change_id,reason:"restore"};
+  const rp=ok(await rpc("preview_crossover_note_change",restore,write));
+  const restored=ok(await rpc("apply_crossover_note_change",{...restore,proposal_hash:rp.proposal_hash},write));
+  assert.equal(restored.revision,2);assert.equal(restored.notes,preview.before);
+  // Editor ABA, same-second change and shared-membership race are rejected.
+  const stale={...note,expected_revision:2};
+  const sp=ok(await rpc("preview_crossover_note_change",stale,write));
+  await db.prepare("UPDATE words SET notes='a different memo' WHERE id='a'").run();
+  await db.prepare("UPDATE words SET notes='[A] literal' WHERE id='a'").run();
+  await fail("apply_crossover_note_change",{...stale,proposal_hash:sp.proposal_hash},/Revision conflict/);
+  const conflict={...note,expected_revision:4};
+  const cp=ok(await rpc("preview_crossover_note_change",conflict,write));
+  await db.prepare("INSERT INTO list_items(list_id,word_id,no) VALUES('legacy','a',10)").run();
+  await fail("apply_crossover_note_change",{...conflict,proposal_hash:cp.proposal_hash},/Shared/);
+  await db.prepare("DELETE FROM list_items WHERE list_id='legacy' AND word_id='a'").run();
+  assert.equal(await countLogs(),2);
+  // Simulate a competing write after proposal read but before batch.
+  const racedDb=new Proxy(db,{get(target,key){if(key==="batch")return async statements=>{
+    await db.prepare("UPDATE words SET notes='concurrent' WHERE id='a'").run();return db.batch(statements);
+  };const value=target[key];return typeof value==="function"?value.bind(target):value;}});
+  const race=await rpc("apply_crossover_note_change",{...conflict,proposal_hash:cp.proposal_hash},write,"/mcp",{...env,DB:racedDb});
+  assert.equal(race.body.result.isError,true);assert.match(race.body.result.content[0].text,/conflict/i);
+  assert.equal(await countLogs(),2);
+  assert.equal((await db.prepare("SELECT notes FROM words WHERE id='a'").first()).notes,"concurrent");
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM senses WHERE word_id='a'").first()).n,2);
+
+  const preSwapManifest=await publish();
+  const c3key=chapterKey("crossover-v3","viewer","3");
+  const oldC3=preSwapManifest.chapters[c3key];
+  const oldHtml=await(await bucket.get(oldC3.key)).text();
+  const oldIndex=await(await bucket.get(preSwapManifest.files[JSON.stringify(["crossover-v3","viewer-index",""])].key)).json();
+  const oldNo=oldIndex.words.find(w=>w.id==="a").seqNo;
+  assert.ok(oldC3.dependencies.includes("alpha"));
+  assert.match(oldHtml,/data-word-id="a"[^>]*>[\s\S]*?alpha phrase[\s\S]*?<\/a>/);
+  assert.ok(oldC3.dependencies.includes("alpha-derivative"));
+  assert.match(oldHtml,new RegExp('data-word-id="a"[^>]*>[\\s\\S]*?no\\.'+oldNo));
+  const swap={kind:"swap",word_id:"a",other_word_id:"b",expected_revision:0,reason:"test swap"};
+  const sw=ok(await rpc("preview_crossover_slot_change",swap,write));
+  assert.equal(sw.after[0].word_id,"b");assert.equal(sw.after[0].no,1);assert.equal(sw.after[1].section_id,2);
+  await fail("apply_crossover_slot_change",{...swap,proposal_hash:"a".repeat(64)},/hash conflict/);
+  await fail("preview_crossover_slot_change",{...swap,other_word_id:"e"},/Family or branch/);
+  const sresult=ok(await trackedRpc("apply_crossover_slot_change",{...swap,proposal_hash:sw.proposal_hash}));
+  assert.deepEqual(calls.slice(-2),["/begin","/end"]);
+  assert.deepEqual((await dirty()).filter(r=>r.list_id==="crossover-v3").map(r=>[r.kind,r.section_key]),[["viewer-index",""],["word-section","1"],["word-section","2"]]);
+  const swappedManifest=await publish(),newC3=swappedManifest.chapters[c3key];
+  const newHtml=await(await bucket.get(newC3.key)).text();
+  const newIndex=await(await bucket.get(swappedManifest.files[JSON.stringify(["crossover-v3","viewer-index",""])].key)).json();
+  const newNo=newIndex.words.find(w=>w.id==="a").seqNo;
+  assert.notEqual(oldNo,newNo);
+  assert.notEqual(oldC3.hash,newC3.hash,"unrelated chapter must be rebuilt");
+  assert.equal((newHtml.match(/data-word-id="a"/g)||[]).length,3,"typed, phrase and derivative links keep stable target ID");
+  assert.equal((newHtml.match(new RegExp('data-word-id="a"[^>]*>[\\s\\S]*?no\\.'+newNo,'g'))||[]).length,3,"all three source links show new number");
+
+  assert.equal(sresult.revision,4);
+  await fail("apply_crossover_slot_change",{...swap,proposal_hash:sw.proposal_hash},/revision conflict/i);
+  const slots=await db.prepare("SELECT word_id,no,section_id,label_id FROM list_items WHERE list_id='crossover-v3' AND word_id IN ('a','b') ORDER BY no").all();
+  assert.deepEqual(slots.results,[{word_id:"b",no:1,section_id:1,label_id:1},{word_id:"a",no:2,section_id:2,label_id:2}]);
+  const rep={kind:"replace",word_id:"a",other_word_id:"h",expected_revision:4,reason:"test replace"};
+  await fail("preview_crossover_slot_change",{...rep,word_id:"g"},/referenced by a Crossover idiom/);
+  let pr=ok(await rpc("preview_crossover_slot_change",rep,write));
+  await fail("apply_crossover_slot_change",{...rep,proposal_hash:pr.proposal_hash},/confirmation/);
+  assert.equal(pr.reference_review.references.length,3,"all three current rendered links found before removal");
+  await fail("apply_crossover_slot_change",{...rep,proposal_hash:pr.proposal_hash,confirm_remove_word_id:"a"},/reference review required/);
+  // A new incoming note/reference introduced between preview and commit
+  // invalidates the separate reference revision and rolls back all slot edits.
+  const competingRefDb=new Proxy(db,{get(target,key){if(key==="batch")return async statements=>{
+    await db.prepare("UPDATE words SET notes=notes||' extra' WHERE id='q'").run();return db.batch(statements);
+  };const value=target[key];return typeof value==="function"?value.bind(target):value;}});
+  const refRace=await rpc("apply_crossover_slot_change",{...rep,proposal_hash:pr.proposal_hash,confirm_remove_word_id:"a",confirm_reference_review:true},write,"/mcp",{...env,DB:competingRefDb});
+  assert.equal(refRace.body.result.isError,true);
+  assert.match(refRace.body.result.content[0].text,/conflict/i);
+  assert.equal((await db.prepare("SELECT no FROM list_items WHERE list_id='crossover-v3' AND word_id='a'").first()).no,2);
+  assert.equal(await countLogs(),3);
+  await publish();
+  pr=ok(await rpc("preview_crossover_slot_change",rep,write));
+  const replacement=ok(await trackedRpc("apply_crossover_slot_change",{...rep,proposal_hash:pr.proposal_hash,confirm_remove_word_id:"a",confirm_reference_review:true}));
+  assert.deepEqual(calls.slice(-2),["/begin","/end"]);
+  assert.ok((await dirty()).some(r=>r.kind==="viewer-index"&&r.list_id==="crossover-v3"));
+  assert.ok(!(await dirty()).some(r=>r.list_id==="legacy"));
+  assert.equal(replacement.revision,6);assert.equal(replacement.after[0].no,2);
+  assert.ok(await db.prepare("SELECT id FROM words WHERE id='a'").first());
+  assert.equal((await db.prepare("SELECT no FROM list_items WHERE list_id='legacy' AND word_id='h'").first()).no,5);
+  assert.equal((await db.prepare("SELECT no FROM list_items WHERE list_id='crossover-v3' AND word_id='h'").first()).no,2);
+  const sh=ok(await rpc("list_crossover_slot_history",{}));
+  assert.equal(sh.changes.length,2);
+  assert.equal(sh.changes[0].kind,"replace");
+
+  // Conflict during atomic batch (membership version) and rollback of a
+  // failed history insert leave links as before and do not create a partial log.
+  const again={kind:"swap",word_id:"b",other_word_id:"h",expected_revision:6,reason:"race"};
+  const ag=ok(await rpc("preview_crossover_slot_change",again,write));
+  const racingSlots=new Proxy(db,{get(target,key){if(key==="batch")return async statements=>{
+    await db.prepare("INSERT INTO list_items(list_id,word_id,no) VALUES('crossover-v3','z',10)").run();return db.batch(statements);
+  };const val=target[key];return typeof val==="function"?val.bind(target):val;}});
+  const bad=await rpc("apply_crossover_slot_change",{...again,proposal_hash:ag.proposal_hash},write,"/mcp",{...env,DB:racingSlots});
+  assert.equal(bad.body.result.isError,true);
+  assert.equal((await db.prepare("SELECT no FROM list_items WHERE list_id='crossover-v3' AND word_id='h'").first()).no,2);
+  assert.equal(await countLogs(),4);
+  const latest={...again,expected_revision:7};
+  const lp=ok(await rpc("preview_crossover_slot_change",latest,write));
+  await db.exec("CREATE TRIGGER fail_log BEFORE INSERT ON mcp_audit_log BEGIN SELECT RAISE(ABORT,'test rollback'); END;");
+  const rollback=await rpc("apply_crossover_slot_change",{...latest,proposal_hash:lp.proposal_hash},write);
+  assert.equal(rollback.body.result.isError,true);
+  assert.equal((await db.prepare("SELECT no FROM list_items WHERE list_id='crossover-v3' AND word_id='h'").first()).no,2);
+  assert.equal((await db.prepare("SELECT revision FROM crossover_membership_revision").first()).revision,7);
+  assert.equal(await countLogs(),4);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM crossover_audit_guard").first()).n,0);
+  console.log("Crossover audit: OAuth scopes, cursor pages, markup diagnostics, preview, note CAS/replay/history/restore, slot swap/replacement, dependency and concurrent rollback checks passed");
+} finally { await mf.dispose(); rmSync(bundleDir,{recursive:true,force:true}); }

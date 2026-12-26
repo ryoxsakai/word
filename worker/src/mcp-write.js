@@ -1,3 +1,5 @@
+import { CROSSOVER_SLOT_READ_TOOLS, CROSSOVER_SLOT_WRITE_TOOLS, isSlotAuditTool, callCrossoverSlotAudit } from "./crossover-membership-audit.js";
+import { CROSSOVER_AUDIT_READ_TOOLS, CROSSOVER_AUDIT_WRITE_TOOLS, isCrossoverAuditTool, callCrossoverAudit } from "./crossover-audit.js";
 import { IDIOM_WRITE_TOOLS, callIdiomWrite } from './idiom-mcp.js';
 import { MCP_READ_SCOPE, MCP_WRITE_SCOPE } from "./mcp-oauth.js";
 import { normalizeSenseMeaning } from "./sense-normalization.js";
@@ -82,6 +84,8 @@ function writeTool(tool, destructive = false) {
 }
 
 export const PROTECTED_READ_TOOLS = [
+  ...CROSSOVER_AUDIT_READ_TOOLS,
+  ...CROSSOVER_SLOT_READ_TOOLS,
   {
     name: "list_recent_changes",
     title: "編集履歴",
@@ -98,6 +102,8 @@ export const PROTECTED_READ_TOOLS = [
 ];
 
 export const WRITE_TOOLS = [
+  ...CROSSOVER_AUDIT_WRITE_TOOLS,
+  ...CROSSOVER_SLOT_WRITE_TOOLS,
   ...IDIOM_WRITE_TOOLS,
   writeTool({
     name: "create_notebook",
@@ -490,6 +496,10 @@ const WRITE_NAMES = new Set(WRITE_TOOLS.map((tool) => tool.name));
 
 export function isProtectedTool(name) {
   return PROTECTED_READ_NAMES.has(name) || WRITE_NAMES.has(name);
+}
+
+export function protectedToolRequiresWrite(name) {
+  return WRITE_NAMES.has(name);
 }
 
 function isNotebookListId(id) {
@@ -1556,6 +1566,8 @@ async function listRecentChanges(db, args) {
 }
 
 export async function callProtectedTool(name, args, env, auth) {
+  if (isSlotAuditTool(name)) return callCrossoverSlotAudit(name, args, env.DB, auth);
+  if (isCrossoverAuditTool(name)) return callCrossoverAudit(name, args, env.DB, auth);
   if (IDIOM_WRITE_TOOLS.some(t => t.name === name)) return callIdiomWrite(name, args, env.DB, auth);
   if (name === "list_recent_changes") return listRecentChanges(env.DB, args);
   if (name === "create_notebook") return createNotebook(env.DB, args, auth);

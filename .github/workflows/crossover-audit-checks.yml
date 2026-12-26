@@ -1,0 +1,31 @@
+name: Crossover audit checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/shared/**'
+      - 'worker/src/**'
+      - 'worker/migrations/**'
+      - 'worker/test/crossover-audit.integration.mjs'
+      - 'worker/test/mcp-write.integration.mjs'
+      - 'worker/package.json'
+      - 'worker/package-lock.json'
+      - '.github/workflows/crossover-audit-checks.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run test:mcp-write
+      - run: npm run test:snapshots
+      - name: Validate Worker bundle
+        run: npx wrangler deploy --dry-run --outdir /tmp/vocab-worker
