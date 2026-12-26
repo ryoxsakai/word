@@ -79,6 +79,7 @@ try {
   // Migration adds only revision metadata; pre-existing notes remain at rev0.
   await db.exec(normalizeSql(readFileSync(new URL("0062_crossover_note_revisions.sql",dir),"utf8")));
   await db.exec(normalizeSql(readFileSync(new URL("0063_crossover_content_revisions.sql",dir),"utf8")));
+  await db.exec(normalizeSql(readFileSync(new URL("0064_crossover_reference_membership.sql",dir),"utf8")));
   await db.exec(normalizeSql(readFileSync(new URL("0057_viewer_snapshot_journal.sql",dir),"utf8")));
   const bucket=await mf.getR2Bucket("VIEWER_SNAPSHOTS");
   const stored=new Map(),calls=[];let alarm=null;
@@ -635,14 +636,56 @@ try {
   assert.equal(editorialPreview.phrase_reference_review.eligible,false);
   assert.ok(editorialPreview.phrase_reference_review.possible_references.some(x=>x.owner_id==="h"));
   const applyEditorial=()=>({...editorialEdit,proposal_hash:editorialPreview.proposal_hash,confirm:true,confirm_shared:true});
-  await fail("apply_crossover_content_change",applyEditorial(),/possible incoming references/);
+  await fail("apply_crossover_content_change",applyEditorial(),/changed existing references/);
   await db.exec("UPDATE words SET notes=NULL WHERE id='h'");
-  // New alias must not collide globally, even with another retained phrase.
+  // Plain mentions are not links. A duplicate declaration elsewhere is
+  // allowed if no existing reference changes. The same visible phrase in
+  // the idiom mode has precedence over the word phrase when both exist.
   const collisionEdit={...editorialEdit,patches:[],phrase_changes:[{operation:"add",sentence:"shared phrase",translation:"collision"}]};
+  await db.exec("UPDATE words SET notes='shared phrase を覚える' WHERE id='h'");
   const collisionPreview=ok(await rpc("preview_crossover_content_change",collisionEdit,write));
-  assert.equal(collisionPreview.phrase_reference_review.eligible,false);
+  assert.equal(collisionPreview.phrase_reference_review.eligible,true);
   assert.ok(collisionPreview.phrase_reference_review.other_alias_declarations.some(x=>x.owner_id==="shared-test"));
-  await fail("apply_crossover_content_change",{...collisionEdit,proposal_hash:collisionPreview.proposal_hash,confirm:true,confirm_shared:true},/alias collisions/);
+  // Existing untyped reference to the other word would become ambiguous:
+  // protect it in legacy even though its owner isn't in current Crossover.
+  await db.exec("UPDATE words SET notes='[ref]shared phrase[/ref]' WHERE id='h'");
+  const actualCollision=ok(await rpc("preview_crossover_content_change",collisionEdit,write));
+  assert.equal(actualCollision.phrase_reference_review.eligible,false);
+  assert.ok(actualCollision.phrase_reference_review.possible_references.some(x=>x.owner_id==="h"&&x.list_id==="legacy"&&x.before.id==="shared-test"&&x.after===null));
+  await fail("apply_crossover_content_change",{...collisionEdit,proposal_hash:actualCollision.proposal_hash,confirm:true,confirm_shared:true},/changed existing references/);
+  // Same protection for a structural word-list item (no explicit ref tag).
+  await db.exec("UPDATE words SET notes=NULL,synonyms='shared phrase (共有句)' WHERE id='h'");
+  const autoCollision=ok(await rpc("preview_crossover_content_change",collisionEdit,write));
+  assert.equal(autoCollision.phrase_reference_review.eligible,false);
+  assert.ok(autoCollision.phrase_reference_review.possible_references.some(x=>x.owner_id==="h"&&x.field==="synonyms"));
+  await db.exec("UPDATE words SET synonyms=NULL WHERE id='h'");
+  // An exact duplicate is now actually writable when no existing link changes.
+  const safeCollision=ok(await rpc("preview_crossover_content_change",collisionEdit,write));
+  const savedCollision=ok(await rpc("apply_crossover_content_change",{...collisionEdit,proposal_hash:safeCollision.proposal_hash,confirm:true,confirm_shared:true},write));
+  assert.ok(savedCollision.phrase_after_rows.some(x=>x.sentence==="shared phrase"));
+  assert.equal((await sharedEntry()).phrases.find(x=>x.sentence==="shared phrase").translation,"new phrase translation");
+  // Independent idiom precedence: existing untyped and typed idiom references
+  // in current Crossover still point to the same idiom after the word addition.
+  await db.exec("UPDATE words SET notes='[ref]alpha idiom[/ref] [ref headword=\"idiom:alpha idiom\" /]' WHERE id='q'");
+  const idiomEdit={...editorialEdit,expected_revision:(await editorialEntry()).content_revision,patches:[],phrase_changes:[{operation:"add",sentence:"alpha idiom",translation:"the word copy"}]};
+  const idiomPreview=ok(await rpc("preview_crossover_content_change",idiomEdit,write));
+  assert.equal(idiomPreview.phrase_reference_review.eligible,true);
+  assert.ok(idiomPreview.phrase_reference_review.other_alias_declarations.some(x=>x.owner_id==="i1"));
+  const savedIdiom=ok(await rpc("apply_crossover_content_change",{...idiomEdit,proposal_hash:idiomPreview.proposal_hash,confirm:true,confirm_shared:true},write));
+  assert.ok(savedIdiom.phrase_after_rows.some(x=>x.sentence==="alpha idiom"));
+  assert.equal((await db.prepare("SELECT phrase FROM idioms WHERE id='i1'").first()).phrase,"alpha idiom");
+  await db.exec("UPDATE words SET notes='[ref headword=\"word:alpha\" /]' WHERE id='q'");
+  // Adding an unregistered phrase mentioned in a plain note is allowed, as is
+  // an unresolved explicit reference which becomes a link for the first time.
+  await db.exec("UPDATE words SET notes='fixture missing productive pattern の説明' WHERE id='h'");
+  editorialEdit.expected_revision=(await editorialEntry()).content_revision;
+  const plainPreview=ok(await rpc("preview_crossover_content_change",editorialEdit,write));
+  assert.equal(plainPreview.phrase_reference_review.eligible,true);
+  await db.exec("UPDATE words SET notes='[ref]fixture missing productive pattern[/ref]' WHERE id='h'");
+  const newResolvedPreview=ok(await rpc("preview_crossover_content_change",editorialEdit,write));
+  assert.equal(newResolvedPreview.phrase_reference_review.eligible,true);
+  assert.ok(newResolvedPreview.phrase_reference_review.newly_resolved.some(x=>x.owner_id==="h"&&x.after.id==="editorial-test"));
+  await db.exec("UPDATE words SET notes=NULL WHERE id='h'");
   editorialPreview=ok(await rpc("preview_crossover_content_change",editorialEdit,write));
   assert.equal(editorialPreview.phrase_reference_review.eligible,true);
   assert.deepEqual(editorialPreview.affected_notebooks,editorialMemberSnapshot);
@@ -664,6 +707,16 @@ try {
   assert.equal(await countLogs(),beforeEditorialLogs);
   assert.equal((await editorialEntry()).notes,"verbose memo");
   await db.exec("UPDATE words SET notes=NULL WHERE id='h'");
+  editorialPreview=ok(await rpc("preview_crossover_content_change",editorialEdit,write));
+  const otherMembershipRace=new Proxy(db,{get(target,key){if(key==="batch")return async statements=>{
+    await db.prepare("INSERT INTO list_items(list_id,word_id,no) VALUES('oxford-fixture','h',99)").run();
+    return db.batch(statements);
+  };const v=target[key];return typeof v==="function"?v.bind(target):v;}});
+  const otherMembershipResult=await rpc("apply_crossover_content_change",applyEditorial(),write,"/mcp",{...env,DB:otherMembershipRace});
+  assert.equal(otherMembershipResult.body.result.isError,true);
+  assert.match(otherMembershipResult.body.result.content[0].text,/conflict/i);
+  assert.equal(await countLogs(),beforeEditorialLogs);
+  await db.exec("DELETE FROM list_items WHERE list_id='oxford-fixture' AND word_id='h'");
   editorialPreview=ok(await rpc("preview_crossover_content_change",editorialEdit,write));
   const editorialMembershipRace=new Proxy(db,{get(target,key){if(key==="batch")return async statements=>{
     await db.prepare("INSERT INTO list_items(list_id,word_id,no) VALUES('race-fixture','editorial-test',2)").run();
