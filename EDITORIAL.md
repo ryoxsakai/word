@@ -131,6 +131,64 @@ Crossoverは単語モードで語彙と重要熟語の学習を極力完結さ�
   移設は先に移し先で内容と表示・参照の一致を検証し、元の扱い（削除ではなく保持・参照・非掲載等）
   を個別に決定する。独立熟語の一括移行や削除はこのルールの追加だけでは実行しない。
 
+## ケーススタディ：熟語・派生語の配置とページ節約
+
+判定の順序は、①意味・学習上の核になる語を特定、②現行Crossoverに独立見出しがあるか確認、
+③なければ最も自然な親見出しの派生語・フレーズとして必要なものだけ収録、
+④他の見出しとの重複と語法上の価値を確認、⑤独立見出しへの昇格が必要かを検討、とする。
+同じ語を含むというだけで収録先を決めず、構文上の違いも考慮する。
+
+- **フレーズ欄**：独立して暗記・テストする価値がある頻出熟語・重要構文を、英語と訳の対で収録。
+- **メモ欄**：フレーズを増やすほどの独立した暗記価値はないが、コロケーションの選択・語法の対照・
+  誤答防止に役立つ補足を短くまとめる。特に内部派生語の連語は、重要なものをフレーズ、
+  比較・補足をメモに分けると紙面を節約できる。
+- 同じ表現・訳・説明をフレーズ欄とメモ欄に重複させない。メモを連語の羅列欄にしない。
+  メモだけで紹介した表現も、独立して試験形式で練習する価値が高ければフレーズへ移す。
+
+### attend / attention / pay / draw / attract
+
+attention が独立見出しなら、注意という名詞が意味の中心なので以下は **attention** に集約する。
+attend は `attend O`（出席する）と `attend to O`（注意を向ける・対処する）の語法を優先し、
+必要なら派生語の構造的なリンクまたは明示 ref で attention を参照する。
+pay・draw・attract は各動詞固有の語義・語法を優先し、下記フレーズを重複掲載しない。
+
+| 優先度 | フレーズ | 教えるポイント |
+| --- | --- | --- |
+| 高 | pay attention to O | Oに注意を払う（to） |
+| 高 | draw / call (A's) attention to O | Oに（Aの）注意を向けさせる（to） |
+| 高 | attract attention | 注目を集める。対象を明示する attract attention to O も可、to は必須ではない |
+| 選択 | bring O to A's attention | OをAに知らせる（語順とtoの位置） |
+| 選択 | hold / keep A's attention | Aの注意を持続させる（引くことと維持の区別） |
+
+give attention to O、attention to detail、catch A's attention 等は、前掲の表現との違いが
+入試で有用な場合だけ追加する。紙面に余裕があっても機械的な連語一覧にしない。
+同じ日本語訳でも構文の差が重要なら残し、類似表現を同じ欄でまとめる場合は語順を混同させない。
+
+attention が **独立見出しではなく attend の内部派生語** なら、pay attention to O、
+draw / call attention to O、attract attention の3つは異なる重要な連語として残す。
+親の attend 自身の語法を圧迫しないため、原則 pay attention to O はフレーズ欄に、
+draw / call attention to O（注意を向けさせる）・attract attention（注目を集める）はメモで
+短く対比紹介する。後者も独立して暗記・テストする価値がある場合にはフレーズ欄に置く。
+語源的な親に集約し、pay・draw・attract にも同じ表現を入れない。
+さらに重要な語義・連語を複数持ち単独で学ぶ価値が高いなら、見出し語への昇格を提案する。
+収録語数とB5・500ページ予算の都合も含め、昇格は個別判断とする。
+
+2026-12-26 の現行版確認では attention は独立見出しであり、attend・attention・pay・draw に
+注意の連語の重複がある。したがって上記の集約が監査候補。実データの移動・削除は承認と安全な差分確認後。
+用法参照：[Cambridge Grammar: Prepositions—attention](https://dictionary.cambridge.org/grammar/british-grammar/prepositions-attention)、
+[Cambridge Learner's Dictionary: attention](https://dictionary.cambridge.org/us/dictionary/learner-english/attention)。
+
+### visit / pay a visit to
+
+visit が見出し語なら、`visit O`（他動詞なので to 不要）と
+`pay a visit to O`（名詞 visit を用いるので to が必要）の対比は入試の語法に役立つ。
+**visit** のフレーズ欄に pay a visit to O を残し、メモは「動詞 visit は to 不要」の注意だけにする。pay のフレーズ欄に再掲しない。
+`pay A a visit` は同表現の語順差として必要時に併記できるが、独立して何行も増やさない。
+`on a visit to O`（訪問中）や `a home visit`（往診）は、前者の状態表現・後者の医系重要度が
+独立して高い場合のみ残す。visit の名詞・動詞は同じ「訪問」という方向であり、品詞数だけで多義バッジを付けない。
+用法参照：[Cambridge Dictionary: pay a visit](https://dictionary.cambridge.org/dictionary/english/pay-a-visit)、
+[Cambridge Dictionary: visit](https://dictionary.cambridge.org/dictionary/english/visit)。
+
 ## 差し替え・入れ替えの編集判断
 
 - 医学部入試での学習価値・章やSectionの主題・語義の独立性・既存カバー範囲を比較して、
