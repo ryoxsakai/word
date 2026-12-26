@@ -579,11 +579,20 @@ try {
     const style = getComputedStyle(el);
     return [el === document.activeElement, style.fontSize, style.boxShadow, style.outlineStyle, style.outlineWidth];
   }), [true, '14px', 'none', 'solid', '1px']);
-  await memo.fill('よく使う');
+  await memo.fill('[bold]壊れたタグ');
+  assert.equal(await page.locator('.markup-syntax-status').isVisible(),true);
+  await memo.press('Control+Enter');
+  assert.equal(await memo.isVisible(),true,'an invalid tag remains in the editor');
+  const note='take make [S V] [ref]make[/ref] [bold]重要[/bold] [ipa]ˈteɪk[/ipa]';
+  await memo.fill(note);
+  const notePreview=page.locator('.edit-markup-preview');
+  assert.equal(await notePreview.locator('a.ref').count(),1,'only the explicit reference links');
+  assert.equal(await notePreview.evaluate(e=>e.firstChild.textContent),'take make [S V] ');
+  assert.equal(await notePreview.locator('.pronunciation-inline').textContent(),'/téɪk/');
   await memo.press('Control+Enter');
   await save('w1');
   await waitWrites(7);
-  assert.equal(db.words.get('w1').notes, 'よく使う');
+  assert.equal(db.words.get('w1').notes, note);
 
   // 単語の下の＋で新しい単語を挿入する（位置は並べ替えとして保存）。
   await entry('w1').locator('.headword').click();

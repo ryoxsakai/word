@@ -34,12 +34,13 @@ for(const note of ['betaも参照。','alpha beta is related to betas.','##beta#
 console.log('Scoped cross-reference dictionary preserves complete-renderer output');
 
 const idiomIndex={entries:[{key:'carry',phrase:'carry O out',sectionKey:'carry-section',meanings:[{meaning:'実行する',refs:[]}]}],chapters:[{key:'verbs',sections:[{key:'carry-section'}]}]};
-const spacedNote='carry   out Aも参照。';
+const spacedNote='[ref]carry   out A[/ref]も参照。';
 const scopedObject=chapterContext(index,idiomIndex,{notes:spacedNote});
 assert.match(scopedObject.renderNotesMarkup(spacedNote),/<strong>carry O out<\/strong>/);
 assert.match(scopedObject.renderNotesMarkup(spacedNote),/data-idiom-id="carry"/);
+assert.equal(scopedObject.renderNotesMarkup('carry   out Aも参照。'),'carry   out Aも参照。');
 
-// An idiom rename must rebuild chapters that mention its inferred spellings.
+// An idiom rename must rebuild chapters with explicit references to its alternate spellings.
 const {idiomReferenceNames}=await import('../../public/shared/idiom-forms.js');
 const publicationSource=readFileSync(new URL('../../worker/src/viewer-snapshot-chapters.js',import.meta.url),'utf8').split('export async function buildChapter')[0].replace(/^import .*;$/gm,'').replaceAll('export ','');
 const scopeKey=({list_id,kind,section_key=''})=>JSON.stringify([list_id,kind,section_key]);
@@ -52,8 +53,8 @@ const chapterId=chapterKey('book','viewer','1');
 const stage={chapters:{[chapterId]:{list:'book',kind:'viewer',chapter:'1',sections:['a'],dependencies:['idiom:carry out a'],search:{key:'search'}}}};
 const objects=new Map([['old',oldIdioms],['search',[{text:'carry   out A'.toLowerCase()}]]]);
 await markChapters({VIEWER_SNAPSHOTS:{get:async key=>({json:async()=>objects.get(key)})}},stage,{list_id:'book',kind:'idiom-index'},{key:'old'},{data:newIdioms});
-assert.ok(stage.pendingChapters[chapterId], 'inferred references must be rebuilt after a heading changes');
-console.log('Static chapters: inferred idiom links and targeted reference invalidation passed');
+assert.ok(stage.pendingChapters[chapterId], 'explicit references must be rebuilt after a heading changes');
+console.log('Static chapters: explicit idiom links and targeted reference invalidation passed');
 
 const {renderWordEntry} = await import('../../public/viewer/word-entry.js');
 const lead = {id:'lead', spelling:'lead', senses:[

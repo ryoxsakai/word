@@ -7,7 +7,7 @@ import {
   collectDerivativeCrossReferences,
   collectPhraseCrossReferences,
   createPhraseCrossReferenceResolver,
-  createAutoCrossRefRenderer,
+  createMemoRenderer,
   renderDerivativeWordMarkup,
   renderMarkup,
   renderWordListMarkup,
@@ -606,12 +606,7 @@ function buildIndex() {
   state.wordIndex = addDerivativeCrossReferenceAliases(headwordIndex, derivativeReferences);
   const phraseReferences = collectPhraseCrossReferences(state.indexWords);
   state.phraseResolver = createPhraseCrossReferenceResolver(headwordIndex, phraseReferences);
-  state.renderNotesMarkup = createAutoCrossRefRenderer([...headwordIndex.keys(), ...(state.idiomResolver?.phrases || [])], {
-    resolve: resolveRef,
-    derivativeReferences,
-    idiomReferences: state.idiomResolver?.phrases || [],
-    phraseReferences,
-  });
+  state.renderNotesMarkup = createMemoRenderer({ resolve: resolveRef });
 }
 
 // ---- レンダリング ----

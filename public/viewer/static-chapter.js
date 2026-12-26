@@ -1,4 +1,4 @@
-import {escapeHtml,collectDerivativeCrossReferences,collectPhraseCrossReferences,addDerivativeCrossReferenceAliases,createPhraseCrossReferenceResolver,createAutoCrossRefRenderer} from '../shared/markup.js';
+import {escapeHtml,collectDerivativeCrossReferences,collectPhraseCrossReferences,addDerivativeCrossReferenceAliases,createPhraseCrossReferenceResolver,createMemoRenderer} from '../shared/markup.js';
 import {groupIdiomEntries,resolveIdiomReferences} from '../shared/idioms.js';
 import {createIdiomReferenceResolver} from '../shared/idiom-references.js';
 import {renderWordEntry} from './word-entry.js';
@@ -36,17 +36,9 @@ export function chapterContext(index, idiomIndex, content=null) {
  const phraseTargets=new Map(phraseReferences.map(ref=>[ref.phrase.toLowerCase(),ref.target]));
  state.phraseResolver=createPhraseCrossReferenceResolver(state.headwordIndex,phraseReferences);
  if(idiomIndex)state.idiomResolver=createIdiomReferenceResolver(groupIdiomEntries(resolveIdiomReferences(idiomIndex.entries,index.words),idiomIndex.chapters),resolveHeadwordRef);
- // Only phrases occurring in these bodies can match. Keep the complete
- // resolver, but avoid compiling a whole-book alternation for every fragment.
- const texts=[];
- const collect=value=>{if(typeof value==='string')texts.push(value);else if(Array.isArray(value))value.forEach(collect);else if(value&&typeof value==='object')Object.values(value).forEach(collect);};
- if(content)collect(content);
- const haystack=texts.join('\n').toLowerCase().replace(/ſ/g,'s').replace(/\s+/g,' ');
- // Non-ASCII terms (～, ’, Japanese) are filtered too: phrases often contain
- // them, and keeping all of them compiles a whole-book alternation per note.
- const relevant=term=>!content||haystack.includes(String(term).toLowerCase().replace(/ſ/g,'s').replace(/\s+/g,' ').trim());
- const idiomPhrases=(state.idiomResolver?.phrases||[]).filter(relevant);
- const renderNotesMarkup=createAutoCrossRefRenderer([...state.headwordIndex.keys(),...idiomPhrases].filter(relevant),{resolve:resolveRef,derivativeReferences:derivatives.filter(r=>relevant(r.derivative)),idiomReferences:idiomPhrases,phraseReferences:phraseReferences.filter(r=>relevant(r.phrase))});
+ // Explicit memo references resolve against the complete index. Plain memo text is
+ // never searched for candidate links; keep the resolver for structural fields.
+ const renderNotesMarkup=createMemoRenderer({resolve:resolveRef});
  return {resolveRef,resolveHeadwordRef,renderNotesMarkup,origin:'https://vocab.lrnr.jp',dependencies};
 }
 export function renderWordChapter(index,idiomIndex,chapterId,shards,onlySections=null) {

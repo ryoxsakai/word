@@ -4,7 +4,7 @@ import { VIEWER_API_BASE } from "../../shared/config.js";
 import { orderIdiomLabels } from "../../shared/idioms.js";
 import { createIdiomReferenceResolver } from "../../shared/idiom-references.js";
 import { groupIdiomEntries } from "../../shared/idioms.js";
-import { createScopedCrossRefRenderer } from "../../shared/markup.js";
+import { createMemoRenderer } from "../../shared/markup.js";
 import { changedKeys, clone, same, mergeDraft, idiomDraft, idiomPayload } from "../table-data.js";
 import { api } from "./api.js";
 import { loadSectionData, rememberSaved, recentSaved } from "./section-cache.js";
@@ -52,8 +52,7 @@ export function createIdiomEditor({ root, listId, onStructureChange }) {
     S.wordNames = new Map((wordIndex.words || []).map(w => [w.id, w.spelling]));
     const wordMap = new Map((wordIndex.words || []).map(w => [w.spelling.toLowerCase(), { found: true, id: w.id, no: w.displayNo }]));
     S.resolve = createIdiomReferenceResolver(groupIdiomEntries(data.entries || [], data.chapters), name => wordMap.get(name.toLowerCase()) || { found: false });
-    const names = [...wordMap.keys(), ...(S.resolve.phrases || [])];
-    S.renderNotes = createScopedCrossRefRenderer(names, { resolve: S.resolve, idiomReferences: S.resolve.phrases || [] });
+    S.renderNotes = createMemoRenderer({ resolve: S.resolve });
     normalize();
     renderShells();
     onStructureChange?.();
@@ -358,11 +357,7 @@ export function createIdiomEditor({ root, listId, onStructureChange }) {
     const multiline = path === "notes" || path === "alternateForms";
     inlineEditor(el, String(getPath(row.draft, path)), {
       multiline,
-      markupPreview: path === "notes" && S.renderNotes ? raw => S.renderNotes(raw, {
-        currentHeadword: row.draft.phrase,
-        currentPhrases: String(row.draft.alternateForms || "").split(/\r?\n/).filter(Boolean),
-        autoReferences: false,
-      }) : undefined,
+      markupPreview: path === "notes" ? S.renderNotes : undefined,
       placeholder: path === "alternateForms" ? "別形（1行に1つ）" : el.classList.contains("edit-empty") ? el.textContent : "",
       onCommit: value => {
         const next = multiline ? value.replace(/\s+$/, "") : value.trim();

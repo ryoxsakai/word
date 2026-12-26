@@ -50,7 +50,8 @@ export async function markChapters(env,stage,job,old,result) {
   if(JSON.stringify(before?.groups)!==JSON.stringify(after.groups))for(const g of after.groups)mark(type,g.chapterKey);
  }
  for(const c of Object.values(stage.chapters))if(c.list===list&&c.dependencies.some(t=>changedTerms.has(t)))mark(c.kind,c.chapter);
- // Newly added headwords/phrases may become automatic links in existing notes.
+ // Keep conservative invalidation for structural fields and older manifests.
+ // Plain memo text never acquires links; explicit references register dependencies above.
  if(changedTerms.size)for(const chapter of Object.values(stage.chapters)) {
   if(chapter.list!==list||chapter.kind!=='viewer'||!chapter.search)continue;
   const words=await read(env,chapter.search);

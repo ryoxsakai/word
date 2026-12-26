@@ -4,7 +4,7 @@ import { orderIdiomLabels, groupIdiomEntries } from '../shared/idioms.js';
 import { clone, same, changedKeys, mergeDraft, wordDraft, idiomDraft, wordPayload, idiomPayload, membershipPayload, cautions } from './table-data.js';
 
 import { createIdiomReferenceResolver } from '../shared/idiom-references.js';
-import { createAutoCrossRefRenderer, renderWordListMarkup, collectPhraseCrossReferences, createPhraseCrossReferenceResolver } from '../shared/markup.js';
+import { createMemoRenderer, renderWordListMarkup, collectPhraseCrossReferences, createPhraseCrossReferenceResolver } from '../shared/markup.js';
 
 const MODE_KEY = 'vocab-setting-edit-mode';
 const PENDING_KEY = 'vocab-editor-pending-publication';
@@ -50,12 +50,7 @@ function prepareReferences(words, idioms = {entries:[],chapters:[]}, referenceWo
     return hit.found || /^(?:word|idiom):/i.test(name) ? hit : resolvePhrase(name);
   };
   resolveReference.phrases = resolveExisting.phrases;
-  const names = [...wordIndex.keys(),...resolveReference.phrases];
-  renderReferenceNotes = (text, context) => {
-    const haystack = String(text || '').toLowerCase().replace(/\s+/g,' ');
-    const relevant = name => haystack.includes(name.toLowerCase());
-    return createAutoCrossRefRenderer(names.filter(relevant), {resolve:resolveReference,idiomReferences:resolveReference.phrases.filter(relevant)})(text, context);
-  };
+  renderReferenceNotes = createMemoRenderer({resolve:resolveReference});
 }
 const pageSize = 20;
 const draftOf = raw => idiom ? idiomDraft(raw) : wordDraft(raw, listId);
@@ -200,7 +195,7 @@ function textField(container, row, key, title, {type='text', choices, multiline=
     const preview = node('div', {class:'preview sheet-reference-preview','aria-label':`${title}の表示`});
     const update = () => {
       const html = key === 'notes'
-        ? renderReferenceNotes(input.value, {currentHeadword:row.draft.spelling || row.draft.phrase,autoReferences:!idiom})
+        ? renderReferenceNotes(input.value)
         : renderWordListMarkup(input.value, {resolve:resolveReference});
       preview.innerHTML = html;
       preview.hidden = !input.value.trim();

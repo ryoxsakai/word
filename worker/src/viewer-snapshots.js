@@ -5,6 +5,9 @@ import { verifyMcpAccess, MCP_WRITE_SCOPE } from './mcp-oauth.js';
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*', ...headers } });
 const enabled = env => !!env.VIEWER_SNAPSHOTS && !!env.VIEWER_PUBLISHER;
 const publisher = env => env.VIEWER_PUBLISHER.get(env.VIEWER_PUBLISHER.idFromName('viewer'));
+// Bump only when a renderer-only release changes prebuilt Chapter HTML.
+// Data shards and the previous published manifest are kept until the rebuild completes.
+export const VIEWER_RENDERER_VERSION = 'explicit-memo-v1';
 async function digest(text) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b=>b.toString(16).padStart(2,'0')).join(''); }
 async function putJson(bucket, data) {
   const body = JSON.stringify(data), hash = await digest(body), key = `objects/${hash}.json`;
@@ -19,6 +22,22 @@ export class ViewerSnapshotPublisher {
   async fetch(request) {
     const path = new URL(request.url).pathname;
     if (path === '/status') return json({...await this.ctx.storage.get('status') || {state:'uninitialized'},scheduledAt:await this.ctx.storage.getAlarm()});
+    if (path === '/renderer-upgrade') {
+      // The viewer can request only this predetermined upgrade, never arbitrary
+      // scopes or edits. Do not replace an already-running or scheduled alarm.
+      return this.ctx.blockConcurrencyWhile(async () => {
+        const alarm=await this.ctx.storage.getAlarm();
+        if (!this.publishing && (!alarm || alarm<Date.now()-60_000)) {
+          const stage = await this.ctx.storage.get('stage');
+          const current = !stage && await this.env.VIEWER_SNAPSHOTS.get('current.json');
+          const manifest = stage || (current && await current.json());
+          if (manifest && manifest.rendererVersion !== VIEWER_RENDERER_VERSION) {
+            await this.ctx.storage.setAlarm(Date.now()+1000);
+          }
+        }
+        return json({queued:true});
+      });
+    }
     if (path === '/editor-status') {
       const [leases, stage, alarm, status] = await Promise.all([
         this.ctx.storage.get('leases'), this.ctx.storage.get('stage'),
@@ -77,6 +96,24 @@ export class ViewerSnapshotPublisher {
         stage = current ? await current.json() : { files: {}, search: {} };
       }
       const { results: jobs } = await this.env.DB.prepare('SELECT * FROM viewer_snapshot_dirty ORDER BY list_id,kind,section_key LIMIT 1').all();
+      // Restart any partially rendered Chapter jobs from a previous renderer,
+      // as well as all existing HTML. Their JSON source objects are preserved;
+      // the completed manifest stays visible during the entire rebuild.
+      if (stage.rendererVersion !== VIEWER_RENDERER_VERSION &&
+          stage.targetRendererVersion !== VIEWER_RENDERER_VERSION &&
+          (Object.keys(stage.chapters || {}).length || Object.keys(stage.pendingChapters || {}).length)) {
+        stage.pendingChapters ||= {};
+        for(const c of Object.values(stage.chapters || {})) {
+          if(c.kind==='viewer'||c.kind==='idioms') {
+            stage.pendingChapters[chapterKey(c.list,c.kind,c.chapter)]={list:c.list,kind:c.kind,chapter:c.chapter};
+          }
+        }
+        for (const [key,c] of Object.entries(stage.pendingChapters)) {
+          stage.pendingChapters[key]={list:c.list,kind:c.kind,chapter:c.chapter};
+        }
+        stage.targetRendererVersion=VIEWER_RENDERER_VERSION;
+        await this.ctx.storage.put('stage',stage);
+      }
       if(!jobs.length && !await this.ctx.storage.get('stage')) {
         // A failure can happen after current.json is committed but before the
         // ready status is stored. Recover that stale failed status without
@@ -141,6 +178,8 @@ export class ViewerSnapshotPublisher {
           if (kind !== 'catalog' && !stage.files[indexKey(list,'viewer-index')]) delete stage.files[id];
         }
         delete stage.search; // Retire the initial legacy aggregate; search is chapter-scoped.
+        stage.rendererVersion = VIEWER_RENDERER_VERSION;
+        delete stage.targetRendererVersion;
         stage.revision = crypto.randomUUID(); stage.generatedAt = new Date().toISOString();
         await bucket.put(`manifests/${stage.revision}.json`, JSON.stringify(stage));
         await bucket.put('current.json', JSON.stringify(stage), { httpMetadata:{contentType:'application/json'} });
@@ -245,7 +284,7 @@ async function readFile(env,manifest,id) {
   if(!object)throw new Error('Published snapshot object missing');
   return object.json();
 }
-export async function serveViewerSnapshot(request,env) {
+export async function serveViewerSnapshot(request,env,ctx) {
   const url=new URL(request.url), path=url.pathname.replace(/\/$/,'');
   if (!enabled(env) || env.VIEWER_STATIC_ENABLED !== 'true') return null;
   if(path.startsWith('/mcp-viewer-assets/')) {
@@ -261,9 +300,18 @@ export async function serveViewerSnapshot(request,env) {
   try {
     const manifest=await manifestFor(request,env);
     if(!manifest)return json({error:'閲覧データを準備しています。少し待って再読み込みしてください。'},503,{'retry-after':'5'});
+    // Home/Chapter HTML is prebuilt. Only a stale renderer version triggers
+    // this idempotent, bounded, asynchronous rebuild; normal reads remain R2-only.
+    const chapterPath=/^\/mcp-viewer\/api\/lists\/[^/]+\/(?:viewer|idioms)\/chapters\/[^/]+$/.test(path);
+    if(request.method==='GET' && (homePath||chapterPath) && manifest.rendererVersion!==VIEWER_RENDERER_VERSION &&
+       Object.keys(manifest.chapters || {}).length) {
+      const wake=publisher(env).fetch('https://publisher/renderer-upgrade',{method:'POST'})
+        .catch(error=>console.error('Renderer upgrade wake failed',error));
+      if(ctx?.waitUntil)ctx.waitUntil(wake);else await wake;
+    }
     if(homePath) {
       const object=manifest.home&&await env.VIEWER_SNAPSHOTS.get(manifest.home.key);
-      return object?new Response(request.method==='HEAD'?null:object.body,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-cache','x-viewer-source':'r2-html'}}):json({error:'HTML is being prepared'},503);
+      return object?new Response(request.method==='HEAD'?null:object.body,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-cache','x-viewer-source':'r2-html','x-viewer-renderer-version':manifest.rendererVersion||'legacy','x-viewer-revision':manifest.revision||''}}):json({error:'HTML is being prepared'},503);
     }
     let data;
     if (/\/api\/(audio|illustrations|idiom-illustrations)\//.test(path)) {
@@ -285,7 +333,7 @@ export async function serveViewerSnapshot(request,env) {
         const c=manifest.chapters?.[chapterKey(list,chapterMatch[1],decodeURIComponent(chapterMatch[2]))];
         const object=c&&await env.VIEWER_SNAPSHOTS.get(c.key);
         if(!object)return json({error:'Chapter not found'},404);
-        return new Response(request.method==='HEAD'?null:object.body,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'public,max-age=0,must-revalidate','x-viewer-source':'r2-html','x-chapter-hash':c.hash,'access-control-allow-origin':'*','access-control-expose-headers':'x-chapter-hash'}});
+        return new Response(request.method==='HEAD'?null:object.body,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'public,max-age=0,must-revalidate','x-viewer-source':'r2-html','x-chapter-hash':c.hash,'x-viewer-renderer-version':manifest.rendererVersion||'legacy','x-viewer-revision':manifest.revision||'','access-control-allow-origin':'*','access-control-expose-headers':'x-chapter-hash, x-viewer-renderer-version, x-viewer-revision'}});
       }
       if(tail==='viewer/bootstrap') {
         const index=await readFile(env,manifest,indexKey(list,'viewer-index'));
