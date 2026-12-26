@@ -473,7 +473,7 @@ try {
     for(const prefix of ["","vocab."]){
       const previewSchema=schemaTools.find(t=>t.name===prefix+"preview_crossover_content_change").inputSchema;
       const applySchema=schemaTools.find(t=>t.name===prefix+"apply_crossover_content_change").inputSchema;
-      assert.deepEqual(previewSchema.properties.mode.enum,["current_only","shared_objective"]);
+      assert.deepEqual(previewSchema.properties.mode.enum,["current_only","shared_objective","shared_editorial"]);
       assert.ok(previewSchema.properties.evidence);
       assert.equal(previewSchema.properties.confirm_shared,undefined);
       assert.equal(applySchema.properties.confirm_shared.type,"boolean");
@@ -586,6 +586,146 @@ try {
     for(const value of ["new meaning","new derivative meaning","new phrase translation"])assert.ok(serialized.includes(value),m.list_id+":"+value);
   }
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM crossover_audit_guard").first()).n,0);
+  // Explicit educational improvements, distinct from objective fact correction.
+  await db.exec(normalizeSql(`
+    INSERT INTO words(id,spelling,pronunciation,notes,etymology,synonyms,irregular_forms,conjugation_caution,audio_url) VALUES
+      ('editorial-test','editorial-test','keep-ipa','verbose memo','old etymology','too many synonyms',NULL,0,'/keep-audio');
+    INSERT INTO list_items(list_id,word_id,no,branch,section_id,label_id) VALUES
+      ('crossover-v3','editorial-test',50,0,1,1),('legacy','editorial-test',51,0,null,null),
+      ('oxford-fixture','editorial-test',52,0,null,null);
+    INSERT INTO senses(word_id,pos,meaning,is_primary) VALUES ('editorial-test','名','old sense',1);
+    INSERT INTO derivatives(word_id,word,pos,meaning) VALUES ('editorial-test','editorial derivative','形','old derivative');
+    INSERT INTO examples(word_id,sentence,translation,type,sort_order) VALUES
+      ('editorial-test','fixture obsolete collocation','old phrase','phrase',0),
+      ('editorial-test','fixture retained collocation','keep phrase','phrase',1),
+      ('editorial-test','fixture replace collocation','old replacement','phrase',2);
+    INSERT INTO examples(word_id,sentence,translation,type,answer,sort_order) VALUES
+      ('editorial-test','fixture legacy cloze','legacy','phrase','preserve answer',3);
+    INSERT INTO word_audio(word_id,variant_key,ipa,source_spelling,provider,voice_id,model_id,object_key,generated_at)
+      VALUES ('editorial-test','primary','keep-ipa','editorial-test','elevenlabs','old','old','test-editorial.mp3',datetime('now'));
+  `));
+  const editorialEntry=()=>rpc("audit_crossover_words",{section_id:1,after_id:"editorial",limit:20}).then(ok).then(x=>x.records.find(w=>w.id==="editorial-test"));
+  const editorialMemberships=()=>db.prepare(`SELECT li.list_id,l.name,li.no,li.branch,li.section_id,li.label_id FROM list_items li JOIN lists l ON l.id=li.list_id WHERE li.word_id='editorial-test' ORDER BY li.list_id`).all().then(x=>x.results);
+  const editorialMemberSnapshot=await editorialMemberships();
+  let edWord=await editorialEntry();
+  assert.equal(edWord.content_shared_editorial_preview_eligible,true);
+  const oldPhrase=edWord.phrases.find(x=>x.sentence==="fixture obsolete collocation").id;
+  const keepPhrase=edWord.phrases.find(x=>x.sentence==="fixture retained collocation").id;
+  const replacePhrase=edWord.phrases.find(x=>x.sentence==="fixture replace collocation").id;
+  const legacyPhrase=edWord.phrases.find(x=>x.sentence==="fixture legacy cloze").id;
+  const editorialEdit={word_id:"editorial-test",mode:"shared_editorial",expected_revision:edWord.content_revision,
+    reason:"synthetic lesson content optimization",evidence:{kind:"editorial_review",source:"synthetic Section 1 criteria",finding:"remove redundancy and add the missing productive pattern"},
+    patches:[{scope:"word",field:"notes",value:"concise memo"},{scope:"word",field:"etymology",value:null},
+      {scope:"word",field:"synonyms",value:null}],
+    phrase_changes:[{operation:"add",sentence:"fixture missing productive pattern",translation:"new phrase",position:"first"},
+      {operation:"remove",row_id:oldPhrase}]};
+  await fail("preview_crossover_content_change",{...editorialEdit,mode:"shared_objective"},/evidence|Phrase operations/);
+  await fail("preview_crossover_content_change",{...editorialEdit,evidence:{...editorialEdit.evidence,kind:"dictionary"}},/editorial_review/);
+  await fail("preview_crossover_content_change",{...editorialEdit,patches:[{scope:"word",field:"pronunciation",value:"forbidden"}]},/excludes pronunciation/);
+  await fail("preview_crossover_content_change",{...editorialEdit,patches:[{scope:"sense",row_id:edWord.senses[0].id,field:"pronunciation",value:"forbidden"}]},/excludes pronunciation/);
+  await fail("preview_crossover_content_change",{...editorialEdit,patches:[{scope:"phrase",row_id:keepPhrase,field:"sentence",value:"forbidden alias patch"}]},/alias field patches/);
+  await fail("preview_crossover_content_change",{...editorialEdit,patches:[],phrase_changes:[{operation:"remove",row_id:legacyPhrase}]},/legacy answer/);
+  await fail("preview_crossover_content_change",{...editorialEdit,patches:[],phrase_changes:[{operation:"remove",row_id:oldPhrase},{operation:"replace",row_id:oldPhrase,sentence:"another",translation:"x"}]},/Duplicate/);
+  await fail("preview_crossover_content_change",{...editorialEdit,patches:[],phrase_changes:[{operation:"add",sentence:"[bold]bad[/bold]",translation:"x"}]},/plain/);
+  await fail("preview_crossover_content_change",{...editorialEdit,patches:[{scope:"phrase",row_id:oldPhrase,field:"translation",value:"different"}]},/both field and phrase/);
+  await fail("preview_crossover_content_change",{...editorialEdit,patches:[],phrase_changes:[{operation:"add",sentence:"fixture retained collocation",translation:"duplicate"}]},/Duplicate/);
+  // All-master scan catches a reference in a word absent from current Crossover.
+  await db.exec("UPDATE words SET notes='[ref]fixture obsolete collocation[/ref]' WHERE id='h'");
+  let editorialPreview=ok(await rpc("preview_crossover_content_change",editorialEdit,write));
+  assert.equal(editorialPreview.phrase_reference_review.eligible,false);
+  assert.ok(editorialPreview.phrase_reference_review.possible_references.some(x=>x.owner_id==="h"));
+  const applyEditorial=()=>({...editorialEdit,proposal_hash:editorialPreview.proposal_hash,confirm:true,confirm_shared:true});
+  await fail("apply_crossover_content_change",applyEditorial(),/possible incoming references/);
+  await db.exec("UPDATE words SET notes=NULL WHERE id='h'");
+  // New alias must not collide globally, even with another retained phrase.
+  const collisionEdit={...editorialEdit,patches:[],phrase_changes:[{operation:"add",sentence:"shared phrase",translation:"collision"}]};
+  const collisionPreview=ok(await rpc("preview_crossover_content_change",collisionEdit,write));
+  assert.equal(collisionPreview.phrase_reference_review.eligible,false);
+  assert.ok(collisionPreview.phrase_reference_review.other_alias_declarations.some(x=>x.owner_id==="shared-test"));
+  await fail("apply_crossover_content_change",{...collisionEdit,proposal_hash:collisionPreview.proposal_hash,confirm:true,confirm_shared:true},/alias collisions/);
+  editorialPreview=ok(await rpc("preview_crossover_content_change",editorialEdit,write));
+  assert.equal(editorialPreview.phrase_reference_review.eligible,true);
+  assert.deepEqual(editorialPreview.affected_notebooks,editorialMemberSnapshot);
+  assert.equal(editorialPreview.audio,null);
+  assert.equal(editorialPreview.phrase_changes[0].after.id,null);
+  assert.equal(editorialPreview.phrase_changes[1].before.id,oldPhrase);
+  await fail("apply_crossover_content_change",{...applyEditorial(),confirm_shared:false},/shared correction confirmation/);
+  await fail("apply_crossover_content_change",{...applyEditorial(),evidence:{...editorialEdit.evidence,finding:"different finding"}},/hash conflict/);
+  await fail("apply_crossover_content_change",applyEditorial(),/hash conflict/,token("vocab:read vocab:write","another-client"));
+  const beforeEditorialLogs=await countLogs();
+  // Global reference edit after preview / during atomic batch invalidates it.
+  const editorialRace=new Proxy(db,{get(target,key){if(key==="batch")return async statements=>{
+    await db.exec("UPDATE words SET notes='[ref]fixture missing productive pattern[/ref]' WHERE id='h'");
+    return db.batch(statements);
+  };const v=target[key];return typeof v==="function"?v.bind(target):v;}});
+  const raceEditorialResult=await rpc("apply_crossover_content_change",applyEditorial(),write,"/mcp",{...env,DB:editorialRace});
+  assert.equal(raceEditorialResult.body.result.isError,true);
+  assert.match(raceEditorialResult.body.result.content[0].text,/conflict/i);
+  assert.equal(await countLogs(),beforeEditorialLogs);
+  assert.equal((await editorialEntry()).notes,"verbose memo");
+  await db.exec("UPDATE words SET notes=NULL WHERE id='h'");
+  editorialPreview=ok(await rpc("preview_crossover_content_change",editorialEdit,write));
+  const editorialMembershipRace=new Proxy(db,{get(target,key){if(key==="batch")return async statements=>{
+    await db.prepare("INSERT INTO list_items(list_id,word_id,no) VALUES('race-fixture','editorial-test',2)").run();
+    return db.batch(statements);
+  };const v=target[key];return typeof v==="function"?v.bind(target):v;}});
+  const raceMembershipResult=await rpc("apply_crossover_content_change",applyEditorial(),write,"/mcp",{...env,DB:editorialMembershipRace});
+  assert.equal(raceMembershipResult.body.result.isError,true);
+  assert.match(raceMembershipResult.body.result.content[0].text,/conflict/i);
+  assert.equal(await countLogs(),beforeEditorialLogs);
+  await db.exec("DELETE FROM list_items WHERE list_id='race-fixture' AND word_id='editorial-test'");
+  editorialEdit.expected_revision=(await editorialEntry()).content_revision;
+  editorialPreview=ok(await rpc("preview_crossover_content_change",editorialEdit,write));
+  // History failure rolls back existing fields AND inserted/deleted phrases.
+  await db.exec("CREATE TRIGGER fail_editorial_log BEFORE INSERT ON mcp_audit_log BEGIN SELECT RAISE(ABORT,'editorial rollback'); END;");
+  const rolledBackEditorial=await rpc("apply_crossover_content_change",applyEditorial(),write);
+  assert.equal(rolledBackEditorial.body.result.isError,true);
+  const rolledBackWord=await editorialEntry();
+  assert.equal(rolledBackWord.notes,"verbose memo");
+  assert.ok(rolledBackWord.phrases.some(x=>x.id===oldPhrase));
+  assert.ok(!rolledBackWord.phrases.some(x=>x.sentence==="fixture missing productive pattern"));
+  await db.exec("DROP TRIGGER fail_editorial_log");
+  editorialPreview=ok(await rpc("preview_crossover_content_change",editorialEdit,write));
+  await publish();
+  const savedEditorial=ok(await trackedRpc("apply_crossover_content_change",applyEditorial()));
+  edWord=await editorialEntry();
+  assert.equal(savedEditorial.mode,"shared_editorial");
+  assert.equal(edWord.notes,"concise memo");
+  assert.equal(edWord.etymology,null);
+  assert.equal(edWord.synonyms,null);
+  assert.ok(!edWord.phrases.some(x=>x.id===oldPhrase));
+  assert.equal(edWord.phrases[0].sentence,"fixture missing productive pattern");
+  assert.ok(edWord.phrases[0].id>0);
+  assert.ok(edWord.phrases.some(x=>x.id===keepPhrase&&x.translation==="keep phrase"));
+  assert.deepEqual(await editorialMemberships(),editorialMemberSnapshot);
+  assert.equal((await db.prepare("SELECT pronunciation,audio_url FROM words WHERE id='editorial-test'").first()).audio_url,"/keep-audio");
+  assert.equal((await db.prepare("SELECT is_stale FROM word_audio WHERE word_id='editorial-test'").first()).is_stale,0);
+  assert.equal(await db.prepare("SELECT 1 FROM crossover_audio_holds WHERE word_id='editorial-test'").first(),null);
+  assert.equal(savedEditorial.audio,null);
+  const edHistory=ok(await rpc("list_crossover_content_history",{word_id:"editorial-test"}));
+  assert.equal(edHistory.changes[0].change_id,savedEditorial.change_id);
+  assert.equal(edHistory.changes[0].phrase_after_rows[0].id,edWord.phrases[0].id);
+  assert.equal(edHistory.changes[0].phrase_changes[1].before.id,oldPhrase);
+  await fail("apply_crossover_content_change",applyEditorial(),/Revision conflict/);
+  const dirtyEditorial=await dirty();
+  for(const m of editorialMemberSnapshot)assert.ok(dirtyEditorial.some(d=>d.list_id===m.list_id&&d.kind==="word-section"));
+  const publishedEditorial=await publish();
+  for(const m of editorialMemberSnapshot){
+    const key=JSON.stringify([m.list_id,"word-section",m.section_id===null?"none":String(m.section_id)]);
+    const data=await (await bucket.get(publishedEditorial.files[key].key)).json();
+    const serialized=JSON.stringify(data);
+    assert.ok(serialized.includes("fixture missing productive pattern"),m.list_id);
+    assert.ok(!serialized.includes("fixture obsolete collocation"),m.list_id);
+  }
+  // Replace a row in place, preserving ID and relative order.
+  const replaceEdit={...editorialEdit,expected_revision:edWord.content_revision,patches:[],
+    phrase_changes:[{operation:"replace",row_id:replacePhrase,sentence:"fixture improved collocation",translation:"improved translation"}]};
+  const replacePreview=ok(await rpc("preview_crossover_content_change",replaceEdit,write));
+  const replaceResult=ok(await rpc("apply_crossover_content_change",{...replaceEdit,proposal_hash:replacePreview.proposal_hash,confirm:true,confirm_shared:true},write));
+  assert.ok(replaceResult.phrase_after_rows.some(x=>x.id===replacePhrase&&x.sentence==="fixture improved collocation"));
+  assert.ok((await editorialEntry()).phrases.some(x=>x.id===legacyPhrase&&x.sentence==="fixture legacy cloze"));
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM crossover_audit_guard").first()).n,0);
+  console.log("Crossover shared editorial: explicit mode, separate rationale, protected all-list membership, reference scan and race, field/phrase atomic rollback, stable row history and publication, no audio effects passed");
   console.log("Crossover shared objective: explicit mode+evidence+confirmation, exact membership and metadata CAS, no structural/style edits, rollback/replay, all-edition publication and audio cost protection passed");
   console.log("Crossover content audit: stable row ID, scope, explicit confirmation, actor/hash, ABA, race, history, publication, IPA hold and queue cost protection passed");
   console.log("Crossover audit: OAuth scopes, cursor pages, markup diagnostics, preview, note CAS/replay/history/restore, slot swap/replacement, dependency and concurrent rollback checks passed");
