@@ -32,6 +32,7 @@ export async function generateAudioAfterSpellingChange(
      WHERE w.id = ? AND w.spelling = ?
        AND li.list_id = '${AUTOMATIC_AUDIO_LIST_ID}'
        AND TRIM(COALESCE(w.pronunciation, '')) <> ''
+       AND NOT EXISTS(SELECT 1 FROM crossover_audio_holds h WHERE h.word_id=w.id)
      LIMIT 1`
   ).bind(wordId, currentSpelling).first();
   if (!eligible) return false;
@@ -97,7 +98,8 @@ export async function reconcileAutomaticAudioJobs(env) {
       `DELETE FROM word_audio_jobs
        WHERE variant_key = 'primary'
          AND (
-           NOT EXISTS (
+           EXISTS (SELECT 1 FROM crossover_audio_holds h WHERE h.word_id=word_audio_jobs.word_id)
+           OR NOT EXISTS (
              SELECT 1 FROM words w
              WHERE w.id = word_audio_jobs.word_id
                AND TRIM(COALESCE(w.pronunciation, '')) <> ''
@@ -139,7 +141,8 @@ export async function reconcileAutomaticAudioJobs(env) {
         AND a.voice_id = ?
         AND a.model_id = ?
        WHERE TRIM(COALESCE(w.pronunciation, '')) <> ''
-         AND a.word_id IS NULL`
+         AND a.word_id IS NULL
+         AND NOT EXISTS (SELECT 1 FROM crossover_audio_holds h WHERE h.word_id=w.id)`
     ).bind(voiceId, modelId),
   ]);
 }
@@ -147,7 +150,7 @@ export async function reconcileAutomaticAudioJobs(env) {
 export async function automaticAudioStatus(env) {
   const voiceId = env.ELEVENLABS_VOICE_ID || DEFAULT_VOICE_ID;
   const modelId = env.ELEVENLABS_MODEL_ID || DEFAULT_MODEL_ID;
-  const [eligible, generated, jobs, recentErrors] = await env.DB.batch([
+  const [eligible, generated, jobs, recentErrors, held] = await env.DB.batch([
     env.DB.prepare(
       `SELECT COUNT(*) AS count
        FROM words w
@@ -189,6 +192,7 @@ export async function automaticAudioStatus(env) {
        ORDER BY j.updated_at DESC, j.word_id
        LIMIT 10`
     ),
+    env.DB.prepare(`SELECT COUNT(*) AS count FROM crossover_audio_holds h JOIN list_items li ON li.word_id=h.word_id WHERE li.list_id='${AUTOMATIC_AUDIO_LIST_ID}'`),
   ]);
   const first = (result) => result?.results?.[0] || {};
   return {
@@ -197,6 +201,7 @@ export async function automaticAudioStatus(env) {
     modelId,
     eligible: Number(first(eligible).count || 0),
     generated: Number(first(generated).count || 0),
+    held: Number(first(held).count || 0),
     queued: Number(first(jobs).queued || 0),
     pending: Number(first(jobs).pending || 0),
     processing: Number(first(jobs).processing || 0),
@@ -223,6 +228,7 @@ export async function processAutomaticAudio(
        FROM word_audio_jobs
        WHERE status IN ('pending', 'retry')
          AND next_attempt_at <= unixepoch()
+         AND NOT EXISTS(SELECT 1 FROM crossover_audio_holds h WHERE h.word_id=word_audio_jobs.word_id)
        ORDER BY next_attempt_at, created_at, word_id
        LIMIT ?`
     )
@@ -236,7 +242,8 @@ export async function processAutomaticAudio(
         `UPDATE word_audio_jobs
          SET status = 'processing', updated_at = datetime('now')
          WHERE word_id = ? AND variant_key = 'primary'
-           AND status IN ('pending', 'retry')`
+           AND status IN ('pending', 'retry')
+           AND NOT EXISTS(SELECT 1 FROM crossover_audio_holds h WHERE h.word_id=word_audio_jobs.word_id)`
       )
       .bind(job.wordId)
       .run();

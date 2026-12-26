@@ -1,3 +1,4 @@
+import { CROSSOVER_CONTENT_READ_TOOLS, CROSSOVER_CONTENT_WRITE_TOOLS, isCrossoverContentTool, callCrossoverContent } from "./crossover-content-audit.js";
 import { CROSSOVER_SLOT_READ_TOOLS, CROSSOVER_SLOT_WRITE_TOOLS, isSlotAuditTool, callCrossoverSlotAudit } from "./crossover-membership-audit.js";
 import { CROSSOVER_AUDIT_READ_TOOLS, CROSSOVER_AUDIT_WRITE_TOOLS, isCrossoverAuditTool, callCrossoverAudit } from "./crossover-audit.js";
 import { IDIOM_WRITE_TOOLS, callIdiomWrite } from './idiom-mcp.js';
@@ -85,6 +86,7 @@ function writeTool(tool, destructive = false) {
 
 export const PROTECTED_READ_TOOLS = [
   ...CROSSOVER_AUDIT_READ_TOOLS,
+  ...CROSSOVER_CONTENT_READ_TOOLS,
   ...CROSSOVER_SLOT_READ_TOOLS,
   {
     name: "list_recent_changes",
@@ -103,6 +105,7 @@ export const PROTECTED_READ_TOOLS = [
 
 export const WRITE_TOOLS = [
   ...CROSSOVER_AUDIT_WRITE_TOOLS,
+  ...CROSSOVER_CONTENT_WRITE_TOOLS,
   ...CROSSOVER_SLOT_WRITE_TOOLS,
   ...IDIOM_WRITE_TOOLS,
   writeTool({
@@ -1566,6 +1569,7 @@ async function listRecentChanges(db, args) {
 }
 
 export async function callProtectedTool(name, args, env, auth) {
+  if (isCrossoverContentTool(name)) return callCrossoverContent(name,args,env.DB,auth);
   if (isSlotAuditTool(name)) return callCrossoverSlotAudit(name, args, env.DB, auth);
   if (isCrossoverAuditTool(name)) return callCrossoverAudit(name, args, env.DB, auth);
   if (IDIOM_WRITE_TOOLS.some(t => t.name === name)) return callIdiomWrite(name, args, env.DB, auth);
