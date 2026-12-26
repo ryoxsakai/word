@@ -173,7 +173,7 @@ function renderExampleHtml(ex) {
   const synonymsHtml = noteBlock("synonyms", "synonym", "類義語", () => renderWordListMarkup(w.synonyms, { resolve: resolveRef }));
   const antonymsHtml = noteBlock("antonyms", "antonym", "対義語", () => renderWordListMarkup(w.antonyms, { resolve: resolveRef }));
   const relatedWordsHtml = noteBlock("relatedWords", "related", "関連語", () => renderWordListMarkup(w.relatedWords, { resolve: resolveRef }));
-  const notesHtml = noteBlock("notes", "memo", "メモ", () => renderNotesMarkup(w.notes, { currentHeadword: w.spelling, currentPhrases: (w.examples || []).filter(ex => ex.type === "phrase").map(ex => ex.sentence) }));
+  const notesHtml = noteBlock("notes", "memo", "メモ", () => renderNotesMarkup(w.notes));
 
   const cautionHtml = [
     w.ergative

@@ -545,6 +545,11 @@ export function createScopedCrossRefRenderer(headwords, opts = {}) {
   };
 }
 
+/** Memo policy: only markup deliberately supplied by the editor is interpreted. */
+export function createMemoRenderer({ resolve } = {}) {
+  return createAutoCrossRefRenderer([], { resolve, explicitOnly: true });
+}
+
 export function createAutoCrossRefRenderer(headwords, opts = {}) {
   const canonicalByLower = new Map();
   for (const rawHeadword of headwords || []) {
@@ -601,9 +606,10 @@ export function createAutoCrossRefRenderer(headwords, opts = {}) {
     if (!raw) return "";
     const prepared = prepareCanonical(raw);
     if (!prepared.valid) return escapeHtml(raw);
-    const currentHeadword = String(context.currentHeadword || "").trim();
+    const explicitOnly = opts.explicitOnly === true;
+    const currentHeadword = explicitOnly ? "" : String(context.currentHeadword || "").trim();
     const currentHeadwordLower = currentHeadword.toLowerCase();
-    const currentPhrases = context.currentPhrases || (opts.phraseReferences || [])
+    const currentPhrases = explicitOnly ? [] : context.currentPhrases || (opts.phraseReferences || [])
       .filter(ref => String(ref.target).toLowerCase() === currentHeadwordLower)
       .map(ref => ref.phrase);
     const currentLabels = [currentHeadword, ...currentPhrases]
@@ -654,7 +660,7 @@ export function createAutoCrossRefRenderer(headwords, opts = {}) {
 
     // (no. 221) のような参照番号は、英単語の自動強調から除外する。
     const referenceNumbers = [];
-    const referenceNumberProtectedText = urlProtectedText.replace(REFERENCE_NUMBER_RE, (referenceNumber) => {
+    const referenceNumberProtectedText = explicitOnly ? urlProtectedText : urlProtectedText.replace(REFERENCE_NUMBER_RE, (referenceNumber) => {
       const token = `\uE700${referenceNumbers.length}\uE701`;
       referenceNumbers.push(referenceNumber);
       return token;
@@ -694,7 +700,7 @@ export function createAutoCrossRefRenderer(headwords, opts = {}) {
     }
 
     const autoRefs = [];
-    const withAutoRefs = context.autoReferences === false
+    const withAutoRefs = explicitOnly ? protectedText : context.autoReferences === false
       ? markCurrentHeadword(protectedText)
       : autoHeadwordRe
       ? replaceOutsideProtectedTokens(protectedText, autoHeadwordRe, (_match, prefix, matched) => {
@@ -725,7 +731,7 @@ export function createAutoCrossRefRenderer(headwords, opts = {}) {
     });
 
     // 残った英単語を太字化する。A/B/S/V/O/Cだけは、日本語中で孤立している場合は通常表示にする。
-    const withEnglishBold = prepared.outsideBold(withManualBoldProtected, value => replaceOutsideProtectedTokens(
+    const withEnglishBold = explicitOnly ? withManualBoldProtected : prepared.outsideBold(withManualBoldProtected, value => replaceOutsideProtectedTokens(
       value,
       ENGLISH_WORD_RE,
       (_match, prefix, word, offset, source) => {

@@ -47,7 +47,7 @@ function harness(transport) {
     collectDerivativeCrossReferences: () => [], collectPhraseCrossReferences: () => [],
     addDerivativeCrossReferenceAliases: index => index,
     createPhraseCrossReferenceResolver: () => () => ({}), createIdiomReferenceResolver: () => () => ({}),
-    groupIdiomEntries: () => [], createScopedCrossRefRenderer: () => () => "",
+    groupIdiomEntries: () => [], createMemoRenderer: () => () => "",
     h: val => val, hierarchyIcon: () => "", requestAnimationFrame() {},
   });
   const editor = runInContext(

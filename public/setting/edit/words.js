@@ -9,7 +9,7 @@ import { groupIdiomEntries } from "../../shared/idioms.js";
 import { playPronunciation } from "../../shared/speech.js";
 import {
   addDerivativeCrossReferenceAliases, collectDerivativeCrossReferences, collectPhraseCrossReferences,
-  createScopedCrossRefRenderer, createPhraseCrossReferenceResolver,
+  createMemoRenderer, createPhraseCrossReferenceResolver,
 } from "../../shared/markup.js";
 import { changedKeys, clone, same, mergeDraft, wordDraft, wordPayload, cautions } from "../table-data.js";
 import { api, lookupNewWordPronunciation, saveExistingWord, verifySavedWordOrder } from "./api.js";
@@ -58,7 +58,7 @@ export function createWordEditor({ root, listId, onStructureChange }) {
     order: [], rows: new Map(), loaded: new Set(), loading: new Map(),
     selectedId: null, selectedHeader: null, multi: null,
     referenceWords: [], idioms: { entries: [], chapters: [] },
-    resolveRef: () => ({ found: false }), resolveHeadwordRef: () => ({ found: false }), renderNotesMarkup: (text) => h(text || ""),
+    resolveRef: () => ({ found: false }), resolveHeadwordRef: () => ({ found: false }), renderNotesMarkup: createMemoRenderer(),
     seq: new Map(), observer: null, tempId: 0,
   };
 
@@ -213,9 +213,7 @@ export function createWordEditor({ root, listId, onStructureChange }) {
       const hit = headwordIndex.get(headword.toLowerCase());
       return hit ? { found: true, id: hit.id, no: hit.no } : { found: false };
     };
-    S.renderNotesMarkup = createScopedCrossRefRenderer([...headwordIndex.keys(), ...(idiomResolver.phrases || [])], {
-      resolve: S.resolveRef, derivativeReferences, idiomReferences: idiomResolver.phrases || [], phraseReferences,
-    });
+    S.renderNotesMarkup = createMemoRenderer({ resolve: S.resolveRef });
   }
 
   // ---- 読み込み ----
@@ -628,10 +626,7 @@ export function createWordEditor({ root, listId, onStructureChange }) {
     inlineEditor(el, String(value ?? ""), {
       multiline,
       placeholder,
-      markupPreview: path === "notes" ? raw => S.renderNotesMarkup(raw, {
-        currentHeadword: row.draft.spelling,
-        currentPhrases: (row.draft.examples || []).filter(ex => ex.type === "phrase").map(ex => ex.sentence),
-      }) : undefined,
+      markupPreview: path === "notes" ? S.renderNotesMarkup : undefined,
       onCommit: next => {
         const trimmed = multiline ? next.replace(/\s+$/, "") : next.trim();
         if (path === "spelling" && !trimmed) { toast("見出し語は空にできません", { tone: "error" }); rerenderEntry(row.id); return; }

@@ -5,7 +5,7 @@ import {
   collectDerivativeCrossReferences,
   collectPhraseCrossReferences,
   createPhraseCrossReferenceResolver,
-  createAutoCrossRefRenderer,
+  createMemoRenderer,
   renderMarkup,
   renderWordListMarkup,
 } from "../shared/markup.js";
@@ -342,8 +342,8 @@ function updatePreview(textarea, previewEl) {
   let html;
   if (textarea === el.fieldSynonyms || textarea === el.fieldAntonyms || textarea === el.fieldRelatedWords) {
     html = renderWordListMarkup(textarea.value, { resolve: resolveRef });
-  } else if (textarea === el.fieldNotes && state.renderNotesMarkup) {
-    html = state.renderNotesMarkup(textarea.value, { currentHeadword: el.fieldSpelling.value });
+  } else if (textarea === el.fieldNotes) {
+    html = (state.renderNotesMarkup || createMemoRenderer({ resolve: resolveRef }))(textarea.value);
   } else {
     html = renderMarkup(textarea.value, { resolve: resolveRef });
   }
@@ -366,12 +366,7 @@ function rebuildAutoCrossRefRenderer() {
   state.listWordIndex = addDerivativeCrossReferenceAliases(headwordIndex, derivativeReferences);
   const phraseReferences = collectPhraseCrossReferences(state.referenceWords);
   state.phraseResolver = createPhraseCrossReferenceResolver(headwordIndex, phraseReferences);
-  state.renderNotesMarkup = createAutoCrossRefRenderer([...headwordIndex.keys(), ...(state.idiomResolver?.phrases || [])], {
-    resolve: resolveRef,
-    derivativeReferences,
-    idiomReferences: state.idiomResolver?.phrases || [],
-    phraseReferences,
-  });
+  state.renderNotesMarkup = createMemoRenderer({ resolve: resolveRef });
 }
 
 async function ensureEditorReferences() {

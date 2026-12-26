@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {groupIdiomEntries,resolveIdiomReferences} from '../../public/shared/idioms.js';
 import {createIdiomReferenceResolver} from '../../public/shared/idiom-references.js';
-import {renderMarkup,renderWordListMarkup,createAutoCrossRefRenderer} from '../../public/shared/markup.js';
+import {renderMarkup,renderWordListMarkup,createMemoRenderer} from '../../public/shared/markup.js';
 import {renderIdiomEntry} from '../../public/viewer/idiom-entry.js';
 const f=JSON.parse(fs.readFileSync(new URL('../../worker/test/fixtures/idiom-fields.json',import.meta.url))).after;
 const words=[{id:'investigate',spelling:'investigate',seqNo:'100'},{id:'respect',spelling:'respect',seqNo:'101'},{id:'admire',spelling:'admire',seqNo:'102'}];
@@ -21,12 +21,13 @@ assert.equal(resolve('idiom:have O Vpp').id,have.key);
 assert.equal(resolve.id(have.aliases.find(a=>a.key).key).id,have.key);
 assert(!resolve('be C').found);
 assert.equal(resolve('word:respect').id,'respect');
-const memo=createAutoCrossRefRenderer([...words.map(w=>w.spelling),...resolve.phrases],{resolve});
+const memo=createMemoRenderer({resolve});
 const text=renderWordListMarkup('##idiom:look up to O##, respect, ##word:admire|Admire##',{resolve});
 assert.match(text,/data-idiom-id=/);assert.match(text,/data-word-id="respect"/);assert.match(text,/>Admire<\/strong>/);
 assert(!text.includes('>idiom:'));
 assert.match(memo('##idiom:look up to O## と investigate'),/data-idiom-id=/);
-assert.match(memo('##idiom:look up to O## と investigate'),/data-word-id="investigate"/);
+assert.doesNotMatch(memo('##idiom:look up to O## と investigate'),/data-word-id="investigate"/);
+assert.match(memo('##idiom:look up to O## と [ref]investigate[/ref]'),/data-word-id="investigate"/);
 const html=renderIdiomEntry(have,'',{resolve,renderNotes:memo});
 assert.match(html,/①/);assert.match(html,/②/);assert.equal((html.match(/class="sense-line sense-primary"/g)||[]).length,1);
 assert.match(html,/notes-memo/);assert(!html.includes('V-ed'));
@@ -56,10 +57,10 @@ const objectItems = [
   {key:'two-slots', phrase:'compare A with B', no:'45'},
 ];
 const objectResolve = createIdiomReferenceResolver([{sections:[{items:objectItems}]}]);
-const objectMemo = createAutoCrossRefRenderer(objectResolve.phrases, {resolve:objectResolve, idiomReferences:objectResolve.phrases});
+const objectMemo = createMemoRenderer({resolve:objectResolve});
 for (const input of ['carry out', 'carry A out', 'carry out A', 'carry out O', 'carry O out', 'CARRY   out\tA']) {
   assert.equal(objectResolve(input).id, 'carry', input);
-  for (const html of [renderWordListMarkup(input,{resolve:objectResolve}), objectMemo(`${input}も参照。`)]) {
+  for (const html of [renderWordListMarkup(input,{resolve:objectResolve}), objectMemo(`[ref]${input}[/ref]も参照。`)]) {
     assert.match(html, /data-idiom-id="carry"/);
     assert.match(html, /<strong>carry O out<\/strong>/);
     assert.match(html, /熟 42/);
@@ -72,6 +73,7 @@ assert.equal(objectResolve('look A after').found, false, 'do not move an object 
 assert.equal(objectResolve('hide away').found, false);
 assert.equal(objectResolve('compare with').found, false, 'do not collapse multiple distinct slots');
 assert.doesNotMatch(objectMemo('scarry out / carry outsider'), /data-idiom-id="carry"/);
+assert.equal(objectMemo('carry out / carry A out'),'carry out / carry A out');
 assert.doesNotMatch(objectMemo('https://example.test/carry-out'), /data-idiom-id="carry"/);
 const ambiguousObjects = createIdiomReferenceResolver([{sections:[{items:[
   {key:'see-inside', phrase:'see O through', no:'1'},

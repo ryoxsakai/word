@@ -215,7 +215,7 @@ export function inlineEditor(target, value, { multiline = false, placeholder = "
     if (field === "notes") {
       const hint = document.createElement("p");
       hint.className = "edit-hint";
-      hint.textContent = '記法：[ref headword="word" /]・[bold]…[/bold]・[highlight]…[/highlight]・[italic]…[/italic]・[nolink]…[/nolink]・[ipa]…[/ipa]';
+      hint.textContent = '記法（タグ指定のみ）：[ref headword="word" /]・[bold]…[/bold]・[highlight]…[/highlight]・[italic]…[/italic]・[ipa]…[/ipa]';
       body.append(hint);
       syntaxStatus = document.createElement("p");
       syntaxStatus.className = "edit-hint markup-syntax-status";

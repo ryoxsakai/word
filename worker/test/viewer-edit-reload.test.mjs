@@ -24,6 +24,7 @@ function harness() {
   const entry = { querySelector: selector => selector === '[data-op="reload-word"]' ? button : null };
   let confirmed = true, confirms = 0, sheetOpen = false, inlineOpen = false;
   const context = createContext({
+    createMemoRenderer: () => value => value,
     window: { addEventListener() {} },
     CSS: { escape: value => value },
     confirm() { confirms += 1; return confirmed; },

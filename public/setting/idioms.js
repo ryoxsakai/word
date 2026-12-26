@@ -1,6 +1,6 @@
 import {EDITOR_API_BASE} from '../shared/config.js';
 import {editorFetch} from './auth.js';
-import {escapeHtml, renderWordListMarkup, createAutoCrossRefRenderer, collectPhraseCrossReferences, createPhraseCrossReferenceResolver} from '../shared/markup.js';
+import {escapeHtml, renderWordListMarkup, createMemoRenderer, collectPhraseCrossReferences, createPhraseCrossReferenceResolver} from '../shared/markup.js';
 import {groupIdiomEntries, resolveIdiomReferences, orderIdiomLabels} from '../shared/idioms.js';
 import {createIdiomReferenceResolver} from '../shared/idiom-references.js';
 
@@ -42,7 +42,7 @@ function refreshReferences() {
     const hit=existing(name);
     return hit.found||/^(?:word|idiom):/i.test(name)?hit:phraseResolver(name);
   };
-  renderNotes=createAutoCrossRefRenderer([...index.keys(),...existing.phrases],{resolve});
+  renderNotes=createMemoRenderer({resolve});
 }
 function hydrateSection(sectionKey,entries){const resolved=orderIdiomLabels(resolveIdiomReferences(entries,words),flatSections().find(s=>s.key===sectionKey)?.labels);sectionEntries.set(String(sectionKey),resolved);const byId=new Map(resolved.map(entry=>[entry.key,entry]));data.entries=data.entries.map(entry=>byId.has(entry.key)?{...entry,...byId.get(entry.key)}:entry);}
 async function loadSection(sectionKey,{force=false,rerender=true}={}){const key=String(sectionKey);if(!force&&sectionEntries.has(key))return sectionEntries.get(key);if(!force&&sectionPromises.has(key))return sectionPromises.get(key);const activeList=listId,token=generation;beginIdiomEditorLoading();const promise=(async()=>{try{const result=await api(`/lists/${encodeURIComponent(activeList)}/idioms/sections/${encodeURIComponent(key)}`);if(token!==generation||activeList!==listId)return;hydrateSection(key,result.entries||[]);sectionErrors.delete(key);if(rerender)renderTable();return sectionEntries.get(key);}catch(error){if(token===generation&&activeList===listId){sectionErrors.set(key,error.message);if(rerender)renderTable();}throw error;}finally{endIdiomEditorLoading();}})();sectionPromises.set(key,promise);try{return await promise;}finally{if(sectionPromises.get(key)===promise)sectionPromises.delete(key);}}
@@ -61,7 +61,7 @@ async function load(){const token=++generation;listId=el.notebook.value;sectionE
 
 function senseRow(s={meaning:'',refs:[]}){const row=document.createElement('div');row.className='idiom-sense-editor repeat-row';row._sense=s;row.innerHTML='<button type="button" class="row-drag-handle" draggable="true" aria-label="ドラッグして並べ替え"><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></button><span class="sense-order"></span><textarea required rows="2" maxlength="2000" aria-label="意味"></textarea><button type="button" class="move-btn" data-action="up" aria-label="意味を上へ"><i class="fa-solid fa-chevron-up"></i></button><button type="button" class="move-btn" data-action="down" aria-label="意味を下へ"><i class="fa-solid fa-chevron-down"></i></button><button type="button" class="btn-ghost btn-icon-only" data-action="remove" aria-label="削除"><i class="fa-solid fa-trash-can"></i></button><span class="sense-links"></span>';row.querySelector('textarea').value=s.meaning;row.querySelector('.sense-links').textContent=(s.refs||[]).length?'単語参照：'+s.refs.map(r=>words.find(w=>w.id===r.wordId)?.spelling||r.wordId).join('、'):'';el.senses.append(row);numberSenses();attachSenseDrag(row);}
 function numberSenses(){[...el.senses.children].forEach((row,index)=>{row.querySelector('.sense-order').textContent=String.fromCodePoint(0x2460+index);});}
-function preview(){for(const name of['synonyms','antonyms','notes'])document.getElementById(name+'Preview').innerHTML=name==='notes'?renderNotes(field(name).value,{currentHeadword:field('phrase').value,currentPhrases:field('alternateForms').value.split(/\r?\n/).filter(Boolean),autoReferences:false}):renderWordListMarkup(field(name).value,{resolve});for(const link of el.idiomForm.querySelectorAll('.preview a.ref')){link.href=`../index.html?list=${encodeURIComponent(listId)}${link.getAttribute('href')}`;link.target='_blank';link.rel='noopener';}}
+function preview(){for(const name of['synonyms','antonyms','notes'])document.getElementById(name+'Preview').innerHTML=name==='notes'?renderNotes(field(name).value):renderWordListMarkup(field(name).value,{resolve});for(const link of el.idiomForm.querySelectorAll('.preview a.ref')){link.href=`../index.html?list=${encodeURIComponent(listId)}${link.getAttribute('href')}`;link.target='_blank';link.rel='noopener';}}
 function updateLabelOptions(value = '') {
   const labels = flatSections().find(section => section.key === field('sectionKey').value)?.labels || [];
   field('labelKey').innerHTML = '<option value="">ラベルなし</option>' + labels.map(label => `<option value="${escapeHtml(label.key)}">${escapeHtml(label.name)}</option>`).join('');

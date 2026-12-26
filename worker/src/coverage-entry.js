@@ -10,7 +10,7 @@ export default {
   async fetch(request, originalEnv, ctx) {
     const admin = await handleSnapshotAdmin(request, originalEnv);
     if (admin) return admin;
-    const snapshot = await serveViewerSnapshot(request, originalEnv);
+    const snapshot = await serveViewerSnapshot(request, originalEnv, ctx);
     if (snapshot) return snapshot;
     // A catch-all route is required for the home page with query parameters.
     // Keep the editor, other Pages content, and unprefixed APIs on their origin.

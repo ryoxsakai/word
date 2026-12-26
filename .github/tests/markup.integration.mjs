@@ -355,3 +355,19 @@ for (const html of [renderWordEntry(entry,context),renderWordEntry(entry,{...con
 }
 assert.equal(context.dependencies.has('record'),true);
 console.log('Canonical bracket markup, diagnostic, and real entry render tests passed');
+
+// Current memo renderer deliberately ignores inferred headwords, phrases and current-entry emphasis.
+const {createMemoRenderer}=await import('../../public/shared/markup.js');
+const explicitMemo=createMemoRenderer({resolve});
+const bareMemo='record / take off / genuine / [S V] A/O/Ving (no. 221) https://a.example/record';
+assert.equal(explicitMemo(bareMemo,{currentHeadword:'record',currentPhrases:['take off']}),bareMemo);
+assert.equal(explicitMemo('record [bold]record[/bold] [italic]語根[/italic] [highlight]重要[/highlight]'),'record <strong>record</strong> <em>語根</em> <mark>重要</mark>');
+assert.match(explicitMemo('record [ref]record[/ref]'),/^record <a [^>]*data-word-id="record"/);
+assert.equal((explicitMemo('[ref]record[/ref] ##record##').match(/class="ref-no"/g)||[]).length,1);
+assert.equal(explicitMemo('[nolink][ref]record[/ref][/nolink] ==##record##=='),'record record');
+assert.equal(explicitMemo('[ipa]ˈteɪk[/ipa] //ˈteɪk//'),'<span class="pronunciation-inline">/téɪk/</span> <span class="pronunciation-inline">/téɪk/</span>');
+assert.equal(explicitMemo('**重要** *port* ::構文::'),'<strong>重要</strong> <em>port</em> <mark>構文</mark>');
+assert.equal(explicitMemo('https://example.com/**word**'),'https://example.com/**word**');
+assert.equal(explicitMemo('[ref]record'), '[ref]record');
+assert.doesNotMatch(explicitMemo('<script>alert(1)</script>'),/<script>/);
+console.log('Explicit-only memo policy: literal English/grammar/URL, references/styles/IPA and legacy compatibility passed');

@@ -56,13 +56,13 @@ test('大きな単語帳でも、1件ずつの描画が重くならない', () =
   assert.ok(elapsed < 3000, `200件の描画に${Math.round(elapsed)}msかかりました`);
 });
 
-// 閲覧ページのChapter HTML（サーバーで作る）も、本文に含まれる語句だけで照合する。
-// 「～」「’」を含むフレーズを絞らずに残すと、1件ごとに単語帳全体の正規表現を組み、処理時間の上限を超えていた。
-test('閲覧ページのChapter HTMLも、英数字以外を含むフレーズを絞り、同じHTMLを速く作る', async () => {
+// 閲覧ページのChapter HTML（サーバーで作る）でも、明示参照だけを完全な索引で解決する。
+// 通常のメモ本文は正規表現辞書で走査せず、入力どおりのテキストで表示する。
+test('閲覧ページのChapter HTMLも、英数字以外を含む明示参照を速く解決する', async () => {
   const { chapterContext } = await import('../../public/viewer/static-chapter.js');
   const words = [...Array(2500)].map((_, i) => ({ id: `x${i}`, spelling: spell(i), branch: 0, seqNo: String(i + 1),
     phrases: [`${spell(i)} a ${spell(i + 2)}～`, `${spell(i)} one’s way`], derivatives: [{ word: `${spell(i)}er` }] }));
-  const notes = i => `メモ ${spell(i + 5)} と ${spell(i + 7)}、${spell(i + 9)} a ${spell(i + 11)}～ と ${spell(i + 3)} ONE’S  WAY`;
+  const notes = i => `メモ ${spell(i + 5)} と ${spell(i + 7)}、[ref]${spell(i + 9)} a ${spell(i + 11)}～[/ref] と ${spell(i + 3)} ONE’S  WAY`;
   const shardWords = words.slice(0, 50).map((w, i) => ({ ...w, notes: notes(i) }));
   const scoped = chapterContext({ words }, null, { s1: { words: shardWords } });
   const full = chapterContext({ words }, null, null);
@@ -73,5 +73,6 @@ test('閲覧ページのChapter HTMLも、英数字以外を含むフレーズ�
   for (const [i, w] of shardWords.slice(0, 3).entries()) {
     assert.equal(html[i], full.renderNotesMarkup(w.notes, { currentHeadword: w.spelling, currentPhrases: w.phrases }), w.notes);
   }
-  assert.match(html[0], /class="ref/, 'フレーズへのリンクを保つ');
+  assert.match(html[0], /class="ref/, '明示されたフレーズへのリンクを保つ');
+  assert.equal(scoped.renderNotesMarkup(`${spell(0)} と ${spell(1)}`),`${spell(0)} と ${spell(1)}`);
 });

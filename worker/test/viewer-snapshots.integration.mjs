@@ -221,6 +221,42 @@ try {
  assert.deepEqual(editorIdioms,await(await api('/api/lists/snapshot-test/idioms/index')).json(),'editor links use only the lightweight idiom index');
  assert.equal((await editorGet('/lists/snapshot-test/editor/sections/99999')).status,404);
 
+ // Renderer-only upgrade: existing R2 HTML was built by an older renderer.
+ // The first read serves the intact old publication and queues a single rebuild.
+ const beforeRenderer=manifest.rendererVersion;
+ assert.equal(beforeRenderer,'explicit-memo-v1');
+ const stale=structuredClone(manifest);
+ delete stale.rendererVersion;
+ const oldHtmlScopes=Object.entries(stale.chapters).filter(([,c])=>c.list==='snapshot-test');
+ for(const [key,descriptor] of oldHtmlScopes) {
+   const oldKey='legacy-renderer/'+encodeURIComponent(key);
+   await bucket.put(oldKey,'<p>OLD AUTO LINK</p>');
+   descriptor.key=oldKey; descriptor.hash='legacy-'+descriptor.hash;
+ }
+ await bucket.put('current.json',JSON.stringify(stale));
+ assert.equal(await db.prepare("SELECT 1 FROM viewer_snapshot_dirty LIMIT 1").first(),null);
+ const legacyPath='/mcp-viewer/api/lists/snapshot-test/viewer/chapters/99901';
+ const legacyResponse=await api(legacyPath);
+ assert.equal(legacyResponse.headers.get('x-viewer-renderer-version'),'legacy');
+ assert.match(await legacyResponse.text(),/OLD AUTO LINK/);
+ // Repeated access must not requeue a new full build once the current one has started.
+ await Promise.all([api(legacyPath),api(legacyPath)]);
+ status=await waitPublished(status.revision);
+ manifest=await(await bucket.get('current.json')).json();
+ assert.equal(manifest.rendererVersion,beforeRenderer);
+ assert.equal(manifest.targetRendererVersion,undefined);
+ assert.equal(manifest.files[sectionA].key,originalA);
+ assert.equal(manifest.files[sectionB].key,originalB);
+ for(const [key] of oldHtmlScopes) {
+   const body=await(await bucket.get(manifest.chapters[key].key)).text();
+   assert.doesNotMatch(body,/OLD AUTO LINK/);
+ }
+ assert.equal(await db.prepare("SELECT 1 FROM viewer_snapshot_dirty LIMIT 1").first(),null,'renderer release changes no word data or dirty scopes');
+ const rendererResponse=await api(legacyPath);
+ assert.equal(rendererResponse.headers.get('x-viewer-renderer-version'),beforeRenderer);
+ await rendererResponse.text();
+ const rendererStatus=await(await admin()).json();
+ assert.equal(rendererStatus.scheduledAt,null,'fresh render does not schedule work');
  const chapterB=manifest.chapters[scope('snapshot-test','viewer-chapter','99902')].key;
  const searchB=manifest.chapters[scope('snapshot-test','viewer-chapter','99902')].search.key;
  const html=await staticGet('/lists/snapshot-test/viewer/chapters/99901');

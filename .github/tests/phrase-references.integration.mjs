@@ -41,7 +41,9 @@ for (const mode of ['viewer', 'setting']) {
   }
   const card = renderWordEntry({id:'discuss',spelling:'discuss',seqNo:8,senses:[],synonyms:'talk about',antonyms:'talk to',relatedWords:'root phrase'}, {resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:state.renderNotesMarkup,origin:'https://vocab.lrnr.jp'});
   assert.equal((card.match(/href="#word-talk"/g)||[]).length,2,'word renderer used in viewing and printing');
-  assert.doesNotMatch(state.renderNotesMarkup('talk about', {currentHeadword:'talk'}),/<a /,'memo self reference stays bold');
+  const plainMemo='talk about、rooted、[S V]、A O (no. 221)';
+  assert.equal(state.renderNotesMarkup(plainMemo, {currentHeadword:'talk'}),plainMemo,'memo does not infer links or emphasize its current headword');
+  assert.match(state.renderNotesMarkup('[ref]talk about[/ref]'),/word-talk/,'an explicit phrase reference still resolves to its parent');
   assert.match(markup.renderWordListMarkup('talk about',{resolve}),/word-talk/,'word list self reference retains existing behavior');
   state.idiomResolver = createIdiomReferenceResolver([{sections:[{items:[{key:'idiom-talk',phrase:'talk about',no:9}]}]}], name => {
     const hit = (state.wordIndex || state.listWordIndex).get(name.toLowerCase());
@@ -63,12 +65,16 @@ const tableContext = vm.createContext({...markup,createIdiomReferenceResolver,gr
 vm.runInContext(extract(table,'function prepareReferences(', 'const pageSize ='),tableContext);
 tableContext.prepareReferences(words,undefined,words);
 assert.equal(tableContext.resolveReference('talk about').id,'talk','table preview');
+assert.equal(vm.runInContext("renderReferenceNotes('talk about')",tableContext),'talk about');
+assert.match(vm.runInContext("renderReferenceNotes('[ref]talk about[/ref]')",tableContext),/word-talk/);
 assert.match(markup.renderWordListMarkup('talk about',{resolve:tableContext.resolveReference}),/no\.123-2/);
 const idioms = await readFile(new URL('../../public/setting/idioms.js',import.meta.url),'utf8');
 const idiomContext = vm.createContext({...markup,createIdiomReferenceResolver,groupIdiomEntries:()=>[],words,data:{entries:[],chapters:[]}});
 vm.runInContext(extract(idioms,'function refreshReferences(', 'function hydrateSection('),idiomContext);
 idiomContext.refreshReferences();
 assert.equal(idiomContext.resolve('talk about').id,'talk','idiom preview');
+assert.equal(idiomContext.renderNotes('talk about'),'talk about');
+assert.match(idiomContext.renderNotes('[ref]talk about[/ref]'),/word-talk/);
 const resolve = target=>({found:true,id:target,no:target==='talk'?2:1});
 const mixed = markup.renderWordListMarkup('##talk## ::強調:: (補助語義), say',{resolve});
 assert.ok(mixed.indexOf('word-say')<mixed.indexOf('word-talk'));

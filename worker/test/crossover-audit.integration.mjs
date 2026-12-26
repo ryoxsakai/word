@@ -56,6 +56,7 @@ try {
       ('q','typed-reference','q','[ref headword="word:alpha" /]'),
       ('r','phrase-reference','r','alpha phraseを参照'),
       ('t','derivative-reference','t','[ref]alpha-derivative[/ref]');
+    UPDATE words SET synonyms='alpha phrase' WHERE id='r';
     INSERT INTO list_items(list_id,word_id,no,branch,section_id,label_id) VALUES
       ('crossover-v3','a',1,0,1,1),('crossover-v3','b',2,0,2,2),('crossover-v3','c',3,0,1,1),
       ('crossover-v3','e',4,0,1,1),('crossover-v3','f',4,1,1,1),('crossover-v3','g',5,0,1,1),
@@ -226,7 +227,9 @@ try {
   await fail("preview_crossover_slot_change",{...rep,word_id:"g"},/referenced by a Crossover idiom/);
   let pr=ok(await rpc("preview_crossover_slot_change",rep,write));
   await fail("apply_crossover_slot_change",{...rep,proposal_hash:pr.proposal_hash},/confirmation/);
-  assert.equal(pr.reference_review.references.length,3,"all three current rendered links found before removal");
+  assert.equal(pr.reference_review.references.length,3,"all three explicit/structural rendered links found before removal");
+  assert.ok(pr.reference_review.references.some(ref=>ref.owner_id==="r"&&ref.field==="synonyms"));
+  assert.ok(!pr.reference_review.references.some(ref=>ref.owner_id==="r"&&ref.field==="notes"),"plain memo text is not a rendered reference");
   await fail("apply_crossover_slot_change",{...rep,proposal_hash:pr.proposal_hash,confirm_remove_word_id:"a"},/reference review required/);
   // A new incoming note/reference introduced between preview and commit
   // invalidates the separate reference revision and rolls back all slot edits.

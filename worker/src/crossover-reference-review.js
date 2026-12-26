@@ -57,12 +57,10 @@ export async function reviewReplacement(db,from,to) {
   const truncated=rows.results.length>LIMIT;
   const contexts=rows.results.slice(0,LIMIT);
   const resolver=chapterContext({words},idioms,contexts);
-  const byId=new Map(words.map(w=>[w.id,w]));
   const references=[];
   for(const r of contexts) {
-    const context={currentHeadword:r.spelling,currentPhrases:byId.get(r.owner_id)?.phrases??[],autoReferences:r.owner_type==="word"};
     let html;
-    if(r.field==="notes")html=resolver.renderNotesMarkup(r.value,context);
+    if(r.field==="notes")html=resolver.renderNotesMarkup(r.value);
     else if(["synonyms","antonyms","related_words"].includes(r.field))html=renderWordListMarkup(r.value,{resolve:resolver.resolveRef});
     else if(r.field==="derivative.word")html=renderDerivativeWordMarkup(r.value,{resolve:resolver.resolveHeadwordRef});
     else html=renderMarkup(r.value,{resolve:resolver.resolveRef});

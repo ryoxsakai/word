@@ -20,12 +20,12 @@ have O V / Ving / Vpp、get O to V / Vpp、知覚動詞のV / Ving / Vpp、take 
 
 ## 記法とリンク
 
-単語と同じrenderMarkup / renderWordListMarkup / createAutoCrossRefRendererを使用する。
+単語と同じrenderMarkup / renderWordListMarkup / createMemoRendererを使用する。
 
 - `##respect##` / `##look up to O##`：単語・熟語の完全一致参照。
 - `##idiom:look up to O|look up to##`：熟語を明示し表示名を変更。
 - `##word:respect##`：単語を明示。
-- 同義語・対義語の裸のカンマ区切りも自動リンク。メモも同じ自動参照・太字・強調・IPA記法。
+- 同義語・対義語の裸のカンマ区切りは従来どおり自動リンクする。メモは [MARKUP.md](../MARKUP.md) の明示タグだけを表示処理し、裸の語の自動参照・自動太字は行わない。
 - 同名の単語を既定で優先。複数の熟語へ解決される曖昧な別名は自動リンクしない。
 - 統合前の表記とIDはaliasesに保存し、古い名前・URLも統合先へ解決。V-ed表記も別名として保持。
 - 非表示項目には通常のリンクを作らない。URLで直接来た場合は非表示の旨を表示。

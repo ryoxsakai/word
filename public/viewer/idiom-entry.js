@@ -1,6 +1,6 @@
 import { idiomAlternateForms } from '../shared/idiom-forms.js';
 import { renderIdiomPrepositions } from '../shared/idiom-prepositions.js';
-import { escapeHtml, renderMarkup, renderWordListMarkup } from "../shared/markup.js";
+import { escapeHtml, renderMarkup, renderWordListMarkup, createMemoRenderer } from "../shared/markup.js";
 import { renderWordIllustration } from "../shared/illustrations.js";
 
 // Wrap balanced parentheses after preposition markup so the context outside them is retained.
@@ -35,7 +35,7 @@ export function renderIdiomEntry(item, origin, {resolve, renderNotes, edit = nul
     ["synonyms", "synonym", "同義語"], ["antonyms", "antonym", "対義語"], ["notes", "memo", "メモ"],
   ].filter(([field]) => item[field] || (edit && showFields.has(field))).map(([field, type, label]) => {
     const html = !item[field] ? "" : field === "notes"
-      ? (renderNotes ? renderNotes(item[field], {currentHeadword:item.phrase, currentPhrases:idiomAlternateForms(item), autoReferences:false}) : renderMarkup(item[field], {resolve})).replace(/\n/g,"<br>")
+      ? (renderNotes || createMemoRenderer({resolve}))(item[field]).replace(/\n/g,"<br>")
       : renderWordListMarkup(item[field], {resolve});
     const content = item[field] ? `<span class="notes-content"${ed(field)}>${html}</span>` : `<span class="notes-content edit-empty" data-edit="${field}">${label}を入力</span>`;
     return `<div class="notes-block notes-${type}"${edit ? ` data-field="${field}"` : ""}><span class="notes-label ${type}-badge"${edit ? ` data-edit-field-badge="${field}"` : ""}><span class="notes-label-text">${label}</span></span>${content}</div>`;
