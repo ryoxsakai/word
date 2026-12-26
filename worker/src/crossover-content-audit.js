@@ -26,24 +26,36 @@ const schemaPatch={type:"object",additionalProperties:false,required:["scope","f
   field:{type:"string",enum:[...new Set(Object.values(FIELDS).flatMap(Object.keys))]},
   value:{anyOf:[text(5000),{type:"boolean"},{type:"null"}]}
 }};
+const CURRENT_ONLY = "current_only";
+const SHARED_OBJECTIVE = "shared_objective";
+const SHARED_FIELDS = {
+  word:["pronunciation"], sense:["meaning","pronunciation"],
+  derivative:["meaning"], phrase:["translation"],
+};
+const evidenceSchema={type:"object",additionalProperties:false,required:["kind","source","finding"],properties:{
+  kind:{type:"string",enum:["dictionary","exam_source","verified_typo"]},
+  source:text(500,1),finding:text(500,1)
+}};
+const requiredArgs=["word_id","expected_revision","patches","reason"];
 const argsFields={word_id:text(200,1),expected_revision:revision,
   patches:{type:"array",minItems:1,maxItems:5,items:schemaPatch},
-  reason:text(300,1)};
+  reason:text(300,1),mode:{type:"string",enum:[CURRENT_ONLY,SHARED_OBJECTIVE]},
+  evidence:evidenceSchema};
 function tool(name,description,properties,required,write=false) {
   return {name,description,inputSchema:{type:"object",additionalProperties:false,properties,required},
     securitySchemes:[{type:"oauth2",scopes:write?[MCP_READ_SCOPE,MCP_WRITE_SCOPE]:[MCP_READ_SCOPE]}],
     annotations:{readOnlyHint:!write,destructiveHint:false,openWorldHint:false}};
 }
 export const CROSSOVER_CONTENT_READ_TOOLS=[
-  tool("preview_crossover_content_change","現行Crossover専用の既存1語・既存行IDを指定し、最大5項目（IPA・語義・派生語・フレーズ・注意バッジ・メモ等）の差分、影響単語帳、音声保留、revision・proposal_hashを提示。追加・削除・移動・配列置換なし。共有語は拒否。本人承認前の書込なし。",argsFields,Object.keys(argsFields)),
+  tool("preview_crossover_content_change","現行Crossoverの既存1語・既存行IDを指定し、最大5項目の差分、影響単語帳のstable ID・掲載位置、音声保留、revision・proposal_hashを提示。既定は現行専用で共有語を拒否。共有語の確実な発音・訳の訂正のみ mode=shared_objective と根拠 evidence(kind/source/finding) を明示してプレビュー。追加・削除・移動・配列置換なし。本人承認前の書込なし。",argsFields,requiredArgs),
   tool("list_crossover_content_history","指定単語の専用差分変更履歴（変更前後値・stable ID・revision・影響単語帳・音声保留）を取得。",{
     word_id:argsFields.word_id,before_change_id:{type:"integer",minimum:1},limit:{type:"integer",minimum:1,maximum:20}
   },["word_id"])
 ];
 export const CROSSOVER_CONTENT_WRITE_TOOLS=[
-  tool("apply_crossover_content_change","本人が明示承認した差分のみ、プレビューと同一の引数・proposal_hash・confirm=trueで既存1語に保存。共有語・競合・再送は拒否。音声生成・外部APIを呼ばない。主IPAを直す場合は旧音声を非表示にし、自動再生成を保留する。履歴・再取得確認付き。",{
-    ...argsFields,proposal_hash:text(64,64),confirm:{type:"boolean"}
-  },[...Object.keys(argsFields),"proposal_hash","confirm"],true)
+  tool("apply_crossover_content_change","本人承認範囲の差分のみ、プレビューと同一の引数・proposal_hash・confirm=trueで既存1語に保存。共有訂正は mode=shared_objective、evidence、confirm_shared=true が必須。影響単語帳・旧値・revisionの競合や再送は拒否。音声生成・外部APIを呼ばない。主IPAは旧音声を非表示・自動再生成を保留。履歴・再取得確認付き。",{
+    ...argsFields,proposal_hash:text(64,64),confirm:bool,confirm_shared:bool
+  },[...requiredArgs,"proposal_hash","confirm"],true)
 ];
 const defs=[...CROSSOVER_CONTENT_READ_TOOLS,...CROSSOVER_CONTENT_WRITE_TOOLS];
 export const isCrossoverContentTool=name=>defs.some(t=>t.name===name);
@@ -84,8 +96,21 @@ async function current(db,id){
   if(!row)throw Error("Word not found");
   for(const k of ["memberships","senses","derivatives","phrases"])row[k]=json(row[k]);
   if(!row.memberships.some(m=>m.list_id===LIST_ID))throw Error("Word is not in current Crossover");
-  if(row.memberships.length!==1)throw Error("Shared word master entry; changes could affect another notebook");
   return row;
+}
+function correctionMode(row,args){
+  const mode=args.mode??CURRENT_ONLY;
+  const shared=row.memberships.length!==1;
+  if(mode===CURRENT_ONLY){
+    if(shared)throw Error("Shared word master entry; changes could affect another notebook");
+    if(own(args,"evidence"))throw Error("Shared objective evidence requires mode=shared_objective");
+    return {mode,evidence:null};
+  }
+  if(!shared)throw Error("Shared objective mode requires an actually shared current Crossover word");
+  if(!args.evidence)throw Error("Shared objective correction requires evidence");
+  // This is an explicit, bounded caller assertion, not an automatic
+  // dictionary verifier. A source and a specific finding are recorded.
+  return {mode,evidence:{kind:args.evidence.kind,source:args.evidence.source.trim(),finding:args.evidence.finding.trim()}};
 }
 function valueFor(row,patch) {
   const target=patch.scope==="word"?row:row[childArrays[patch.scope]].find(x=>x.id===patch.row_id);
@@ -98,17 +123,20 @@ async function hash(value){
 }
 async function proposal(db,args,auth){
   const row=await current(db,args.word_id);
+  const {mode,evidence}=correctionMode(row,args);
   if(row.revision!==args.expected_revision)throw Error("Revision conflict; audit the word again");
   const diffs=[],seen=new Set();
   for(const patch of args.patches){
     const {scope,field,row_id,value}=patch;
     if(!own(FIELDS,scope)||!own(FIELDS[scope],field))throw Error("Field not allowed for scope");
     if((scope==="word"&&own(patch,"row_id"))||(scope!=="word"&&!own(patch,"row_id")))throw Error("Stable row ID required only for child fields");
+    if(mode===SHARED_OBJECTIVE&&!SHARED_FIELDS[scope].includes(field))throw Error("Shared objective mode permits only existing pronunciation and meaning/translation corrections");
     validate(value,FIELDS[scope][field],"patch.value");
     if(scope==="word"&&["notes","etymology","synonyms","antonyms","related_words","irregular_forms"].includes(field)&&value!==null&&!validateMarkup(value).valid)throw Error("Invalid markup; correct the tags first");
     const key=[scope,row_id??null,field].join(":");
     if(seen.has(key))throw Error("Duplicate field patch");seen.add(key);
     const before=valueFor(row,patch);
+    if(mode===SHARED_OBJECTIVE&&(typeof before!=="string"||!before.trim()||typeof value!=="string"||!value.trim()))throw Error("Shared objective mode cannot add missing content or clear a value");
     if(before===value)throw Error("No change in "+key);
     diffs.push({scope,row_id:row_id??null,field,before,after:value});
   }
@@ -142,30 +170,46 @@ async function proposal(db,args,auth){
       incoming_references:review.references,own_mentions,eligible:!review.truncated&&!review.references.length&&!own_mentions.length};
   }
   const payload={list_id:LIST_ID,word_id:row.id,spelling:row.spelling,before_revision:row.revision,
-    affected_notebooks:row.memberships,diffs,reason:args.reason.trim(),audio,alias_review};
+    mode,evidence,affected_notebooks:row.memberships,diffs,reason:args.reason.trim(),audio,alias_review};
   return {...payload,proposal_hash:await hash({...payload,actor:auth.actor})};
 }
 const guardSql="INSERT INTO crossover_audit_guard(id,valid) VALUES (?, CASE WHEN changes()=1 THEN 1 ELSE 0 END)";
 const dbval=v=>typeof v==="boolean"?Number(v):v;
 async function apply(db,args,auth){
   if(args.confirm!==true)throw Error("Explicit confirmation required");
+  const shared=args.mode===SHARED_OBJECTIVE;
+  if(shared&&args.confirm_shared!==true)throw Error("Explicit shared correction confirmation required");
+  if(!shared&&own(args,"confirm_shared"))throw Error("Shared confirmation requires mode=shared_objective");
   if(!/^[a-f0-9]{64}$/.test(args.proposal_hash))throw Error("Invalid proposal_hash");
   const p=await proposal(db,args,auth);
   if(p.proposal_hash!==args.proposal_hash)throw Error("Proposal hash conflict; review the preview again");
   if(p.alias_review&&!p.alias_review.eligible)throw Error("Alias has incoming references or incomplete scan; separate reference-preserving correction required");
-  // Atomic transaction: first verify the exact word revision and exclusive
-  // membership; then each stable row and prior field value. Each no-op rolls
+  // Atomic transaction: verify the exact word revision and exact membership
+  // snapshot, including list IDs, names and placement; the current-only
+  // path independently checks exclusivity. Membership row ABA is covered by
+  // the per-word revision triggers, including writes in other notebooks.
+  // Then verify each stable row and prior field value. Each no-op rolls
   // back via the CHECK guard. Triggers cover alternate edits and ABA.
   const statements=[],guards=[];
   const addGuard=sql=>{const id=crypto.randomUUID();guards.push(id);statements.push(sql(id))};
   addGuard(id=>db.prepare(`INSERT INTO crossover_audit_guard(id,valid) VALUES (?,CASE WHEN EXISTS(
     SELECT 1 FROM words w WHERE w.id=? AND w.spelling=? AND COALESCE((SELECT revision FROM crossover_content_revisions WHERE word_id=w.id),0)=?
       AND EXISTS(SELECT 1 FROM list_items WHERE word_id=w.id AND list_id=?)
-      AND NOT EXISTS(SELECT 1 FROM list_items WHERE word_id=w.id AND list_id<>?)
+      AND (?=1 OR NOT EXISTS(SELECT 1 FROM list_items WHERE word_id=w.id AND list_id<>?))
+      AND (SELECT COUNT(*) FROM list_items WHERE word_id=w.id)=?
+      AND NOT EXISTS(SELECT 1 FROM list_items li LEFT JOIN lists l ON l.id=li.list_id
+        WHERE li.word_id=w.id AND NOT EXISTS(
+          SELECT 1 FROM json_each(?) j WHERE
+            li.list_id IS json_extract(j.value,'$.list_id') AND l.name IS json_extract(j.value,'$.name')
+            AND li.no IS json_extract(j.value,'$.no') AND li.branch IS json_extract(j.value,'$.branch')
+            AND li.section_id IS json_extract(j.value,'$.section_id') AND li.label_id IS json_extract(j.value,'$.label_id')
+        ))
       AND (?=0 OR NOT EXISTS(SELECT 1 FROM word_audio_jobs WHERE word_id=w.id AND variant_key='primary' AND status='processing'))
       AND (? IS NULL OR (SELECT revision FROM crossover_reference_revision WHERE id=1)=?)
       AND (? IS NULL OR (SELECT revision FROM crossover_membership_revision WHERE id=1)=?)
-    ) THEN 1 ELSE 0 END)`).bind(id,p.word_id,p.spelling,p.before_revision,LIST_ID,LIST_ID,p.audio?1:0,p.alias_review?.reference_revision??null,p.alias_review?.reference_revision??null,p.alias_review?.membership_revision??null,p.alias_review?.membership_revision??null));
+    ) THEN 1 ELSE 0 END)`).bind(id,p.word_id,p.spelling,p.before_revision,LIST_ID,shared?1:0,LIST_ID,
+      p.affected_notebooks.length,JSON.stringify(p.affected_notebooks),p.audio?1:0,
+      p.alias_review?.reference_revision??null,p.alias_review?.reference_revision??null,p.alias_review?.membership_revision??null,p.alias_review?.membership_revision??null));
   if(p.audio){
     statements.push(db.prepare("INSERT INTO crossover_audio_holds(word_id,reason) VALUES (?,?) ON CONFLICT(word_id) DO UPDATE SET reason=excluded.reason").bind(p.word_id,p.reason));
     // An existing pending/retry job cannot be claimed after this transaction.
@@ -196,10 +240,11 @@ async function apply(db,args,auth){
   const log=await db.prepare("SELECT details FROM mcp_audit_log WHERE id=? AND action=? AND target_id=?").bind(change_id,ACTION,p.word_id).first();
   if(!log)throw Error("Saved change history unavailable; reconcile before retrying");
   const saved=await current(db,p.word_id),history=JSON.parse(log.details);
-  if(saved.revision!==history.after_revision||p.diffs.some(d=>valueFor(saved,d)!==d.after)||
+  if(saved.revision!==history.after_revision||JSON.stringify(saved.memberships)!==JSON.stringify(p.affected_notebooks)||
+    p.diffs.some(d=>valueFor(saved,d)!==d.after)||
     (p.audio&&(!saved.audio_held||saved.audio_job!==null||saved.audio_current||saved.audio_url!==null)))throw Error("Word changed again after commit; reconcile via history before retrying");
   return {updated:true,word_id:p.word_id,change_id,revision:saved.revision,
-    before_revision:p.before_revision,diffs:p.diffs,affected_notebooks:p.affected_notebooks,audio:p.audio,alias_review:p.alias_review};
+    before_revision:p.before_revision,mode:p.mode,evidence:p.evidence,diffs:p.diffs,affected_notebooks:p.affected_notebooks,audio:p.audio,alias_review:p.alias_review};
 }
 async function listHistory(db,args){
   const limit=args.limit??10;
