@@ -36,6 +36,11 @@ assert.equal(wordIdFromHash("#section-2"), null);
 assert.equal(wordIdFromHash("#word-"), null);
 
 const appSource = await readFile(new URL("../../public/viewer/app.js", import.meta.url), "utf8") + await readFile(new URL("../../public/viewer/word-entry.js", import.meta.url), "utf8");
+const noteBadgeMapping = appSource.match(/const NOTE_BADGE_LABELS = (\{[^\n]+\});/);
+assert.ok(noteBadgeMapping);
+const badgeLabels = Function(`return (${noteBadgeMapping[1]});`)();
+assert.deepEqual(badgeLabels, {派生語:'派',不規則:'活',語源:'源',類義語:'類',対義語:'対',関連語:'関',メモ:'メ'});
+assert.match(appSource, /badge\.setAttribute\('aria-label',full\)/);
 const styleSource = await readFile(new URL("../../public/viewer/style.css", import.meta.url), "utf8");
 const indexSource = await readFile(new URL("../../public/index.html", import.meta.url), "utf8");
 

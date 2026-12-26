@@ -1522,7 +1522,7 @@ el.sectionNav.addEventListener("click", async (e) => {
 
 // ---- 検索・進捗フィルタ ----
 
-const NOTE_BADGE_LABELS = {派生語:'派',不規則:'不',語源:'源',類義語:'類',対義語:'対',関連語:'関',メモ:'メ'};
+const NOTE_BADGE_LABELS = {派生語:'派',不規則:'活',語源:'源',類義語:'類',対義語:'対',関連語:'関',メモ:'メ'};
 function badgeSvg(label, {square=false, outline=false} = {}) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
