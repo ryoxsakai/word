@@ -628,6 +628,10 @@ export function createWordEditor({ root, listId, onStructureChange }) {
     inlineEditor(el, String(value ?? ""), {
       multiline,
       placeholder,
+      markupPreview: path === "notes" ? raw => S.renderNotesMarkup(raw, {
+        currentHeadword: row.draft.spelling,
+        currentPhrases: (row.draft.examples || []).filter(ex => ex.type === "phrase").map(ex => ex.sentence),
+      }) : undefined,
       onCommit: next => {
         const trimmed = multiline ? next.replace(/\s+$/, "") : next.trim();
         if (path === "spelling" && !trimmed) { toast("見出し語は空にできません", { tone: "error" }); rerenderEntry(row.id); return; }
