@@ -88,7 +88,7 @@ async function run(idiom, referenceFailure=false, catalogTimeout=false){
 
  const meanings=d.querySelector('.sheet-card').querySelectorAll('[aria-label="意味"]');assert.equal(meanings.length,idiom?2:3);
  if(!idiom){
-  for(const label of ['類義語','対義語','関連語','メモ']) {
+  for(const label of ['類義語','対義語','関連語']) {
     const input=get(label); edit(input,'carry out A');
     const preview=d.querySelector(`.sheet-card [aria-label="${label}の表示"]`);
     if(referenceFailure){assert.equal(preview.querySelector('a[data-idiom-id]'),null);continue;}
@@ -98,6 +98,17 @@ async function run(idiom, referenceFailure=false, catalogTimeout=false){
     assert.equal(preview.querySelector('a').pathname,'/index.html');
     assert.equal(input.value,'carry out A','display normalization must preserve the editable source');
   }
+  const memo=get('メモ'), memoPreview=d.querySelector('.sheet-card [aria-label="メモの表示"]');
+  edit(memo,'carry out A [S V]');
+  assert.equal(memoPreview.textContent,'carry out A [S V]');
+  assert.equal(memoPreview.querySelector('a,strong'),null,'plain memo text must not become a link or bold');
+  edit(memo,'[ref headword="idiom:carry out A" /]');
+  if(referenceFailure)assert.equal(memoPreview.querySelector('a'),null);
+  else {
+    assert.match(memoPreview.textContent,/carry O out.*熟 /);
+    assert.equal(memoPreview.querySelector('a').hash,'#idiom-carry');
+  }
+  assert.equal(memo.value,'[ref headword="idiom:carry out A" /]','explicit memo markup remains editable');
   assert.equal(calls.filter(c=>c.path==='/api/lists/book/editor/idioms').length,1,'read the JSON reference index only once per notebook');
   const synonym=get('類義語');edit(synonym,'alpha phrase');
   const phrasePreview=d.querySelector('.sheet-card [aria-label="類義語の表示"]');
