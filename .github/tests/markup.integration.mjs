@@ -287,3 +287,71 @@ console.log('Non-link region tests passed');
 assert.equal(renderMarkup('::重要::'), '<mark>重要</mark>');
 assert.ok(render('::genuine::').includes('<mark>'));
 assert.equal(stripMarkup('==plain== ::highlight::'), 'plain highlight');
+
+// Canonical tags: both forms share the old resolution and current-list numbering.
+const {validateMarkup, extractCrossRefs} = await import('../../public/shared/markup.js');
+for (const [canonical, legacy] of [
+  ['[ref headword="record" /]', '##record##'],
+  ['[ref]record[/ref]', '##record##'],
+  ['[ref headword="record"]記録[/ref]', '##record|記録##'],
+  ['[bold]重要[/bold]', '**重要**'],
+  ['[italic]語根[/italic]', '*語根*'],
+  ['[highlight]構文[/highlight]', '::構文::'],
+  ['[nolink]record[/nolink]', '==record=='],
+]) {
+  assert.equal(renderMarkup(canonical, { resolve }), renderMarkup(legacy, { resolve }), canonical);
+  assert.equal(validateMarkup(canonical).valid, true, canonical);
+  assert.equal(validateMarkup(canonical).hasLegacy, false, canonical);
+}
+assert.equal(render('[ref headword="record" /]、[ref]record[/ref]'), render('##record##、##record##'));
+assert.equal(render('[ref headword="record"]記録[/ref]'), render('##record|記録##'));
+assert.equal(render('[nolink]record[/nolink] record'), render('==record== record'));
+assert.equal(render('[bold]very important[/bold]'), '<strong>very important</strong>');
+assert.equal(render('record [ipa]ˈrek.ɔːd[/ipa]', {currentHeadword:'record'}), render('record //ˈrek.ɔːd//', {currentHeadword:'record'}));
+assert.equal(render('[ipa delimiter="bracket"]ˈteɪk[/ipa]'), '<span class="pronunciation-inline">[téɪk]</span>');
+assert.equal(renderMarkup('[ipa]ˈteɪk[/ipa]'), '<span class="pronunciation-inline">/téɪk/</span>');
+assert.equal(renderMarkup('[bold][italic]record[/italic][/bold]'), '<strong><em>record</em></strong>');
+assert.equal(renderMarkup('[nolink][ref]record[/ref] [bold]語[/bold][/nolink]',{resolve}), 'record <strong>語</strong>');
+assert.doesNotMatch(render('[nolink][ref]record[/ref][/nolink]',{currentHeadword:'record'}), /class="ref"|<strong>/);
+assert.equal(renderMarkup('[ref headword="idiom:look up to O" /]',{resolve:resolveIdiomNumber}), renderMarkup('##idiom:look up to O##',{resolve:resolveIdiomNumber}));
+assert.deepEqual(extractCrossRefs('[ref]record[/ref] ##like## [nolink][ref]genuine[/ref] ##in##[/nolink] ==[ref]have[/ref]=='), ['record','like']);
+assert.equal(validateMarkup('##record## [bold]意味[/bold]').hasLegacy,true);
+assert.equal(stripMarkup('[bold]太字[/bold] [ref headword="record"]記録[/ref] [ipa]ˈrek.ɔːd[/ipa]'), '太字 記録 /ˈrek.ɔːd/');
+assert.equal(renderWordListMarkup('[ref headword="succeed"]success, achievement[/ref] (成功), clean (きれいな)', { resolve: resolveDerivative }), renderWordListMarkup('##succeed|success, achievement## (成功), clean (きれいな)',{resolve:resolveDerivative}));
+assert.equal(renderDerivativeWordMarkup('[ref]record[/ref]',{resolve}), renderDerivativeWordMarkup('##record##',{resolve}));
+assert.equal(renderWordListMarkup('[nolink]record[/nolink]',{resolve}), 'record');
+assert.equal(renderDerivativeWordMarkup('[nolink]record[/nolink]',{resolve}), 'record');
+assert.equal(renderMarkup('[A] [S V] [that節] [unknown]'), '[A] [S V] [that節] [unknown]');
+assert.equal(validateMarkup('[A] [S V] [that節] [unknown]').valid,true);
+assert.equal(renderMarkup('[S [bold]V[/bold]]'), '[S <strong>V</strong>]');
+assert.equal(validateMarkup('[bold bad\ntext').valid,false);
+assert.equal(renderMarkup('\\[bold]text\\[/bold]'), '[bold]text[/bold]');
+for (const bad of ['[ref /]', '[ref headword=record /]', '[ref headword="record" typo="x" /]', '[ipa delimiter="wrong"]a[/ipa]', '[ipa]/a/[/ipa]', '[highlight /]', '[bold]x[/italic]', '[ref][bold]record[/bold][/ref]', '[unknown /]', '[unknown]text[/unknown]', '[unknown attr="test"]', '[bold']) {
+  const check = validateMarkup(bad);
+  assert.equal(check.valid, false, bad);
+  assert.ok(check.issues.length > 0, bad);
+  assert.equal(renderMarkup(bad,{resolve}), bad.replaceAll('"','&quot;'), bad);
+  assert.equal(render(bad), bad.replaceAll('"','&quot;'), bad);
+}
+assert.equal(renderMarkup('[bold]<img src=x onerror=alert(1)>[/bold]'),'<strong>&lt;img src=x onerror=alert(1)&gt;</strong>');
+assert.doesNotMatch(renderMarkup('[ref headword="record"]<script>bad</script>[/ref]',{resolve}), /<script>/);
+assert.doesNotMatch(renderMarkup('[ref headword="bad\' onclick=\'alert(1)" /]',{resolve}), /onclick='alert/);
+assert.equal(render('[bold]https://a.example/record[/bold]'), '<strong>https://a.example/record</strong>');
+
+// Real reading-view/editor/static-chapter entry points render the same memo output.
+const {chapterContext} = await import('../../public/viewer/static-chapter.js');
+const {renderWordEntry} = await import('../../public/viewer/word-entry.js');
+const {renderIdiomEntry} = await import('../../public/viewer/idiom-entry.js');
+const memo = '[ref headword="record" /]、[highlight]重要[/highlight]、[ipa]ˈrek.ɔːd[/ipa]。';
+const fixtureIndex={words:[{id:'word1',spelling:'sample',branch:0,seqNo:'1'},{id:'word2',spelling:'record',branch:0,seqNo:'2'}]};
+const context = chapterContext(fixtureIndex,null,{notes:memo});
+const entry={id:'word1',spelling:'sample',seqNo:'1',senses:[{pos:'名',meaning:'見本',isPrimary:true}],notes:memo};
+for (const html of [renderWordEntry(entry,context),renderWordEntry(entry,{...context,edit:{selected:true}}),
+  renderIdiomEntry({key:'idiom1',phrase:'sample phrase',meanings:[{meaning:'見本'}],notes:memo},context.origin,{resolve:context.resolveRef,renderNotes:context.renderNotesMarkup})]) {
+  assert.match(html,/data-word-id="word2"/);
+  assert.match(html,/<mark>重要<\/mark>/);
+  assert.match(html,/<span class="pronunciation-inline">\/rékɔːd\/<\/span>/);
+  assert.doesNotMatch(html.replace(/data-haystack="[^"]*"/g, ""),/\[ref headword=|\[ipa\]|[\uE000-\uF8FF]/u);
+}
+assert.equal(context.dependencies.has('record'),true);
+console.log('Canonical bracket markup, diagnostic, and real entry render tests passed');

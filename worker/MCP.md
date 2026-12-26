@@ -95,3 +95,7 @@ npm run test:mcp-write
 ### 実ブラウザーでの合成HTTPS検証
 
 `npm run test:oauth-browser` はPlaywrightのChromiumで認証画面を検証します。初回は `npx playwright install chromium` が必要です。全HTTPリクエストをテスト内で処理または拒否し、架空のHTTPSドメイン・ダミーAPIキー・一時D1だけを使います。本番への接続や本物のログイン保持は行いません。既定OFF、失敗時の再入力、Cookie属性、接続確認、固定期限、別タブ、キー変更、解除と古いフォームの拒否を確認します。PRの `OAuth browser authentication checks` がこの検証とWorker bundle確認を実行し、画面画像を保存します。
+
+## 現行Crossoverの定期監査・安全なメモ編集・収録語の入替/差替
+
+[クラウド監査・安全な編集の仕様](../AUDIT.md) を参照。監査・プレビュー・履歴取得はOAuthの読取権限、実行には読取＋書込権限が必要です。

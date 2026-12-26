@@ -29,7 +29,18 @@ export async function markChapters(env,stage,job,old,result) {
  for(const id of new Set([...previousItems.keys(),...nextItems.keys()])) {
   const a=previousItems.get(id),b=nextItems.get(id);
   if(JSON.stringify(a)===JSON.stringify(b))continue;
-  for(const [item,index]of [[a,before],[b,after]])if(item){mark(type,chapterFor(index,type,item.sectionKey));for(const t of [item.spelling,...(type==='idioms'?idiomReferenceNames(item):[])])if(typeof t==='string'&&t)changedTerms.add(t.toLowerCase());}
+  for(const [item,index]of [[a,before],[b,after]])if(item){
+   mark(type,chapterFor(index,type,item.sectionKey));
+   // Headword numbers also appear through phrase, derivative and typed
+   // references in other chapters. Rebuild them when either old/new owner
+   // or placement changes, including an alias that has become ambiguous.
+   const terms=type==='idioms'?idiomReferenceNames(item):
+    [item.spelling,...(item.phrases||[]),...(item.derivatives||[]).map(d=>typeof d==='string'?d:d.word)];
+   for(const t of terms)if(typeof t==='string'&&t){
+    const key=t.toLowerCase().trim();changedTerms.add(key);
+    changedTerms.add((type==='idioms'?'idiom:':'word:')+key);
+   }
+  }
  }
  const oldChapters=new Map((before?.chapters||[]).map(c=>[String(c.key),c]));
  for(const c of after.chapters)if(JSON.stringify(oldChapters.get(String(c.key)))!==JSON.stringify(c))mark(type,c.key);

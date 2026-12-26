@@ -1,10 +1,12 @@
 import { formatPronunciationWithAccents } from "./pronunciation.js";
+import { parseBracketMarkup, bracketRef, bracketText } from "./bracket-markup.js";
 
 // 単語帳編集用の独自記法パーサー。
 // 設定ページ（プレビュー）とWorker（保存前検証・印刷/閲覧時のレンダリング）の両方から
 // 同じ実装を読み込んで使う。
 //
-// 記法:
+// 新規入力は角括弧タグ（MARKUP.md）。既存の下記記法も互換入力として維持する。
+// 旧記法:
 //   ##headword##            他の見出し語への相互参照。今のリストでの no. を自動解決する。
 //   ##headword|表示文言##   参照先は headword だが、表示する文言を変えたい場合。
 //   ==text==                非リンク表示。囲んだ内容の参照・自動リンクを無効にする。
@@ -21,7 +23,7 @@ const ITALIC_RE = /\*(.+?)\*/g;
 const PRONUNCIATION_RE = /(^|[^:])\/\/([^/\n]+?)\/\//g;
 const URL_RE = /https?:\/\/[^\s<>"'、。））」』】]+/gi;
 const REFERENCE_NUMBER_RE = /[（(]\s*no[.．]\s*\d+(?:-\d+)*\s*[)）]/gi;
-const PROTECTED_TOKEN_RE = /(?:\uE000\d+\uE001|\uE200\d+\uE201|\uE300\d+\uE301|\uE400\d+\uE401|\uE500\d+\uE501|\uE600\d+\uE601|\uE700\d+\uE701|\uE800\d+\uE801|\uE900\d+\uE901|\uEA00\d+\uEA01)/g;
+const PROTECTED_TOKEN_RE = /(?:\uE000\d+\uE001|\uE200\d+\uE201|\uE300\d+\uE301|\uE400\d+\uE401|\uE500\d+\uE501|\uE600\d+\uE601|\uE700\d+\uE701|\uE800\d+\uE801|\uE900\d+\uE901|\uEA00\d+\uEA01|\uEB00\d+\uEB01)/g;
 const JAPANESE_TEXT_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 
 const ENGLISH_WORD_RE =
@@ -40,6 +42,107 @@ export function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
+const CANONICAL_TOKEN_RE = /\uEB00(\d+)\uEB01/g;
+const WRAPPERS = { bold: ["<strong>", "</strong>"], italic: ["<em>", "</em>"], highlight: ["<mark>", "</mark>"] };
+
+function canonicalNodesToText(nodes, purpose) {
+  return nodes.map(node => {
+    if (node.kind === "text") return purpose === "refs" && node.literal ? "" : node.value;
+    if (node.tag === "ref") {
+      const { target, label } = bracketRef(node);
+      return purpose === "refs" ? `##${target}${label === null ? "" : `|${label}`}##` : label ?? target;
+    }
+    if (node.tag === "ipa") {
+      if (purpose === "refs") return "";
+      const delimiters = node.attrs.delimiter === "bracket" ? ["[", "]"] : ["/", "/"];
+      return `${delimiters[0]}${bracketText(node)}${delimiters[1]}`;
+    }
+    if (node.tag === "nolink" && purpose === "refs") return "";
+    return canonicalNodesToText(node.children, purpose);
+  }).join("");
+}
+
+function legacyReferences(source) {
+  return [...String(source).replace(NOLINK_RE, "").matchAll(CROSSREF_RE)].map(match => match[1].trim());
+}
+
+/** Shared, read-only diagnostic contract for both editor and MCP audit. */
+export function validateMarkup(raw) {
+  const source = String(raw ?? "");
+  const { nodes, issues } = parseBracketMarkup(source);
+  const valid = issues.length === 0;
+  return {
+    valid,
+    issues,
+    refs: valid ? legacyReferences(canonicalNodesToText(nodes, "refs")) : [],
+    hasLegacy: /##[^#]+##|==.+?==|::.+?::|\*\*.+?\*\*|\*.+?\*/.test(source) ||
+      /(^|[^:])\/\/[^/\n]+?\/\//.test(source),
+  };
+}
+
+function containsCanonicalTag(raw, tags = null) {
+  const { nodes, issues } = parseBracketMarkup(raw);
+  const contains = children => children.some(node => node.kind === "tag" &&
+    (tags === null || tags.has(node.tag) || contains(node.children)));
+  return issues.length === 0 && contains(nodes);
+}
+
+/**
+ * Convert canonical tags to the existing reference pipeline and protected display tokens.
+ * Explicit references still pass the same resolver/deduplication/self-reference checks.
+ * Style and IPA tokens never become candidate words or HTML attributes.
+ */
+function prepareCanonical(raw) {
+  const { nodes, issues } = parseBracketMarkup(raw);
+  if (issues.length) return { valid: false, text: String(raw), restore: value => value };
+  const slots = [];
+  const slot = html => `\uEB00${slots.push(html) - 1}\uEB01`;
+  const restore = (html, limit = slots.length) => slots.length ? html.replace(CANONICAL_TOKEN_RE, (match, index) => {
+    // Nested non-link markup can contain previously allocated style/IPA slots.
+    const i = Number(index);
+    return i >= limit || slots[i] === undefined ? match : restore(slots[i], i);
+  }) : html;
+  const compile = (children, suppressLinks = false) => children.map(node => {
+    if (node.kind === "text") {
+      if (node.literal) return slot(escapeHtml(node.value));
+      return suppressLinks ? node.value.replace(CROSSREF_RE, (_m, target, label) =>
+        label?.trim() || target.trim().replace(/^(?:word|idiom):/i, "")) : node.value;
+    }
+    if (node.tag === "ref") {
+      const { target, label } = bracketRef(node);
+      if (suppressLinks) return label ?? target.replace(/^(?:word|idiom):/i, "");
+      return `##${target}${label === null ? "" : `|${label}`}##`;
+    }
+    if (node.tag === "ipa") {
+      const delimiters = node.attrs.delimiter === "bracket" ? ["[", "]"] : ["/", "/"];
+      return slot(`<span class="pronunciation-inline">${delimiters[0]}${escapeHtml(formatPronunciationWithAccents(bracketText(node)))}${delimiters[1]}</span>`);
+    }
+    if (node.tag === "nolink") {
+      // Do not pass through the memo auto-link / automatic English emphasis pipeline.
+      // Explicit styles inside still render, matching the previous ==non-link== behaviour.
+      return slot(renderLegacyMarkup(compile(node.children, true)));
+    }
+    const [open, close] = WRAPPERS[node.tag];
+    return slot(open) + compile(node.children, suppressLinks) + slot(close);
+  }).join("");
+  const text = compile(nodes);
+  const outsideBold = (value, replace) => {
+    if (!slots.length) return replace(value);
+    let out = "", start = 0, depth = 0;
+    for (const match of value.matchAll(CANONICAL_TOKEN_RE)) {
+      const part = value.slice(start, match.index);
+      out += (depth ? part : replace(part)) + match[0];
+      const html = slots[Number(match[1])];
+      if (html === "<strong>") depth++;
+      if (html === "</strong>" && depth > 0) depth--;
+      start = match.index + match[0].length;
+    }
+    const rest = value.slice(start);
+    return out + (depth ? rest : replace(rest));
+  };
+  return { valid: true, text, restore, outsideBold };
+}
+
 /**
  * @param {string} raw 元のテキスト（記法込み）
  * @param {object} [opts]
@@ -50,6 +153,13 @@ export function escapeHtml(str) {
  */
 export function renderMarkup(raw, opts = {}) {
   if (!raw) return "";
+  const prepared = prepareCanonical(raw);
+  if (!prepared.valid) return escapeHtml(raw);
+  return prepared.restore(renderLegacyMarkup(prepared.text, opts));
+}
+
+function renderLegacyMarkup(raw, opts = {}) {
+  if (!raw) return "";
   const { resolve, boldRefs = false, uniqueRefs = false } = opts;
   const seenRefs = new Set();
   const renderedRefs = [];
@@ -58,7 +168,7 @@ export function renderMarkup(raw, opts = {}) {
     const token = `\uE900${highlights.length}\uE901`;
     // Keep visible labels, but suppress explicit references inside highlights.
     const plain = inner.replace(CROSSREF_RE, (_m, target, label) => label?.trim() || target.trim().replace(/^(?:word|idiom):/i, ""));
-    highlights.push(renderMarkup(plain));
+    highlights.push(renderLegacyMarkup(plain));
     return token;
   });
   const protectedText = source.replace(CROSSREF_RE, (_match, headwordRaw, displayRaw) => {
@@ -125,7 +235,15 @@ function splitWordListSource(raw) {
   };
 
   const source = String(raw);
+  const parsed = parseBracketMarkup(source);
+  const spans = new Map(parsed.issues.length ? [] : parsed.nodes.filter(node => node.kind === "tag" || node.literal).map(node => [node.start, node.end]));
   for (let index = 0; index < source.length; index += 1) {
+    if (!insideCrossRef && spans.has(index)) {
+      const end = spans.get(index);
+      buffer += source.slice(index, end);
+      index = end - 1;
+      continue;
+    }
     if (source.startsWith("##", index)) {
       insideCrossRef = !insideCrossRef;
       buffer += "##";
@@ -165,8 +283,8 @@ export function parseWordListItems(raw) {
     .filter(Boolean)
     .map((source, index) => {
       const { markup, gloss } = splitTrailingWordListGloss(source);
-      const explicitRef = new RegExp(CROSSREF_RE.source).exec(markup);
-      const target = explicitRef ? explicitRef[1].trim() : stripMarkup(markup).trim();
+      const explicitRef = extractCrossRefs(markup)[0];
+      const target = explicitRef || stripMarkup(markup).trim();
       return { markup, target, gloss, index };
     })
     .filter((item) => item.markup && item.target);
@@ -183,18 +301,19 @@ export function parseWordListItems(raw) {
  */
 export function renderWordListMarkup(raw, opts = {}) {
   if (!raw) return "";
+  if (!validateMarkup(raw).valid) return escapeHtml(raw);
   const { resolve } = opts;
   return parseWordListItems(raw)
     .map(({ markup, target, gloss, index }) => {
       // Protected regions retain their formatting and never become automatic links.
-      const protectedMarkup = /==.+?==|::.+?::/.test(markup) &&
-        !new RegExp(CROSSREF_RE.source).test(markup.replace(NOLINK_RE, "").replace(HIGHLIGHT_RE, ""));
+      const protectedMarkup = (/==.+?==|::.+?::/.test(markup) || containsCanonicalTag(markup, new Set(["nolink", "highlight", "ipa"]))) &&
+        extractCrossRefs(markup).length === 0;
       const result = !protectedMarkup && resolve ? resolve(target) : null;
       const displayNo = result?.found && result.no != null ? String(result.no) : "";
       const sortKey = /^\d+(?:-\d+)*$/.test(displayNo) ? displayNo.split("-").map(Number) : null;
       let html;
       if (result?.found) {
-        const linkedMarkup = markup.includes("##") ? markup : `##${target}##`;
+        const linkedMarkup = extractCrossRefs(markup).length ? markup : `##${target}##`;
         html = renderMarkup(linkedMarkup, { ...opts, boldRefs: true });
       } else {
         const glossHtml = gloss
@@ -232,9 +351,10 @@ export function renderDerivativeWordMarkup(raw, opts = {}) {
   if (!raw) return "";
   const text = String(raw).trim();
   if (!text) return "";
+  if (!validateMarkup(text).valid) return escapeHtml(text);
 
   // 明示的な相互参照記法がある場合は、従来どおりその指定を優先する。
-  if (text.includes("##")) return renderMarkup(text, { ...opts, boldRefs: true });
+  if (text.includes("##") || containsCanonicalTag(text)) return renderMarkup(text, { ...opts, boldRefs: true });
 
   const plain = stripMarkup(text).trim();
   const result = plain && opts.resolve ? opts.resolve(plain) : null;
@@ -479,6 +599,8 @@ export function createAutoCrossRefRenderer(headwords, opts = {}) {
 
   return (raw, context = {}) => {
     if (!raw) return "";
+    const prepared = prepareCanonical(raw);
+    if (!prepared.valid) return escapeHtml(raw);
     const currentHeadword = String(context.currentHeadword || "").trim();
     const currentHeadwordLower = currentHeadword.toLowerCase();
     const currentPhrases = context.currentPhrases || (opts.phraseReferences || [])
@@ -519,12 +641,12 @@ export function createAutoCrossRefRenderer(headwords, opts = {}) {
     // URLは先に退避し、英単語や見出し語の自動処理でパス・ドメインを変更しない。
     const urls = [];
     const highlights = [];
-    const highlightProtectedText = String(raw).replace(NOLINK_RE, (match) => {
+    const highlightProtectedText = prepared.text.replace(NOLINK_RE, (match) => {
       const token = `\uEA00${highlights.length}\uEA01`;
       highlights.push(match);
       return token;
     });
-    const urlProtectedText = highlightProtectedText.replace(URL_RE, (url) => {
+    const urlProtectedText = replaceOutsideProtectedTokens(highlightProtectedText, URL_RE, (url) => {
       const token = `\uE500${urls.length}\uE501`;
       urls.push(url);
       return token;
@@ -550,7 +672,7 @@ export function createAutoCrossRefRenderer(headwords, opts = {}) {
     const explicitRefs = [];
     const protectedText = pronunciationProtectedText.replace(CROSSREF_RE, (match, headwordRaw, displayRaw) => {
       const headword = headwordRaw.trim();
-      if (currentHeadwordLower && headword.toLowerCase() === currentHeadwordLower) {
+      if (currentHeadwordLower && headword.replace(/^word:/i, "").toLowerCase() === currentHeadwordLower) {
         return markSelfReference(displayRaw ? displayRaw.trim() : headword.replace(/^(?:word|idiom):/i, ""));
       }
       const token = `\uE000${explicitRefs.length}\uE001`;
@@ -603,8 +725,8 @@ export function createAutoCrossRefRenderer(headwords, opts = {}) {
     });
 
     // 残った英単語を太字化する。A/B/S/V/O/Cだけは、日本語中で孤立している場合は通常表示にする。
-    const withEnglishBold = replaceOutsideProtectedTokens(
-      withManualBoldProtected,
+    const withEnglishBold = prepared.outsideBold(withManualBoldProtected, value => replaceOutsideProtectedTokens(
+      value,
       ENGLISH_WORD_RE,
       (_match, prefix, word, offset, source) => {
         const wordStart = offset + prefix.length;
@@ -612,7 +734,7 @@ export function createAutoCrossRefRenderer(headwords, opts = {}) {
           ? prefix + boldToken(word)
           : prefix + word;
       }
-    );
+    ));
     const restoredManualBold = withEnglishBold.replace(
       /\uE600(\d+)\uE601/g,
       (_match, index) => "**" + (manualBoldLabels[Number(index)] || "") + "**"
@@ -625,7 +747,7 @@ export function createAutoCrossRefRenderer(headwords, opts = {}) {
       /\uE000(\d+)\uE001/g,
       (_match, index) => explicitRefs[Number(index)] || ""
     );
-    let html = renderMarkup(restored, { ...opts, boldRefs: true, uniqueRefs: true });
+    let html = renderLegacyMarkup(restored, { ...opts, boldRefs: true, uniqueRefs: true });
     html = html.replace(
       /\uE200(\d+)\uE201/g,
       (_match, index) => "<strong>" + escapeHtml(boldLabels[Number(index)] || "") + "</strong>"
@@ -639,11 +761,11 @@ export function createAutoCrossRefRenderer(headwords, opts = {}) {
       (_match, index) => '<span class="pronunciation-inline">/' + escapeHtml(pronunciations[Number(index)] || "") + "/</span>"
     );
     html = html.replace(/\uE500(\d+)\uE501/g, (_match, index) => escapeHtml(urls[Number(index)] || ""));
-    html = html.replace(/\uEA00(\d+)\uEA01/g, (_match, index) => renderMarkup(highlights[Number(index)] || ""));
-    return html.replace(
+    html = html.replace(/\uEA00(\d+)\uEA01/g, (_match, index) => renderLegacyMarkup(highlights[Number(index)] || ""));
+    return prepared.restore(html.replace(
       /\uE700(\d+)\uE701/g,
       (_match, index) => '<span class="ref-no">' + escapeHtml(referenceNumbers[Number(index)] || "") + "</span>"
-    );
+    ));
   };
 }
 
@@ -655,7 +777,9 @@ export function createAutoCrossRefRenderer(headwords, opts = {}) {
  */
 export function stripMarkup(raw) {
   if (!raw) return "";
-  return String(raw)
+  const { nodes, issues } = parseBracketMarkup(raw);
+  if (issues.length) return String(raw).trim();
+  return canonicalNodesToText(nodes, "plain")
     .replace(CROSSREF_RE, (_m, headwordRaw, displayRaw) => (displayRaw ? displayRaw.trim() : headwordRaw.trim()))
     .replace(BOLD_RE, (_m, inner) => inner)
     .replace(HIGHLIGHT_RE, (_m, inner) => inner)
@@ -665,17 +789,10 @@ export function stripMarkup(raw) {
 }
 
 /**
- * テキスト内に登場する ##headword## 参照の見出し語一覧を抽出する（保存前検証用）。
+ * テキスト内の角括弧タグ・旧 ##headword## 参照の見出し語一覧（非リンク域を除く）。
  * @param {string} raw
  * @returns {string[]}
  */
 export function extractCrossRefs(raw) {
-  if (!raw) return [];
-  const out = [];
-  let m;
-  const re = new RegExp(CROSSREF_RE.source, "g");
-  while ((m = re.exec(String(raw).replace(NOLINK_RE, ''))) !== null) {
-    out.push(m[1].trim());
-  }
-  return out;
+  return validateMarkup(raw).refs;
 }

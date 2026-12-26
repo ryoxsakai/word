@@ -1,5 +1,5 @@
 // 閲覧型編集ページの共通部品（トースト・シート・その場の入力欄・ダブルタップ・ドラッグ）。
-import { escapeHtml } from "../../shared/markup.js";
+import { escapeHtml, validateMarkup } from "../../shared/markup.js";
 
 export const h = escapeHtml;
 
@@ -198,7 +198,7 @@ export function isInlineEditing() { return !!activeInline; }
 export function hasActiveInlineIn(el) { return !!activeInline && !!el?.contains(activeInline.wrapper); }
 export function finishInlineEditing() { activeInline?.commit(); }
 
-export function inlineEditor(target, value, { multiline = false, placeholder = "", onCommit, onCancel } = {}) {
+export function inlineEditor(target, value, { multiline = false, placeholder = "", onCommit, onCancel, markupPreview } = {}) {
   let accepted = false;
   const field = target.dataset.edit?.split(".").at(-1);
   const labels = { spelling: "見出し語", phrase: "熟語", pronunciation: "発音記号", notes: "メモ", meaning: "意味", word: "派生語", derivativeWord: "派生語", alternateForms: "別形", etymology: "語源", synonyms: "類義語", antonyms: "対義語", irregularForms: "不規則変化", relatedWords: "関連語" };
@@ -211,7 +211,36 @@ export function inlineEditor(target, value, { multiline = false, placeholder = "
     input.setAttribute("aria-label", title);
     input.value = value;
     input.placeholder = placeholder;
+    let syntaxStatus = null;
+    if (field === "notes") {
+      const hint = document.createElement("p");
+      hint.className = "edit-hint";
+      hint.textContent = '記法：[ref headword="word" /]・[bold]…[/bold]・[highlight]…[/highlight]・[italic]…[/italic]・[nolink]…[/nolink]・[ipa]…[/ipa]';
+      body.append(hint);
+      syntaxStatus = document.createElement("p");
+      syntaxStatus.className = "edit-hint markup-syntax-status";
+      syntaxStatus.setAttribute("role", "status");
+      body.append(syntaxStatus);
+      const preview = document.createElement("div");
+      preview.className = "edit-markup-preview notes-content";
+      preview.setAttribute("aria-label", "メモの表示プレビュー");
+      preview.addEventListener("click", event => { if (event.target.closest("a")) event.preventDefault(); });
+      if (markupPreview) body.append(preview);
+      const update = () => {
+        const result = validateMarkup(input.value);
+        syntaxStatus.hidden = result.valid;
+        syntaxStatus.textContent = result.valid ? "" : `記法を確認してください（${result.issues[0].tag || "タグ"}・${result.issues[0].offset + 1}文字目）`;
+        if (markupPreview) preview.innerHTML = markupPreview(input.value).replace(/\n/g, "<br>");
+      };
+      input.addEventListener("input", update);
+      update();
+    }
     const commit = () => {
+      // 保存済みの古い文字列を変更せず閉じることは可能。新しい不正タグは入力を保持する。
+      if (syntaxStatus && input.value !== value && !validateMarkup(input.value).valid) {
+        input.focus();
+        return;
+      }
       accepted = true;
       closeSheet();
       onCommit(input.value);

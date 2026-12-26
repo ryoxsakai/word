@@ -358,6 +358,11 @@ export function createIdiomEditor({ root, listId, onStructureChange }) {
     const multiline = path === "notes" || path === "alternateForms";
     inlineEditor(el, String(getPath(row.draft, path)), {
       multiline,
+      markupPreview: path === "notes" && S.renderNotes ? raw => S.renderNotes(raw, {
+        currentHeadword: row.draft.phrase,
+        currentPhrases: String(row.draft.alternateForms || "").split(/\r?\n/).filter(Boolean),
+        autoReferences: false,
+      }) : undefined,
       placeholder: path === "alternateForms" ? "別形（1行に1つ）" : el.classList.contains("edit-empty") ? el.textContent : "",
       onCommit: value => {
         const next = multiline ? value.replace(/\s+$/, "") : value.trim();
