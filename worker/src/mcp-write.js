@@ -5,6 +5,7 @@ import { IDIOM_WRITE_TOOLS, callIdiomWrite } from './idiom-mcp.js';
 import { MCP_READ_SCOPE, MCP_WRITE_SCOPE } from "./mcp-oauth.js";
 import { normalizeSenseMeaning } from "./sense-normalization.js";
 import { generateAudioAfterSpellingChange } from "./audio-auto-generation.js";
+import { moveCrossoverSectionWords } from "./crossover-section-move.js";
 
 const MASTER_LIST_ID = "__master__";
 const LEGACY_PRESET_LIST_PREFIXES = ["awl-sublist-", "oxford5000-"];
@@ -1490,6 +1491,8 @@ async function moveWords(db, args, auth) {
   const labelId = args.label_id === undefined || args.label_id === null ? null : (await requireLabel(db, notebook.id, sectionId, args.label_id)).id;
   const ids = Array.isArray(args.word_ids) ? [...new Set(args.word_ids.map(String))] : [];
   if (!ids.length || ids.length > 100) throw new Error("word_ids must contain between 1 and 100 items");
+  const scoped = await moveCrossoverSectionWords(db, { listId: notebook.id, sectionId, labelId, ids }, auth);
+  if (scoped) return scoped;
   const moved = new Set();
   const missing = [];
   for (const id of ids) {
