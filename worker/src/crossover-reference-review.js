@@ -2,7 +2,20 @@ import { chapterContext } from "../../public/viewer/static-chapter.js";
 import { renderMarkup,renderWordListMarkup,renderDerivativeWordMarkup,escapeHtml } from "../../public/shared/markup.js";
 import { readIdiomIndex } from "./idioms.js";
 const LIST_ID="crossover-v3";
-const LIMIT=300;
+// Bound actual incoming references and the entire paginated candidate scan separately.
+// The renderer, not an incidental first-token substring, determines a real link.
+const REFERENCE_LIMIT=300;
+const SCAN_LIMIT=6000;
+const PAGE_SIZE=500;
+async function scanCandidates(statement) {
+  const rows=[];
+  while(rows.length<=SCAN_LIMIT) {
+    const page=await statement(PAGE_SIZE,rows.length).all();
+    rows.push(...page.results);
+    if(page.results.length<PAGE_SIZE)break;
+  }
+  return rows;
+}
 const revision=async db=>(await db.prepare("SELECT revision FROM crossover_reference_revision WHERE id=1").first()).revision;
 const isLink=(html,id)=>html.includes('data-word-id="'+escapeHtml(id)+'"');
 export async function reviewReplacement(db,from,to) {
@@ -26,7 +39,7 @@ export async function reviewReplacement(db,from,to) {
     .map(s=>String(s).trim().toLowerCase().replace(/ſ/g,"s").split(/\s+/)[0]).filter(Boolean))];
   // SQL selects only likely contexts; actual viewer resolution below decides
   // whether the highlighted reference targets the outgoing stable word ID.
-  const wordRows=await db.prepare(`WITH sources(owner_type,owner_id,spelling,field,value) AS (
+  const wordRows=await scanCandidates((limit,offset)=>db.prepare(`WITH sources(owner_type,owner_id,spelling,field,value) AS (
     SELECT 'word',w.id,w.spelling,f.key,f.value FROM list_items li JOIN words w ON w.id=li.word_id,
       json_each(json_object('notes',w.notes,'etymology',w.etymology,'irregular_forms',w.irregular_forms,
         'synonyms',w.synonyms,'antonyms',w.antonyms,'related_words',w.related_words)) f
@@ -40,22 +53,26 @@ export async function reviewReplacement(db,from,to) {
       FROM list_items li JOIN words w ON w.id=li.word_id JOIN derivatives d ON d.word_id=w.id,
       json_each(json_object('derivative.word',d.word,'derivative.meaning',d.meaning)) f WHERE li.list_id=?1 AND w.id<>?2
   )
-  SELECT * FROM sources WHERE value IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(?3) t
+  SELECT * FROM sources WHERE value IS NOT NULL AND (
+    field IN ('synonyms','antonyms','related_words','derivative.word')
+    OR instr(value,'##')>0 OR instr(lower(value),'[ref')>0
+  ) AND EXISTS(SELECT 1 FROM json_each(?3) t
     WHERE instr(replace(lower(sources.value),'ſ','s'),t.value)>0)
-  ORDER BY owner_type,owner_id,field,value LIMIT ?4`).bind(LIST_ID,from,JSON.stringify(terms),LIMIT+1).all();
-  const idiomRows=await db.prepare(`WITH sources(owner_type,owner_id,spelling,field,value) AS (
+  ORDER BY owner_type,owner_id,field,value LIMIT ?4 OFFSET ?5`).bind(LIST_ID,from,JSON.stringify(terms),limit,offset));
+  const idiomRows=await scanCandidates((limit,offset)=>db.prepare(`WITH sources(owner_type,owner_id,spelling,field,value) AS (
     SELECT 'idiom',i.id,i.phrase,f.key,f.value FROM idioms i,
       json_each(json_object('notes',i.notes,'synonyms',i.synonyms,'antonyms',i.antonyms)) f
       WHERE i.list_id=?1 AND i.hidden=0
     UNION ALL SELECT 'idiom',i.id,i.phrase,'sense.meaning',s.meaning
       FROM idioms i JOIN idiom_senses s ON s.idiom_id=i.id WHERE i.list_id=?1 AND i.hidden=0
   )
-  SELECT * FROM sources WHERE value IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(?2) t
+  SELECT * FROM sources WHERE value IS NOT NULL AND (
+    field IN ('synonyms','antonyms') OR instr(value,'##')>0 OR instr(lower(value),'[ref')>0
+  ) AND EXISTS(SELECT 1 FROM json_each(?2) t
     WHERE instr(replace(lower(sources.value),'ſ','s'),t.value)>0)
-  ORDER BY owner_type,owner_id,field,value LIMIT ?3`).bind(LIST_ID,JSON.stringify(terms),LIMIT+1).all();
-  const rows={results:[...idiomRows.results,...wordRows.results]};
-  const truncated=rows.results.length>LIMIT;
-  const contexts=rows.results.slice(0,LIMIT);
+  ORDER BY owner_type,owner_id,field,value LIMIT ?3 OFFSET ?4`).bind(LIST_ID,JSON.stringify(terms),limit,offset));
+  const rows=[...idiomRows,...wordRows];
+  const contexts=rows.slice(0,SCAN_LIMIT);
   const resolver=chapterContext({words},idioms,contexts);
   const references=[];
   for(const r of contexts) {
@@ -68,6 +85,7 @@ export async function reviewReplacement(db,from,to) {
   }
   if(await revision(db)!==reference_revision)throw new Error("Reference data changed; preview again");
   const tagMap=id=>tags.results.filter(t=>t.word_id===id).map(({tag_key,tag_value})=>({tag_key,tag_value}));
-  return {reference_revision,truncated,candidate_fields_examined:contexts.length,references,
+  const truncated=rows.length>SCAN_LIMIT||references.length>REFERENCE_LIMIT;
+  return {reference_revision,truncated,candidate_fields_examined:contexts.length,references:references.slice(0,REFERENCE_LIMIT),
     coverage_tags:{before:tagMap(from),after:tagMap(to),note:"Direct source tags only; full-book family/idiom coverage may differ"}};
 }

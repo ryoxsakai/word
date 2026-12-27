@@ -229,6 +229,22 @@ try {
   assert.deepEqual(slots.results,[{word_id:"b",no:1,section_id:1,label_id:1},{word_id:"a",no:2,section_id:2,label_id:2}]);
   const rep={kind:"replace",word_id:"a",other_word_id:"h",expected_revision:4,reason:"test replace"};
   await fail("preview_crossover_slot_change",{...rep,word_id:"g"},/referenced by a Crossover idiom/);
+  // Common phrase prefixes produce hundreds of plain mentions and potential
+  // markup candidates. Scan every page, but keep actual link protection.
+  await db.prepare(`WITH RECURSIVE n(i) AS(SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<520)
+    INSERT INTO examples(word_id,sentence,translation,type)
+    SELECT 'r','scan-fixture '||i,'##missing|alpha phrase##','phrase' FROM n;`).run();
+  await db.prepare(`WITH RECURSIVE n(i) AS(SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<350)
+    INSERT INTO examples(word_id,sentence,translation,type)
+    SELECT 'r','scan-plain '||i,'alpha phrase is plain text','phrase' FROM n;`).run();
+  await db.prepare("INSERT INTO examples(word_id,sentence,translation,type) VALUES('t','scan-last','[ref headword=\"alpha phrase\" /]','phrase')").run();
+  const fullScan=ok(await rpc("preview_crossover_slot_change",rep,write));
+  assert.equal(fullScan.reference_review.truncated,false);
+  assert.ok(fullScan.reference_review.candidate_fields_examined>=524 && fullScan.reference_review.candidate_fields_examined<600,"all potential link rows scanned; plain mentions excluded");
+  assert.equal(fullScan.reference_review.references.length,4,"late page real link found along with existing links");
+  assert.ok(fullScan.reference_review.references.some(r=>r.owner_id==="t"&&r.field==="phrase.translation"));
+  await fail("apply_crossover_slot_change",{...rep,proposal_hash:fullScan.proposal_hash,confirm_remove_word_id:"a"},/reference review required/);
+  await db.prepare("DELETE FROM examples WHERE sentence LIKE 'scan-fixture %' OR sentence LIKE 'scan-plain %' OR sentence='scan-last'").run();
   let pr=ok(await rpc("preview_crossover_slot_change",rep,write));
   await fail("apply_crossover_slot_change",{...rep,proposal_hash:pr.proposal_hash},/confirmation/);
   assert.equal(pr.reference_review.references.length,3,"all three explicit/structural rendered links found before removal");
