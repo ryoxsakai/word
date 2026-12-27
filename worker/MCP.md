@@ -102,6 +102,13 @@ IPA/音声・見出し語の削除・所属変更・配列置換・別見出し�
 
 `create_words` は1回に30語まで作成でき、語義・例文・派生語・タグ・注意フラグ・派生語ファミリーを扱います。既存スペルは上書きせず、明示的な部分更新には `update_word` を使用します。
 
+現行Crossoverの同一Section内でのラベル変更（`move_words`）は、
+40語以下の連続した独立見出し語だけを対象に、所属revisionとラベル順序を照合し、
+必要行だけを1つのD1 batchで更新します。対象外のSection・単語帳・マスターは不変です。
+監査では `section_only:true` と最新の `expected_revision`（membership_revision）を指定し、対象語が別Sectionに移動済みの場合は拒否します。
+結果の `scoped:true`、`renumberedCount`、監査ログの変更前後を確認してください。
+別Sectionへの移動や他単語帳の操作は既存動作のままです。
+
 ## テスト
 
 `worker` ディレクトリで次を実行します。
