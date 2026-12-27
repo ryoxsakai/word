@@ -80,6 +80,16 @@ jobs:
             --retry 5 --retry-delay 10 --retry-all-errors \
             | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{const p=JSON.parse(s);if(!Array.isArray(p))process.exit(1)})'
 
+          # The freshness endpoint must distinguish the current immutable revision
+          # from publisher pending state, and every pinned read must echo its pin.
+          viewer_base="https://vocab.lrnr.jp/mcp-viewer/api/lists/crossover-v3"
+          curl -fsS "$viewer_base/viewer/version" --retry 5 --retry-delay 10 --retry-all-errors \
+            -o /tmp/vocab-viewer-version.json
+          viewer_revision="$(node -e 'const v=require("/tmp/vocab-viewer-version.json"); if(!/^[0-9a-f-]{36}$/.test(v.revision)||typeof v.listRevision!=="string"||typeof v.pending!=="boolean")process.exit(1);process.stdout.write(v.revision)')"
+          curl -fsS "$viewer_base/viewer/bootstrap?revision=$viewer_revision" --retry 5 --retry-delay 2 --retry-all-errors \
+            -o /tmp/vocab-viewer-bootstrap.json
+          VIEWER_REVISION="$viewer_revision" node -e 'const p=require("/tmp/vocab-viewer-bootstrap.json");if(p.revision!==process.env.VIEWER_REVISION||p.index?.list?.id!=="crossover-v3")process.exit(1)'
+
           viewer_write_status="$(curl -s -o /tmp/vocab-viewer-write.json -w "%{http_code}" \
             -X POST "https://vocab.lrnr.jp/mcp-viewer/api/lists" \
             -H "Content-Type: application/json" \

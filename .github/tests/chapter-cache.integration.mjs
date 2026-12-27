@@ -112,3 +112,19 @@ for (const [kind, body] of [["viewer", { key: "90", words: [{ id: "later-chapter
   assert.deepEqual(storage.get(sectionPath).data, edited);
 }
 console.log("Persistent word/idiom sections: later chapters, reload, offline and forced refresh passed");
+
+// A verified immutable section is reused without a speculative re-fetch; callers
+// make the lightweight revision probe separately and key the body by chapter hash.
+const immutableValues=new Map();
+const immutableTasks=[];
+const immutableStore={get:async key=>immutableValues.get(key),put:async(key,value)=>immutableValues.set(key,value),clear:async()=>immutableValues.clear()};
+const pinned=createChapterCache({store:immutableStore,now:()=>1000,schedule:task=>immutableTasks.push(task)});
+let pinnedCalls=0;
+const fetchPinned=async()=>{pinnedCalls++;return {key:'85',words:[{id:'pinned'}]};};
+await pinned.load('section:hash-old', '/lists/book/viewer/sections/85?revision=one','section',fetchPinned,{immutable:true});
+await immutableTasks.shift()();
+await pinned.load('section:hash-old', '/lists/book/viewer/sections/85?revision=two','section',fetchPinned,{immutable:true});
+assert.equal(pinnedCalls,1,'same immutable chapter hash survives a new manifest');
+await pinned.load('section:hash-new', '/lists/book/viewer/sections/85?revision=three','section',fetchPinned,{immutable:true});
+assert.equal(pinnedCalls,2,'changed chapter hash retrieves the new pinned body');
+console.log('Revision-keyed immutable section cache passed');
