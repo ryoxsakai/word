@@ -36,9 +36,11 @@ export async function reviewReplacement(db,from,to) {
   const target=words.find(w=>w.id===from);
   if(!target)throw new Error("Replacement source is absent");
   const terms=[...new Set([target.spelling,...target.derivatives,...target.phrases]
-    .map(s=>String(s).trim().toLowerCase().replace(/ſ/g,"s").split(/\s+/)[0]).filter(Boolean))];
-  // SQL selects only likely contexts; actual viewer resolution below decides
-  // whether the highlighted reference targets the outgoing stable word ID.
+    .map(s=>String(s).trim().toLowerCase().replace(/ſ/g,"s")).filter(Boolean))];
+  // Full aliases avoid selecting every use of a common first token ("a", "be").
+  // Structural lists can strip styling from inside an alias, so conservatively
+  // include every decorated structural field, even without a raw full match.
+  // Actual viewer resolution below decides which links target the outgoing ID.
   const wordRows=await scanCandidates((limit,offset)=>db.prepare(`WITH sources(owner_type,owner_id,spelling,field,value) AS (
     SELECT 'word',w.id,w.spelling,f.key,f.value FROM list_items li JOIN words w ON w.id=li.word_id,
       json_each(json_object('notes',w.notes,'etymology',w.etymology,'irregular_forms',w.irregular_forms,
@@ -56,8 +58,10 @@ export async function reviewReplacement(db,from,to) {
   SELECT * FROM sources WHERE value IS NOT NULL AND (
     field IN ('synonyms','antonyms','related_words','derivative.word')
     OR instr(value,'##')>0 OR instr(lower(value),'[ref')>0
-  ) AND EXISTS(SELECT 1 FROM json_each(?3) t
+  ) AND (EXISTS(SELECT 1 FROM json_each(?3) t
     WHERE instr(replace(lower(sources.value),'ſ','s'),t.value)>0)
+    OR (field IN ('synonyms','antonyms','related_words','derivative.word') AND (instr(value,'[')>0 OR instr(value,'#')>0
+      OR instr(value,'*')>0 OR instr(value,'::')>0 OR instr(value,'==')>0)))
   ORDER BY owner_type,owner_id,field,value LIMIT ?4 OFFSET ?5`).bind(LIST_ID,from,JSON.stringify(terms),limit,offset));
   const idiomRows=await scanCandidates((limit,offset)=>db.prepare(`WITH sources(owner_type,owner_id,spelling,field,value) AS (
     SELECT 'idiom',i.id,i.phrase,f.key,f.value FROM idioms i,
@@ -68,8 +72,10 @@ export async function reviewReplacement(db,from,to) {
   )
   SELECT * FROM sources WHERE value IS NOT NULL AND (
     field IN ('synonyms','antonyms') OR instr(value,'##')>0 OR instr(lower(value),'[ref')>0
-  ) AND EXISTS(SELECT 1 FROM json_each(?2) t
+  ) AND (EXISTS(SELECT 1 FROM json_each(?2) t
     WHERE instr(replace(lower(sources.value),'ſ','s'),t.value)>0)
+    OR (field IN ('synonyms','antonyms') AND (instr(value,'[')>0 OR instr(value,'#')>0
+      OR instr(value,'*')>0 OR instr(value,'::')>0 OR instr(value,'==')>0)))
   ORDER BY owner_type,owner_id,field,value LIMIT ?3 OFFSET ?4`).bind(LIST_ID,JSON.stringify(terms),limit,offset));
   const rows=[...idiomRows,...wordRows];
   const contexts=rows.slice(0,SCAN_LIMIT);

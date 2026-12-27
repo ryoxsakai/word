@@ -245,6 +245,19 @@ try {
   assert.ok(fullScan.reference_review.references.some(r=>r.owner_id==="t"&&r.field==="phrase.translation"));
   await fail("apply_crossover_slot_change",{...rep,proposal_hash:fullScan.proposal_hash,confirm_remove_word_id:"a"},/reference review required/);
   await db.prepare("DELETE FROM examples WHERE sentence LIKE 'scan-fixture %' OR sentence LIKE 'scan-plain %' OR sentence='scan-last'").run();
+  // Full alias matching must not select every occurrence of a common first
+  // token, but still find a structural reference split by harmless styling.
+  await db.prepare("INSERT INTO examples(word_id,sentence,translation,type) VALUES('a','a legal alpha','訳','phrase')").run();
+  await db.prepare(`WITH RECURSIVE n(i) AS(SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<900)
+    INSERT INTO examples(word_id,sentence,translation,type)
+    SELECT 'r','scan-prefix '||i,'##missing|a common token##','phrase' FROM n;`).run();
+  await db.prepare("UPDATE words SET synonyms='a [bold]legal[/bold] alpha' WHERE id='r'").run();
+  const aliasScan=ok(await rpc("preview_crossover_slot_change",rep,write));
+  assert.equal(aliasScan.reference_review.truncated,false);
+  assert.ok(aliasScan.reference_review.candidate_fields_examined<30,"common first-token false positives excluded");
+  assert.ok(aliasScan.reference_review.references.some(r=>r.owner_id==="r"&&r.field==="synonyms"),"decorated structural alias still resolved");
+  await db.prepare("UPDATE words SET synonyms='alpha phrase' WHERE id='r'").run();
+  await db.prepare("DELETE FROM examples WHERE sentence LIKE 'scan-prefix %' OR (word_id='a' AND sentence='a legal alpha')").run();
   let pr=ok(await rpc("preview_crossover_slot_change",rep,write));
   await fail("apply_crossover_slot_change",{...rep,proposal_hash:pr.proposal_hash},/confirmation/);
   assert.equal(pr.reference_review.references.length,3,"all three explicit/structural rendered links found before removal");
