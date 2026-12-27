@@ -469,6 +469,8 @@ export const WRITE_TOOLS = [
         word_ids: { type: "array", minItems: 1, maxItems: 100, uniqueItems: true, items: { type: "string" } },
         section_id: { anyOf: [{ type: "integer", minimum: 1 }, { type: "null" }] },
         label_id: { anyOf: [{ type: "integer", minimum: 1 }, { type: "null" }], description: "指定時はsection_idに属するラベルへ移動" },
+        section_only: { type: "boolean", default: false, description: "現行Crossoverの同一Section内のみ更新し、別Sectionへの移動を拒否する" },
+        expected_revision: { type: "integer", minimum: 0, description: "section_onlyの場合必須。audit_crossover_wordsのmembership_revision" },
       },
       required: ["list_id", "word_ids", "section_id"],
       additionalProperties: false,
@@ -1491,7 +1493,8 @@ async function moveWords(db, args, auth) {
   const labelId = args.label_id === undefined || args.label_id === null ? null : (await requireLabel(db, notebook.id, sectionId, args.label_id)).id;
   const ids = Array.isArray(args.word_ids) ? [...new Set(args.word_ids.map(String))] : [];
   if (!ids.length || ids.length > 100) throw new Error("word_ids must contain between 1 and 100 items");
-  const scoped = await moveCrossoverSectionWords(db, { listId: notebook.id, sectionId, labelId, ids }, auth);
+  if (args.expected_revision !== undefined && args.section_only !== true) throw new Error("expected_revision requires section_only");
+  const scoped = await moveCrossoverSectionWords(db, { listId: notebook.id, sectionId, labelId, ids, sectionOnly: args.section_only === true, expectedRevision: args.expected_revision }, auth);
   if (scoped) return scoped;
   const moved = new Set();
   const missing = [];
