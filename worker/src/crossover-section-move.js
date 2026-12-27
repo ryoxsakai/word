@@ -7,10 +7,15 @@ const labelSnapshot = `SELECT json_group_array(json_array(id,name,sort_order)) A
         WHERE list_id=? AND section_id=? ORDER BY id)`;
 
 /** Return null for the existing cross-section path. No writes occur before the batch. */
-export async function moveCrossoverSectionWords(db, { listId, sectionId, labelId, ids }, auth) {
-  if (listId !== LIST_ID || sectionId == null) return null;
+export async function moveCrossoverSectionWords(db, { listId, sectionId, labelId, ids, sectionOnly=false, expectedRevision }, auth) {
+  if (listId !== LIST_ID || sectionId == null) {
+    if (sectionOnly) throw new Error("section_only requires current Crossover and a destination Section");
+    return null;
+  }
   const revision = (await db.prepare("SELECT revision FROM crossover_membership_revision WHERE id=1").first())?.revision;
   if (!Number.isInteger(revision)) throw new Error("Crossover membership revision unavailable");
+  if (sectionOnly && !Number.isSafeInteger(expectedRevision)) throw new Error("section_only requires expected_revision");
+  if (expectedRevision !== undefined && revision !== expectedRevision) throw new Error("Crossover membership revision conflict");
 
   const requested = [];
   for (let offset=0; offset<ids.length; offset+=50) {
@@ -19,7 +24,10 @@ export async function moveCrossoverSectionWords(db, { listId, sectionId, labelId
       `SELECT word_id AS wordId, section_id AS sectionId FROM list_items WHERE list_id=? AND word_id IN (${chunk.map(() => "?").join(",")})`
     ).bind(listId, ...chunk).all()).results);
   }
-  if (requested.some(row => row.sectionId !== sectionId)) return null;
+  if (requested.some(row => row.sectionId !== sectionId)) {
+    if (sectionOnly || expectedRevision !== undefined) throw new Error("Crossover section-only move: membership outside target Section");
+    return null;
+  }
   if (requested.length !== ids.length) throw new Error("Crossover same-section move: membership missing");
 
   const rawLabels = (await db.prepare(labelSnapshot).bind(listId, sectionId).first())?.snapshot;
@@ -46,7 +54,7 @@ export async function moveCrossoverSectionWords(db, { listId, sectionId, labelId
   const current = new Map(rows.map(row => [row.wordId, row]));
   if (ids.some(id => !current.has(id))) throw new Error("Crossover section changed during read");
   const movedWordIds = ids.filter(id => current.get(id).labelId !== labelId);
-  if (!movedWordIds.length) return { movedCount: 0, movedWordIds: [], missingWordIds: [], sectionId, labelId, scoped: true };
+  if (!movedWordIds.length) return { movedCount: 0, movedWordIds: [], missingWordIds: [], sectionId, labelId, scoped: true, renumberedCount: 0 };
   const target = rows.map(row => ({ ...row, labelId: selected.has(row.wordId) ? labelId : row.labelId }))
     .sort((a,b) => (labels.get(a.labelId) ?? -1) - (labels.get(b.labelId) ?? -1) || a.no - b.no)
     .map((row,index) => ({ ...row, no: first + index }));
