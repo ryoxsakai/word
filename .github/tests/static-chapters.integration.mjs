@@ -2,27 +2,40 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync(new URL('../../public/viewer/static-client.js',import.meta.url),'utf8').replaceAll('export ','');
-const bootstrap=hash=>({index:{list:{id:'book'}},firstChapter:'1',chapters:{one:{kind:'viewer',chapter:'1',sections:['a'],hash},two:{kind:'viewer',chapter:'2',sections:['b'],hash}}});
-let current=bootstrap('old'),calls=[],held,release;
-const cached=new Map();
+const bootstrap=(hash,revision=hash,listRevision=hash)=>({revision,listRevision,index:{list:{id:'book'}},firstChapter:'1',chapters:{one:{kind:'viewer',chapter:'1',sections:['a'],hash:'stable'},two:{kind:'viewer',chapter:'2',sections:['b'],hash}}});
+let current=bootstrap('old'),calls=[],held,release,online=true,pendingStatus=false;
+const cached=new Map(),versions=new Map([[current.revision,current]]);
 const sandbox={document:{getElementById:id=>id==='static-viewer-bootstrap'?{textContent:JSON.stringify(current)}:{innerHTML:'FIRST READY'}},location:{origin:'https://vocab.lrnr.jp',hostname:'vocab.lrnr.jp'},localStorage:{getItem:()=>null},Request,Response,URL,Map,JSON,
  caches:{open:async()=>({match:async key=>cached.get(key.url)?.clone(),put:async(key,response)=>cached.set(key.url,response)}),delete:async()=>cached.clear()},
- fetch:async url=>{calls.push(url);if(url.endsWith('bootstrap'))return Response.json(current);if(held){const wait=held;held=null;await wait;}return new Response('CHAPTER READY',{headers:{'x-chapter-hash':current.chapters.two.hash}});}};
+ fetch:async raw=>{const url=new URL(raw);calls.push(raw);if(!online)throw new Error('offline');if(url.pathname.endsWith('/version'))return Response.json({revision:current.revision,listRevision:current.listRevision,chapters:current.chapters,pending:pendingStatus});const selected=versions.get(url.searchParams.get('revision'))||current;if(url.pathname.endsWith('/bootstrap'))return Response.json(selected,{headers:{'x-viewer-revision':selected.revision}});if(held){const wait=held;held=null;await wait;}return new Response('CHAPTER READY',{headers:{'x-chapter-hash':url.pathname.endsWith('/1')?selected.chapters.one.hash:selected.chapters.two.hash,'x-viewer-revision':selected.revision}});}};
 vm.createContext(sandbox);vm.runInContext(source,sandbox);
 const run=code=>vm.runInContext(code,sandbox);
 assert.equal(await run("staticChapterHtml('book','viewer','a')"),'FIRST READY');assert.equal(calls.length,0,'embedded first chapter requires no request');
 assert.equal(await run("staticChapterHtml('book','viewer','b')"),'CHAPTER READY');
-assert.equal(cached.size,1);
+assert.ok(calls.at(-1).endsWith('revision=old'),'chapter reads pin the global manifest');
 await run("staticBootstrap('book',{force:true})");calls=[];
 assert.equal(await run("staticChapterHtml('book','viewer','b')"),'CHAPTER READY');assert.equal(calls.length,0,'unchanged chapter comes from device cache');
-current=bootstrap('new');await run("staticBootstrap('book',{force:true})");calls=[];
+current=bootstrap('old','global-new','old');versions.set(current.revision,current);
+assert.equal(await run("(async()=>sameListVersion(activeStaticBootstrap(),await staticVersion('book')))()"),true);
+assert.equal(await run("(async()=>adoptStaticVersion('book',await staticVersion('book')))()"),true);
+assert.equal(run('activeStaticBootstrap().revision'),'global-new');
+assert.ok(calls.every(url=>url.endsWith('/version')),'other list publication only probes the lightweight status');
+current=bootstrap('new');versions.set(current.revision,current);await run("staticBootstrap('book',{force:true,revision:'new'})");calls=[];
+assert.equal(await run("staticChapterHtml('book','viewer','a')"),'FIRST READY');assert.equal(calls.length,0,'stable unchanged chapter is reused across publication');
 await run("staticChapterHtml('book','viewer','b')");assert.equal(calls.length,1,'updated chapter bypasses old hash cache');
+assert.ok(calls[0].endsWith('revision=new'));
 await run('clearStaticChapterCache()');held=new Promise(r=>release=r);
 const old=run("staticChapterHtml('book','viewer','b')");
 await new Promise(r=>setTimeout(r,0));
-current=bootstrap('newer');await run("staticBootstrap('book',{force:true})");release();await old;calls=[];
+current=bootstrap('newer');versions.set(current.revision,current);await run("staticBootstrap('book',{force:true,revision:'newer'})");release();assert.equal(await old,null,'stale request may not apply to a newer visible revision');calls=[];
 await run("staticChapterHtml('book','viewer','b')");assert.equal(calls.length,1,'in-flight old response cannot repopulate refreshed memory');
-console.log('Static chapters: embedded content, device cache, revision changes and refresh races passed');
+await run('bootstrapWrites');
+run('boot=null');online=false;calls=[];
+assert.equal((await run("staticBootstrap('book')")).revision,'newer','cold document restores persistent bootstrap even offline');
+assert.equal(calls.length,0,'offline cache startup makes no full bootstrap request');
+online=true;pendingStatus=true;
+assert.equal((await run("staticVersion('book')")).pending,true,'pending status is not a completed publication');
+console.log('Static chapters: embedded content, persistent startup, list revision, targeted cache, pinning and races passed');
 
 // Reducing the regex dictionary must preserve visible cross-reference markup.
 const {chapterContext}=await import('../../public/viewer/static-chapter.js');
@@ -44,7 +57,8 @@ assert.equal(scopedObject.renderNotesMarkup('carry   out Aも参照。'),'carry 
 const {idiomReferenceNames}=await import('../../public/shared/idiom-forms.js');
 const publicationSource=readFileSync(new URL('../../worker/src/viewer-snapshot-chapters.js',import.meta.url),'utf8').split('export async function buildChapter')[0].replace(/^import .*;$/gm,'').replaceAll('export ','');
 const scopeKey=({list_id,kind,section_key=''})=>JSON.stringify([list_id,kind,section_key]);
-const publication=vm.createContext({idiomReferenceNames,scopeKey});
+const {groupIdiomEntries}=await import('../../public/shared/idioms.js');
+const publication=vm.createContext({idiomReferenceNames,scopeKey,groupIdiomEntries});
 vm.runInContext(publicationSource+'\nthis.markChapters=markChapters;this.chapterKey=chapterKey;',publication);
 const {markChapters,chapterKey}=publication;
 const oldIdioms={...idiomIndex,entries:idiomIndex.entries.map(e=>({...e,sectionKey:'carry-section'}))};

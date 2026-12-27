@@ -98,14 +98,14 @@ export function createChapterCache({ store = createChapterStore(), now = Date.no
       revisions.clear();
       return store.clear();
     },
-    async load(key, path, kind, fetcher, { forceRefresh = false } = {}) {
+    async load(key, path, kind, fetcher, { forceRefresh = false, immutable = false } = {}) {
       const generation = epoch;
       if (!forceRefresh) {
         let saved;
         try { saved = await store.get(key); } catch { /* Network fallback. */ }
         if (generation !== epoch) return fetcher(path, { forceRefresh: true });
         if (validSnapshot(saved, kind, now())) {
-          void refresh(key, path, kind, fetcher, { saved }).catch(() => {});
+          if (!immutable) void refresh(key, path, kind, fetcher, { saved }).catch(() => {});
           return saved.data;
         }
       }

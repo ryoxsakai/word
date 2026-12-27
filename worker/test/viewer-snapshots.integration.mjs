@@ -40,18 +40,20 @@ export default { async fetch(request,env,ctx) {
    const state=new Map([['status',{state:'failed',error:'old transient failure',failures:6}]]);
    const storage={
      get:async key=>state.get(key), put:async(key,value)=>state.set(key,value), delete:async key=>state.delete(key),
-     getAlarm:async()=>alarm, setAlarm:async value=>{alarm=value;},
+     getAlarm:async()=>alarm, setAlarm:async value=>{alarm=value;}, deleteAlarm:async()=>{alarm=null;},
    };
    const publisher=new Publisher({storage,blockConcurrencyWhile:fn=>fn()},{
      VIEWER_SNAPSHOTS:{async get(key){return key==='current.json'?{json:async()=>({revision:'published-revision',generatedAt:'2026-09-30T00:00:00.000Z',files:{}})}:null;}},
      DB:{prepare(){return {all:async()=>({results:[]})};}},
    });
+   const publicFailed=await(await publisher.fetch(new Request('https://publisher/public-status'))).json();
+   const publicAlarm=alarm;
    const failed=await(await publisher.fetch(new Request('https://publisher/editor-status'))).json();
    const scheduled=alarm;
    alarm=null; // Cloudflare clears the scheduled alarm as its handler starts.
    await publisher.alarm();
    const recovered=await(await publisher.fetch(new Request('https://publisher/editor-status'))).json();
-   return Response.json({failed,scheduled,recovered,status:state.get('status'),failures:state.get('failures')});
+   return Response.json({publicFailed,publicAlarm,failed,scheduled,recovered,status:state.get('status'),failures:state.get('failures')});
  }
  if(url.pathname==='/__publisher_stale_alarm_test') {
    let alarm=Date.now()-120000;
@@ -61,11 +63,42 @@ export default { async fetch(request,env,ctx) {
    ]);
    const storage={
      get:async key=>state.get(key), put:async(key,value)=>state.set(key,value),
-     getAlarm:async()=>alarm, setAlarm:async value=>{alarm=value;},
+     getAlarm:async()=>alarm, setAlarm:async value=>{alarm=value;}, deleteAlarm:async()=>{alarm=null;},
    };
    const publisher=new Publisher({storage},{});
    const result=await(await publisher.fetch(new Request('https://publisher/editor-status'))).json();
    return Response.json({result,alarm});
+ }
+ if(url.pathname==='/__legacy_stage_test') {
+  const key=(list,kind,section='')=>JSON.stringify([list,kind,section]);
+  const old={revision:'old-global',generatedAt:'2026-10-01T00:00:00Z',rendererVersion:'explicit-memo-v1',files:{},chapters:{}};
+  for(const list of ['aaa-background','crossover-v3']) {
+   old.files[key(list,'viewer-index')]={key:list+'-index'};
+   old.files[key(list,'word-section','1')]={key:list+'-old'};
+  }
+  // Legacy publisher already acknowledged both dirty rows into the old
+  // durable global stage, then stopped before publishing current.json.
+  const legacy=structuredClone(old);
+  legacy.files[key('aaa-background','word-section','1')]={key:'background-new'};
+  legacy.files[key('crossover-v3','word-section','1')]={key:'primary-new'};
+  const state=new Map([['stage',structuredClone(legacy)],['status',{state:'building'}]]);
+  let alarm=null;
+  const storage={get:async key=>state.get(key),put:async(key,value)=>state.set(key,structuredClone(value)),delete:async key=>state.delete(key),
+    getAlarm:async()=>alarm,setAlarm:async value=>{alarm=value;},deleteAlarm:async()=>{alarm=null;}};
+  const objects=new Map([['current.json',JSON.stringify(old)]]);
+  const bucket={get:async key=>objects.has(key)?{json:async()=>JSON.parse(objects.get(key))}:null,
+    put:async(key,value)=>objects.set(key,String(value))};
+  const statement={all:async()=>({results:[]}),first:async()=>null,bind(){return this;}};
+  const publisher=new Publisher({storage,blockConcurrencyWhile:fn=>fn()},{VIEWER_SNAPSHOTS:bucket,DB:{prepare:()=>statement}});
+  await publisher.alarm();
+  const first=JSON.parse(objects.get('current.json'));
+  const firstStatus=await(await publisher.fetch(new Request('https://publisher/public-status'))).json();
+  // Simulate a crash after the pointer committed but before recording the
+  // stage cleanup: durable progress resumes from the previous legacy stage.
+  state.set('stage',structuredClone(legacy));
+  await publisher.alarm();
+  const second=JSON.parse(objects.get('current.json'));
+  return Response.json({first,second,firstStatus});
  }
  if(url.pathname==='/__bounded_read_test') {
    let active=0,peak=0;
@@ -144,6 +177,7 @@ try {
  assert.equal(inflight.during.pending,true,'an executing alarm must block editor reads before the first stage is stored');
  assert.equal(inflight.after.pending,false,'an empty publication must clear its active state');
  const recovery=await(await api('/__publisher_recovery_test')).json();
+ assert.equal(recovery.publicFailed.pending,true);assert.equal(recovery.publicAlarm,null,'a public read must not wake a failed publisher');
  assert.equal(recovery.failed.pending,true,'a terminal failed status must remain a freshness barrier while recovery starts');
  assert.ok(recovery.scheduled>Date.now(),'checking a terminal failure must restart its publisher alarm');
  assert.equal(recovery.recovered.pending,false,'a committed manifest must clear a stale failed status');
@@ -152,6 +186,15 @@ try {
  const staleAlarm=await(await api('/__publisher_stale_alarm_test')).json();
  assert.equal(staleAlarm.result.pending,true,'an incomplete staged publication remains a freshness barrier');
  assert.ok(staleAlarm.alarm>Date.now(),'a persisted alarm timestamp in the past must be replaced');
+ const legacyStage=await(await api('/__legacy_stage_test')).json();
+ const lk=(list)=>scope(list,'word-section','1');
+ assert.equal(legacyStage.first.files[lk('crossover-v3')].key,'primary-new','Crossover has priority even when its legacy journal is already acknowledged');
+ assert.equal(legacyStage.first.files[lk('aaa-background')].key,'aaa-background-old');
+ assert.equal(legacyStage.firstStatus.pending,true);
+ assert.deepEqual(legacyStage.firstStatus.pendingLists,['aaa-background']);
+ assert.equal(legacyStage.second.files[lk('crossover-v3')].key,'primary-new','resuming stale legacy stage cannot roll back published list');
+ assert.equal(legacyStage.second.files[lk('aaa-background')].key,'background-new');
+ assert.equal(legacyStage.second.listRevisions['crossover-v3'].revision,legacyStage.first.revision);
  const db=await mf.getD1Database('DB'), bucket=await mf.getR2Bucket('VIEWER_SNAPSHOTS');
  const bounded=await(await api('/__bounded_read_test')).json();
  assert.ok(bounded.peak>1 && bounded.peak<=6,'whole-notebook R2 reads run concurrently with a fixed bound');
@@ -177,6 +220,7 @@ try {
  assert.equal((await retried.json()).state,'ready','未反映の変更がなければ作り直さない');
  let manifest=await(await bucket.get('current.json')).json();
  const sectionA=scope('snapshot-test','word-section','99901'), sectionB=scope('snapshot-test','word-section','99902');
+ assert.equal((await bucket.list({prefix:'fragments/'})).objects.length,0,'completed chapter fragments are cleaned before ready');
  const originalA=manifest.files[sectionA].key, originalB=manifest.files[sectionB].key;
  // The complete notebook startup path is authenticated and does not touch D1.
  for (const tail of ['editor/index','editor/references','sections','chapters','labels','editor/sections/99901','editor/sections/99902','editor/sections/99903','editor/sections/none']) {
@@ -323,6 +367,37 @@ try {
  await admin('POST');status=await waitPublished(status.revision);
  assert.equal((await(await staticGet('/lists/snapshot-test/viewer/sections/99901')).json()).words.length,0);
  assert.equal((await(await staticGet('/lists/snapshot-test/viewer/sections/99902')).json()).words.length,2);
+ // Multiple notebooks must publish independently, even if background
+ // work remains in the D1 journal or the durable HTML stage.
+ await db.exec("INSERT INTO lists(id,name) VALUES('zz-background','Background'); INSERT INTO chapters(id,list_id,subtitle,sort_order) VALUES(99801,'zz-background','background',1);");
+ for(let n=0;n<8;n++){const id=99810+n;await db.exec(`INSERT INTO sections(id,list_id,name,sort_order,chapter_id) VALUES(${id},'zz-background','section',${n+1},99801); INSERT INTO words(id,spelling,notes) VALUES('background-${n}','background-${n}','old background'); INSERT INTO list_items(list_id,word_id,no,section_id) VALUES('zz-background','background-${n}',${n+1},${id});`);}
+ await admin('POST');status=await waitPublished(status.revision);
+ const priorLists=await(await bucket.get('current.json')).json();
+ assert.ok(priorLists.listRevisions['zz-background']?.revision);
+ const backgroundSection=scope('zz-background','word-section','99810');
+ const oldBackgroundKey=priorLists.files[backgroundSection].key;
+ // Both lists become dirty. Snapshot-test's one changed chapter should be
+ // readable before the larger background notebook commits.
+ await db.exec("UPDATE words SET notes='scope publication test' WHERE id='snap-a'; UPDATE words SET notes='new background' WHERE id LIKE 'background-%';");
+ await admin('POST');
+ let partial;
+ for(let n=0;n<180;n++){
+  const candidate=await(await bucket.get('current.json')).json();
+  if(candidate.listRevisions['snapshot-test'].revision!==priorLists.listRevisions['snapshot-test'].revision){partial=candidate;break;}
+  await new Promise(r=>setTimeout(r,100));
+ }
+ assert.ok(partial,'changed notebook must publish promptly');
+ assert.equal(partial.files[backgroundSection].key,oldBackgroundKey,'uncompleted background list retains its published data');
+ assert.equal(partial.listRevisions['zz-background'].revision,priorLists.listRevisions['zz-background'].revision);
+ assert.equal(partial.listRevisions['snapshot-test'].revision,partial.revision);
+ assert.ok(partial.recentRevisions.some(r=>r.revision===priorLists.revision&&Date.parse(r.retiredAt)>Date.now()-60_000));
+ const partialData=await(await staticGet('/lists/snapshot-test/viewer/sections/99902')).json();
+ assert.equal(partialData.words.find(w=>w.id==='snap-a').notes,'scope publication test');
+ assert.equal((await(await staticGet('/lists/zz-background/viewer/sections/99810')).json()).words[0].notes,'old background');
+ status=await waitPublished(partial.revision);
+ const finalLists=await(await bucket.get('current.json')).json();
+ assert.equal(finalLists.listRevisions['snapshot-test'].revision,partial.revision,'background commit cannot roll back completed list');
+ assert.equal((await(await staticGet('/lists/zz-background/viewer/sections/99810')).json()).words[0].notes,'new background');
  // Deletion cannot leave an accessible old snapshot.
  await db.exec("DELETE FROM list_items WHERE list_id='snapshot-test'; DELETE FROM idiom_sections WHERE list_id='snapshot-test'; DELETE FROM section_labels WHERE list_id='snapshot-test'; DELETE FROM sections WHERE list_id='snapshot-test'; DELETE FROM chapters WHERE list_id='snapshot-test'; DELETE FROM lists WHERE id='snapshot-test';");
  await admin('POST'); await waitPublished(status.revision);

@@ -1,5 +1,5 @@
 import { readingPosition, alignReadingWord } from "../shared/reading-position.js";
-import {hasEmbeddedChapter,staticBootstrap,staticChapterHtml,staticChapterDescriptor,applyStaticWordChapter,clearStaticChapterCache} from './static-client.js';
+import {hasEmbeddedChapter,staticBootstrap,staticChapterHtml,staticChapterDescriptor,applyStaticWordChapter,clearStaticChapterCache,activeStaticBootstrap,restoreStaticBootstrap,staticVersion,sameListVersion,adoptStaticVersion,revisionPath,staticSectionCacheToken} from './static-client.js';
 import { renderWordEntry } from './word-entry.js';
 import { createIdiomReferenceResolver } from "../shared/idiom-references.js";
 import {
@@ -37,11 +37,9 @@ import { renderIdiomEntry } from "./idiom-entry.js";
 const CACHE_ENABLED_KEY = "vocab-viewer-cache-enabled";
 let cacheEnabled = true;
 try { cacheEnabled = localStorage.getItem(CACHE_ENABLED_KEY) !== "0"; } catch {}
-const chapterCache = createChapterCache({ onUpdate: () => {
-  const notice = document.getElementById("cacheUpdateNotice");
-  if (notice) notice.hidden = false;
-  showToast("更新があります。歯車の「最新版を読み込む」で反映できます");
-} });
+const chapterCache = createChapterCache();
+let snapshotRevision = null;
+let printSnapshotNotice = "";
 const API = `${VIEWER_API_BASE}/api`;
 const LAST_LIST_KEY = "vocab-viewer-last-list";
 const THEME_KEY = "vocab-viewer-theme";
@@ -81,7 +79,7 @@ function formatSenseNumber(number) {
 const BLANK_RE = /(＿{2,}|_{3,})/;
 
 // リストを切り替えて戻った場合も再利用できる、ページ内の軽量キャッシュ。
-// 永続的な鮮度確認はAPIのETagに任せ、プル更新時は明示的に破棄する。
+// 永続キャッシュは版・Chapterハッシュに紐付け、通常更新では削除しない。
 const viewerIndexCache = new Map();
 const sectionResponseCache = new Map();
 const staticIdiomSections = new Map();
@@ -277,6 +275,7 @@ applyPrintSettings();
 let printProgressHideTimer;
 
 function setPrintProgress(percent, label) {
+  if (printSnapshotNotice) label = `${printSnapshotNotice} / ${label}`;
   if (printProgressHideTimer) {
     clearTimeout(printProgressHideTimer);
     printProgressHideTimer = undefined;
@@ -380,24 +379,45 @@ if (!hasEmbeddedChapter()) renderLoadingSkeleton();
 setupIllustrationLoading(document.body);
 
 async function api(path, options = {}) {
+  const pinned = /^\/lists\/[^/]+\/(?:viewer\/|idioms(?:\/|$)|words\/full)/.test(path);
+  const revision = pinned ? (!PRINT_UI_MODE ? (activeStaticBootstrap()?.revision||snapshotRevision) : snapshotRevision) : null;
+  if (pinned && !revision) throw new Error("閲覧版を確認できません。最新版を読み込んでください。");
+  const requestPath = revisionPath(path, revision);
+  const expectedListVersion=(!PRINT_UI_MODE&&pinned)?staticSectionCacheToken():null;
+  const fetchPinned=(request,opts)=>requestApi(request,{...opts,expectedListVersion});
   const match = path.match(/\/(viewer|idioms)\/index\?initial=1$/);
-  if (match && !PRINT_UI_MODE && cacheEnabled) return chapterCache.load(`${API}${path}`, path, match[1], requestApi, options);
-  if (!PRINT_UI_MODE && cacheEnabled && /\/(viewer|idioms)\/sections\/[^/?]+$/.test(path)) {
-    return chapterCache.load(`${API}${path}`, path, "section", requestApi, options);
+  if (match && !PRINT_UI_MODE && cacheEnabled) return chapterCache.load(`${API}${path}:${revision}`, requestPath, match[1], fetchPinned, {...options, immutable:true});
+  const section = path.match(/\/(viewer|idioms)\/sections\/([^/?]+)$/);
+  if (section && !PRINT_UI_MODE && cacheEnabled) {
+    const token=staticSectionCacheToken(section[1],decodeURIComponent(section[2]))||revision;
+    return chapterCache.load(`${API}${path}:${token}`, requestPath, "section", fetchPinned, {...options, immutable:true});
   }
-  return requestApi(path, options);
+  return fetchPinned(requestPath, options);
 }
 
-async function requestApi(path, { forceRefresh = false, silent = false } = {}) {
+async function requestApi(path, { forceRefresh = false, silent = false, expectedListVersion = null } = {}) {
   if (!silent) beginNetworkActivity();
   try {
-    const res = await fetch(`${API}${path}`, { cache: forceRefresh ? "reload" : "default" });
+    let pinnedRevision=new URLSearchParams(path.split("?")[1]||"").get("revision");
+    let res=await fetch(`${API}${path}`,{cache:forceRefresh?"reload":"default"});
+    if (res.status===410&&pinnedRevision&&!PRINT_UI_MODE) {
+      const list=state.currentListId||CROSSOVER_LIST_ID;
+      const generation=listLoadGeneration;
+      const status=await staticVersion(list);
+      if(generation===listLoadGeneration&&expectedListVersion===staticSectionCacheToken()&&adoptStaticVersion(list,status)) {
+        const [pathname,query]=path.split("?");
+        const params=new URLSearchParams(query);params.set("revision",status.revision);
+        pinnedRevision=status.revision;snapshotRevision=status.revision;
+        res=await fetch(`${API}${pathname}?${params}`,{cache:"reload"});
+      }
+    }
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       const error = new Error(body.error || `HTTP ${res.status}`);
       error.status = res.status;
       throw error;
     }
+    if(pinnedRevision&&res.headers.get("x-viewer-revision")!==pinnedRevision)throw new Error("閲覧版が一致しません");
     return await res.json();
   } finally {
     if (!silent) endNetworkActivity();
@@ -430,7 +450,16 @@ function renderRef(spelling) {
 
 async function loadLists() {
   // The viewer is dedicated to crossover; its index already contains list metadata.
-  const bootstrap = !PRINT_UI_MODE && await staticBootstrap(CROSSOVER_LIST_ID);
+  let bootstrap = null;
+  if (PRINT_UI_MODE) {
+    // Capture one complete manifest before any index, section or fallback JSON is read.
+    const version=await staticVersion(CROSSOVER_LIST_ID);
+    snapshotRevision=version.revision;
+    if (version.pending) printSnapshotNotice = "最新データを準備中のため公開済み版を使用";
+  } else {
+    bootstrap = await staticBootstrap(CROSSOVER_LIST_ID);
+    snapshotRevision=bootstrap?.revision||null;
+  }
   const data = bootstrap?.index || await api(`/lists/${encodeURIComponent(CROSSOVER_LIST_ID)}/viewer/index?initial=1`);
   viewerIndexCache.set(CROSSOVER_LIST_ID, data);
   const allLists = data.list ? [data.list] : [];
@@ -454,7 +483,16 @@ async function loadLists() {
     !PRINT_UI_MODE && !bookPrintInProgress && state.activeView === "list" && !state.search);
   const reloadingSameLink = position.saved?.hash === location.hash && performance.getEntriesByType("navigation")[0]?.type === "reload";
   const resume = !PRINT_UI_MODE && (!location.hash || reloadingSameLink) ? position.saved : null;
-  await selectList(initial, { resume });
+  if((await selectList(initial, { resume }))===false) {
+    // A long-offline boot may point to an expired historical manifest and the
+    // resume Chapter may not have been stored. Re-probe once, never mix data.
+    if(PRINT_UI_MODE)throw new Error("初期データを読み込めませんでした");
+    const version=await staticVersion(initial);
+    const next=await staticBootstrap(initial,{force:true,revision:version.revision});
+    if(!next)throw new Error("初期データを読み込めませんでした");
+    snapshotRevision=next.revision;viewerIndexCache.set(initial,next.index);
+    if((await selectList(initial,{resume}))===false)throw new Error("初期データを読み込めませんでした");
+  }
   if (!PRINT_UI_MODE) position.start();
 }
 
@@ -466,7 +504,7 @@ function clearListCaches(listId) {
   }
 }
 
-async function selectList(listId, { forceRefresh = false, resume = null } = {}) {
+async function selectList(listId, { forceRefresh = false, resume = null, skipHash = false, preserveOnFailure = false } = {}) {
   beginPageLoading();
   let pageLoadingFinished = false;
   const generation = ++listLoadGeneration;
@@ -481,12 +519,7 @@ async function selectList(listId, { forceRefresh = false, resume = null } = {}) 
   if (sectionObserver) sectionObserver.disconnect();
   if (indexObserver) indexObserver.disconnect();
   if (lazySectionObserver) lazySectionObserver.disconnect();
-  if (forceRefresh) clearListCaches(listId);
   try {
-    if (!PRINT_UI_MODE && forceRefresh) {
-      const bootstrap = await staticBootstrap(listId, {force:true});
-      if(bootstrap) viewerIndexCache.set(listId,bootstrap.index);
-    }
     let data = viewerIndexCache.get(listId);
     if (!data) {
       data = await api(`/lists/${encodeURIComponent(listId)}/viewer/index?initial=1`, { forceRefresh });
@@ -552,11 +585,13 @@ async function selectList(listId, { forceRefresh = false, resume = null } = {}) 
       // 印刷DOMの組み替え・版組中に、参照情報の到着で本文を再描画しない。
       if (PRINT_BOOK_MODE) await idiomsReady;
     }
-    if (!resumeWord) await applyHashScroll();
+    if (!resumeWord && !skipHash) await applyHashScroll();
     if (el.searchInput.value.trim()) void runSearch();
+    return true;
   } catch (err) {
-    if (generation !== listLoadGeneration) return;
-    el.wordList.innerHTML = `<p class="empty-msg">読み込みに失敗しました: ${escapeHtml(err.message)}</p>`;
+    if (generation !== listLoadGeneration) return false;
+    if(!preserveOnFailure)el.wordList.innerHTML = `<p class="empty-msg">読み込みに失敗しました: ${escapeHtml(err.message)}</p>`;
+    return false;
   } finally {
     if (!pageLoadingFinished) endPageLoading();
   }
@@ -728,7 +763,7 @@ function renderSectionShells() {
 }
 
 function sectionCacheKey(listId, sectionKey) {
-  return `${listId}:${sectionKey}`;
+  return `${listId}:${(!PRINT_UI_MODE&&staticSectionCacheToken("viewer",sectionKey))||snapshotRevision||"legacy"}:${sectionKey}`;
 }
 
 function renderSectionEntriesHtml(words, sectionKey) {
@@ -800,6 +835,7 @@ async function loadSection(sectionKey, { forceRefresh = false } = {}) {
           `/lists/${encodeURIComponent(listId)}/viewer/sections/${encodeURIComponent(key)}`,
           { forceRefresh }
         );
+        if (generation !== listLoadGeneration || listId !== state.currentListId) return;
         sectionResponseCache.set(cacheKey, data);
       }
       if (generation !== listLoadGeneration || listId !== state.currentListId) return;
@@ -953,7 +989,7 @@ async function ensureIdioms() {
     try {
       const base = `/lists/${encodeURIComponent(listId)}`;
       let data;
-      try { data = (!PRINT_UI_MODE && (await staticBootstrap(listId))?.idioms) || await api(`${base}/idioms/index?initial=1`, { forceRefresh: state.forceChapterRefresh }); }
+      try { data = (!PRINT_UI_MODE && activeStaticBootstrap()?.idioms) || await api(`${base}/idioms/index?initial=1`, { forceRefresh: state.forceChapterRefresh }); }
       catch (error) { if (error.status !== 404) throw error; }
       if (!data?.managed) data = await api(`${base}/words/full`);
       if (generation !== listLoadGeneration || listId !== state.currentListId) return;
@@ -985,7 +1021,7 @@ async function ensureIdioms() {
         state.idiomLoadedSectionKeys.add(key);
       }
       const firstSection = state.idiomGroups[0]?.sections[0];
-      if (data.managed && firstSection && state.idiomLoadedSectionKeys) await loadIdiomSection(firstSection.key, { rerender: false });
+      if (data.managed && firstSection && state.idiomLoadedSectionKeys && state.activeView === "idioms") await loadIdiomSection(firstSection.key, { rerender: false });
       if (generation !== listLoadGeneration || listId !== state.currentListId) return;
       renderIdioms({ deferNavigation: true });
       el.idiomList.removeAttribute("aria-busy");
@@ -2595,14 +2631,117 @@ document.getElementById("refreshViewerCache")?.addEventListener("click", async (
 
 // ---- プルリフレッシュ ----
 
-async function refreshCurrentList() {
-  if (!state.currentListId) return;
-  const notice = document.getElementById("cacheUpdateNotice");
-  if (notice) notice.hidden = true;
-  await chapterCache.clear();
-  await clearStaticChapterCache();
-  await selectList(state.currentListId, { forceRefresh: true });
+let freshnessInFlight = null;
+let freshnessTimer = null;
+let pendingAttempts = 0;
+const PENDING_DELAYS = [2000,4000,8000,15000,30000,60000];
+function freshnessNotice(message) {
+  const notice=document.getElementById("cacheUpdateNotice");
+  if (notice) { notice.textContent=message||""; notice.hidden=!message; }
 }
+function scheduleFreshness(delay) {
+  clearTimeout(freshnessTimer);
+  if (!PRINT_UI_MODE) freshnessTimer=setTimeout(()=>{ if(!document.hidden) void refreshCurrentList({manual:false}); else scheduleFreshness(60000); },delay);
+}
+function captureRefreshAnchor() {
+  const header=Math.max(document.querySelector(".topbar")?.getBoundingClientRect().bottom||0,document.querySelector(".subbar")?.getBoundingClientRect().bottom||0);
+  const panel=state.activeView==="idioms"?el.idiomList:state.activeView==="list"?el.wordList:null;
+  if(!panel)return null;
+  const entry=[...panel.querySelectorAll("article.entry[id]")].find(node=>{const rect=node.getBoundingClientRect();return rect.height>0&&rect.bottom>header&&rect.top<innerHeight;});
+  if(!entry)return null;
+  return {id:entry.id,wordId:entry.dataset.wordId,section:entry.closest("[data-section-entries]")?.dataset.sectionEntries,idiomSection:entry.closest("[data-idiom-section-entries]")?.dataset.idiomSectionEntries,top:entry.getBoundingClientRect().top};
+}
+async function restoreRefreshAnchor(anchor) {
+  if(!anchor)return;
+  if(anchor.wordId) {
+    const meta=state.wordMetaById.get(anchor.wordId);
+    if(meta) {
+      const generation=++navigationGeneration;
+      if(!(await prepareNavigationSection(meta.sectionKey,generation)))return;
+    }
+  } else if(anchor.idiomSection) {
+    await ensureIdioms();
+    await loadIdiomSection(anchor.idiomSection);
+  }
+  const node=document.getElementById(anchor.id);
+  if(node) {
+    await afterBodyPaint();
+    window.scrollBy({top:node.getBoundingClientRect().top-anchor.top,behavior:"instant"});
+  }
+  clearNavigationAnchors();
+  setupLazySectionObserver();
+}
+function captureVisibleSnapshot() {
+  const roots=[el.wordList,el.idiomList,el.indexList,el.contentsNav,el.bookTocNav,el.sectionNav,el.printPartSelect].filter(Boolean);
+  return {boot:activeStaticBootstrap(),revision:snapshotRevision,index:viewerIndexCache.get(state.currentListId),state:{...state},idioms:new Map(staticIdiomSections),nodes:roots.map(root=>({root,children:[...root.childNodes],hidden:root.hidden,ariaBusy:root.getAttribute("aria-busy"),ariaLabel:root.getAttribute("aria-label")})),scroll:window.scrollY,emptyHidden:el.emptyMsg.hidden,sectionNavClass:document.body.classList.contains("has-section-nav"),part:el.printPartSelect.value};
+}
+function restoreVisibleSnapshot(saved) {
+  listLoadGeneration++; searchGeneration++; navigationGeneration++; lazyLoadGeneration++;
+  sectionObserver?.disconnect();indexObserver?.disconnect();lazySectionObserver?.disconnect();idiomLazyObserver?.disconnect();
+  restoreStaticBootstrap(saved.boot);snapshotRevision=saved.revision;
+  viewerIndexCache.set(saved.state.currentListId,saved.index);
+  Object.assign(state,saved.state,{sectionPromises:new Map(),idiomSectionPromises:new Map(),idiomPromise:null});
+  staticIdiomSections.clear();for(const [key,value] of saved.idioms)staticIdiomSections.set(key,value);
+  for(const {root,children,hidden,ariaBusy,ariaLabel} of saved.nodes){root.replaceChildren(...children);root.hidden=hidden;for(const [key,value] of [["aria-busy",ariaBusy],["aria-label",ariaLabel]]){if(value==null)root.removeAttribute(key);else root.setAttribute(key,value);}}
+  el.emptyMsg.hidden=saved.emptyHidden;document.body.classList.toggle("has-section-nav",saved.sectionNavClass);el.printPartSelect.value=saved.part;
+  clearNavigationAnchors();setupSectionObserver();setupIndexObserver();setupLazySectionObserver();if(state.activeView==="idioms")setupIdiomLazyObserver();
+  window.scrollTo({top:saved.scroll,behavior:"instant"});
+}
+async function refreshCurrentList({manual=true}={}) {
+  if (!state.currentListId||PRINT_UI_MODE||bookPrintInProgress)return;
+  if(freshnessInFlight)return freshnessInFlight;
+  const list=state.currentListId;
+  const listGeneration=listLoadGeneration;
+  const job=(async()=>{
+    try {
+      const status=await staticVersion(list);
+      if(listGeneration!==listLoadGeneration||list!==state.currentListId)return;
+      const changed=!sameListVersion(activeStaticBootstrap(),status);
+      let deferred=false;
+      if(changed) {
+        // Do not displace a user typing/searching or navigating when a silent check runs.
+        if(!manual&&(state.search||el.searchInput.value.trim()||document.hidden||idiomNavigationPending)) {
+          deferred=true;
+          freshnessNotice(status.pending?"更新処理中です。公開済みの新しい版もあります。":"更新があります。最新版を読み込むと反映できます。");
+        } else {
+          const previousBoot=activeStaticBootstrap();
+          const bootstrap=await staticBootstrap(list,{force:true,revision:status.revision});
+          if(!bootstrap||listGeneration!==listLoadGeneration||list!==state.currentListId)return;
+          const anchor=captureRefreshAnchor();
+          const previous=captureVisibleSnapshot();
+          previous.boot=previousBoot;
+          snapshotRevision=bootstrap.revision;
+          viewerIndexCache.set(list,bootstrap.index);
+          try {
+            if((await selectList(list,{skipHash:true,preserveOnFailure:true}))===false)throw new Error("最新版の表示を完了できませんでした");
+            await restoreRefreshAnchor(anchor);
+          }catch(error){if(listGeneration+1===listLoadGeneration&&list===state.currentListId)restoreVisibleSnapshot(previous);throw error;}
+          if(manual&&!status.pending)showToast("最新版を反映しました");
+        }
+      } else {
+        adoptStaticVersion(list,status);
+        snapshotRevision=status.revision;
+        if(manual&&!status.pending)showToast("すでに最新版です");
+      }
+      if(status.pending) {
+        freshnessNotice("更新処理中です。公開され次第、自動で再確認します。");
+        if(manual)showToast("更新処理中です。現在は公開済み版を表示しています");
+        const delay=PENDING_DELAYS[Math.min(pendingAttempts,PENDING_DELAYS.length-1)];
+        pendingAttempts=Math.min(pendingAttempts+1,PENDING_DELAYS.length);
+        scheduleFreshness(delay);
+      } else {
+        pendingAttempts=0;
+        freshnessNotice(deferred?"更新があります。最新版を読み込むと反映できます。":null);
+        scheduleFreshness(60000);
+      }
+    }catch(error) {
+      if(list===state.currentListId){freshnessNotice("更新状況を確認できません。表示中の内容は保持しています。再確認します。");if(manual)showToast("更新状況を確認できませんでした。現在の表示は保持しています");scheduleFreshness(60000);}
+    }
+  })();
+  freshnessInFlight=job;
+  try {await job;} finally {if(freshnessInFlight===job)freshnessInFlight=null;}
+}
+if(!PRINT_UI_MODE)document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.currentListId)void refreshCurrentList({manual:false});});
 
 if (el.ptrIndicator) {
   attachPullToRefresh({
@@ -2628,6 +2767,7 @@ loadLists()
   .then(async () => {
     registerVocabWebMCP({ api, openWord: openWordFromWebMCP });
     if (PRINT_BOOK_MODE) await printWholeBook();
+    else if(!PRINT_UI_MODE)void refreshCurrentList({manual:false});
   })
   .catch((err) => {
     console.error(err);
