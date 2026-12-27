@@ -52,7 +52,7 @@ try {
   await db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<3000)
     INSERT INTO list_items SELECT 'crossover-v3','word-'||i,i,0,
       CASE WHEN i BETWEEN 201 AND 220 THEN 108 ELSE 1000+(i-1)/20 END,
-      CASE WHEN i BETWEEN 201 AND 206 THEN 114 WHEN i BETWEEN 207 AND 211 THEN 115 WHEN i BETWEEN 212 AND 215 THEN 116 WHEN i BETWEEN 216 AND 220 THEN 117 ELSE NULL END FROM n`);
+      CASE WHEN i BETWEEN 201 AND 206 THEN 114 WHEN i BETWEEN 207 AND 211 THEN 115 WHEN i BETWEEN 212 AND 215 THEN 116 WHEN i BETWEEN 216 AND 220 THEN 117 ELSE NULL END FROM n`.replace(/\s+/g, ' '));
   await db.exec("INSERT INTO list_items VALUES('other-list','word-202',1,0,888,NULL)");
   for(const [id,name,order] of [[114,"Group 1",1],[115,"Group 2",2],[116,"Group 3",3],[117,"Group 4",4]]) {
     await db.prepare("INSERT INTO section_labels VALUES(?,?,?,?,?)").bind(id,listId,sectionId,name,order).run();
@@ -82,6 +82,10 @@ try {
   assert.equal(await revision(),r0);
   assert.equal(await auditCount(),2);
   assert.equal(await call(null,["word-221"]),null, "cross-section path unchanged");
+  const strict = (ids, expectedRevision)=>moveCrossoverSectionWords(db,{listId,sectionId,labelId:115,ids,sectionOnly:true,expectedRevision},{actor:"test"});
+  await assert.rejects(strict(["word-221"],r0),/outside target Section/);
+  await assert.rejects(strict(["word-201"],r0-1),/revision conflict/);
+  await assert.rejects(strict(["word-201"],undefined),/requires expected_revision/);
   assert.equal(await moveCrossoverSectionWords(db,{listId:"other-list",sectionId:888,labelId:null,ids:["word-202"]},{actor:"test"}),null);
   await assert.rejects(call(115,["word-201","missing"]),/membership missing/);
   await assert.rejects(call(115,["missing"]),/membership missing/);
