@@ -7,6 +7,7 @@
 | --- | --- |
 | タグ・メモ・表示・レンダラー・旧記法互換 | [MARKUP.md](MARKUP.md) |
 | 見出し語、語義、IPA、CEFR、派生語、語法、熟語・フレーズの編集 | [EDITORIAL.md](EDITORIAL.md) |
+| 見出し語の選定・重複・所属・学習順序の独立監査 | [STRUCTURE.md](STRUCTURE.md) |
 | 定期監査、差分、変更対象、競合、差し替え・入れ替え、履歴・検証 | [AUDIT.md](AUDIT.md) |
 | MCP接続・権限・ツール仕様 | [worker/MCP.md](worker/MCP.md)、熟語APIは [worker/IDIOM_MCP.md](worker/IDIOM_MCP.md) |
 | 閲覧型編集UI・操作・デザイン | [DESIGN.md](DESIGN.md)、[docs/](docs/) |
