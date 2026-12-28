@@ -10,7 +10,7 @@ const script = glyphs.replace('export const','const') + '\n' + badgeCode.replace
 const pos = ['名','自','他','動','形','副','代','冠','前','接','間','助','熟','連','数','限','自・他','名・他','形・名','名・動','名・自','他・自','名・形','形・副','副・形','自他名','助動詞相当','品詞'];
 const caution = [['ergative','能格'],['spelling','スペル'],['pronunciation','発音'],['accent','アクセント'],['polysemous','多義'],['conjugation','活用'],['usage','語法']];
 const notes=[['derivative','派生語'],['irregular','不規則'],['etymology','語源'],['synonym','類義語'],['synonym','同義語'],['antonym','対義語'],['related','関連語'],['memo','メモ']];
-const markup = `<section class="word-list"><article class="entry"><div class="entry-no">1</div><div class="entry-body"><div class="entry-head"><span class="headword">sample</span>${['A1','A2','B1','B2','C1','C2'].map(s=>`<span class="learning-badge badge-cefr cefr-${s.toLowerCase()}">${s}</span>`).join('')}<span class="learning-badge badge-awl">AWL 10</span>${caution.map(([k,l])=>`<span class="caution-badge caution-${k}">${l}</span>`).join('')}</div>${pos.map(s=>`<div class="sense-line sense-primary"><span class="pos-badge${s==='品詞'?' edit-empty-badge':''}" data-edit-pos="${s}">${s}</span><span class="sense-meaning">意味・用法</span></div>`).join('')}${notes.map(([k,l])=>`<div class="notes-block notes-${k}"><span class="notes-label ${k}-badge" data-edit-field-badge="${k}"><span class="notes-label-text">${l}</span></span><span class="notes-content">説明内容が長くなってもバッジの縦の位置を保つ。</span></div>`).join('')}<div class="example-line"><span class="bullet hollow">□</span>Phrase one</div><div class="example-line"><span class="bullet hollow">□</span>Phrase two</div></div></article></section><div class="edit-tiles"><button class="edit-tile"><span class="caution-badge caution-accent">アクセント</span></button></div><div><span class="pos-badge custom">未知</span></div>`;
+const markup = `<section class="word-list"><article class="entry"><div class="entry-no">1</div><div class="entry-body"><div class="entry-head"><span class="headword">sample</span>${['A1','A2','B1','B2','C1','C2'].map(s=>`<span class="learning-badge badge-cefr cefr-${s.toLowerCase()}">${s}</span>`).join('')}<span class="learning-badge badge-awl">AWL 10</span>${caution.map(([k,l])=>`<span class="caution-badge caution-${k}">${l}</span>`).join('')}</div>${pos.map(s=>`<div class="sense-line sense-primary"><span class="pos-badge${s==='品詞'?' edit-empty-badge':''}" data-edit-pos="${s}">${s}</span><span class="sense-meaning">意味・用法</span></div>`).join('')}${notes.map(([k,l])=>`<div class="notes-block notes-${k}"><span class="notes-label ${k}-badge" data-edit-field-badge="${k}"><span class="notes-label-text">${l}</span></span><span class="notes-content">説明内容が長くなってもバッジの縦の位置を保つ。</span></div>`).join('')}<div class="example-line"><span class="bullet hollow">□</span>Phrase one</div><div class="example-line"><span class="bullet hollow">□</span>Phrase two</div></div></article></section><div class="edit-tiles"><button class="edit-tile"><span class="caution-badge caution-accent">アクセント</span></button></div><div><span class="pos-badge custom">未知</span></div><div id="pill-row" class="entry-head"><span class="learning-badge badge-cefr cefr-b1">B1</span><span class="caution-badge caution-polysemous">多義</span><span class="caution-badge caution-usage">語法</span></div><div class="sense-line sense-primary" id="number-row">${['①','⑨','⑩','⑳','(21)'].map(n=>`<span class="sense-item"><span class="sense-number">${n}</span><span class="sense-meaning">意味</span></span>`).join('')}</div>`;
 const browser = await chromium.launch(process.env.BROWSER_EXECUTABLE ? {executablePath:process.env.BROWSER_EXECUTABLE} : {});
 try {
   for(const {width,theme,scale} of [{width:390,theme:'light',scale:1},{width:390,theme:'dark',scale:1.4},{width:1100,theme:'light',scale:0.85}]) {
@@ -30,9 +30,29 @@ try {
       const alike=[...document.querySelectorAll('.notes-label.synonym-badge svg')].map(n=>n.innerHTML);
       return {count:badges.length,bad,phrase:document.querySelectorAll('.bullet.hollow svg rect').length,alike:alike[0]===alike[1],fallback:document.querySelector('.custom').textContent,attrs:[...document.querySelectorAll('[data-edit-pos]')].map(n=>n.dataset.editPos)};
     });
-    assert.equal(summary.count,pos.length+caution.length+notes.length+8); // AWL+6 CEFR+one tile
+    assert.equal(summary.count,pos.length+caution.length+notes.length+11); // AWL+6 CEFR+one tile+three comparison badges
     assert.deepEqual(summary.bad,[]);assert.equal(summary.phrase,2);assert.equal(summary.alike,true);assert.equal(summary.fallback,'未知');assert.deepEqual(summary.attrs,pos);
     assert.equal(await page.getByRole('button',{name:'アクセント'}).count(),1);
+    const geometry = async () => page.evaluate(() => {
+      const pills = [...document.querySelectorAll('.vector-pill-badge svg')].map(svg => ({height:svg.getBoundingClientRect().height, width:svg.getBoundingClientRect().width, radius:svg.querySelector('rect').getAttribute('rx')}));
+      const sameRow = [...document.querySelectorAll('#pill-row svg')].map(svg=>{const b=svg.getBoundingClientRect();return b.top+b.height/2;});
+      const squares=[...document.querySelectorAll('.pos-badge.vector-badge svg')].map(svg=>svg.querySelector('rect')?.getAttribute('rx'));
+      const nums=[...document.querySelectorAll('#number-row .vector-sense-number')].map(span=>{const svg=span.querySelector('svg'),b=svg.getBoundingClientRect(),circle=svg.querySelector('circle'),g=svg.querySelector('[data-sense-outlines]'),font=parseFloat(getComputedStyle(span).fontSize);return {label:span.getAttribute('aria-label'),height:b.height,width:b.width,font,radius:circle.getAttribute('r'),paths:g.querySelectorAll('path').length,texts:svg.querySelectorAll('text').length};});
+      return {pills,sameRow,squares,nums,parenthesis:document.querySelector('#number-row .sense-number:last-of-type')?.textContent};
+    });
+    const check = result => {
+      assert.ok(result.pills.length>10);
+      assert.ok(result.pills.every(x=>Math.abs(x.height-result.pills[0].height)<0.05&&x.width>=2*x.height-0.1&&x.radius==='11'),'all header pill heights/radii match');
+      assert.ok(Math.max(...result.sameRow)-Math.min(...result.sameRow)<0.05,'B1, 多義, 語法 centers align');
+      assert.ok(result.squares.every(x=>x==='3'),'existing small square badges retain shape');
+      assert.deepEqual(result.nums.map(x=>x.label),['①','⑨','⑩','⑳']);
+      assert.ok(result.nums.every(x=>Math.abs(x.height-x.font)<0.05&&Math.abs(x.width-x.font)<0.05&&x.radius==='10.6'&&x.paths>0&&!x.texts),'meaning circles match surrounding font size and use paths');
+    };
+    check(await geometry());
+    if(width===390 && theme==='light' && process.env.PILL_SCREENSHOT) await page.locator('#pill-row').screenshot({path:process.env.PILL_SCREENSHOT});
+    if(width===390 && theme==='light' && process.env.NUMBER_SCREENSHOT) await page.locator('#number-row').screenshot({path:process.env.NUMBER_SCREENSHOT});
+    await page.emulateMedia({media:'print'});check(await geometry());
+
     if(width===390 && theme==='light' && process.env.BADGE_SCREENSHOT) await page.screenshot({path:process.env.BADGE_SCREENSHOT,fullPage:true});
     await page.close();
   }
