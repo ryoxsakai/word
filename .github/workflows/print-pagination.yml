@@ -6,6 +6,7 @@ on:
       - 'public/viewer/**'
       - 'public/shared/vector-badge*.js'
       - '.github/tests/vector-badges.browser.mjs'
+      - '.github/tests/viewer-navigation.integration.mjs'
       - '.github/tests/print-pagination.browser.mjs'
       - '.github/workflows/print-pagination.yml'
   workflow_dispatch: {}
@@ -22,5 +23,6 @@ jobs:
           node-version: 22
       - run: npm install --no-save --package-lock=false playwright@1.63.0 pagedjs@0.4.3
       - run: npx playwright install --with-deps chromium
+      - run: node .github/tests/viewer-navigation.integration.mjs
       - run: node .github/tests/vector-badges.browser.mjs
       - run: node .github/tests/print-pagination.browser.mjs
