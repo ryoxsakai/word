@@ -1,3 +1,4 @@
+import { vectorizeBadges } from "../../shared/vector-badges.js";
 import { alignReadingWord } from "../../shared/reading-position.js";
 import { afterBodyPaint } from "../../viewer/startup.js";
 // 閲覧型編集ページ：単語帳（crossover）の表示と編集。
@@ -244,6 +245,7 @@ export function createWordEditor({ root, listId, onStructureChange }) {
         const entries = (target ? [target] : data.words).map(word => renderWordEntry(recentSaved("word", word.id) || word, context)).join("");
         const title = target ? `No. ${h(position.number)}` : `${h(list.sectionLabel || "Section")} 1`;
         root.innerHTML = `<div class="section-divider"><span class="section-title">${title}</span><span class="section-subtitle">${h(subtitle)}</span></div><div inert>${entries}</div>`;
+        vectorizeBadges(root);
       }).catch(() => {});
     }
     const requests = structure || requestWordStructure(listId);
@@ -467,6 +469,7 @@ export function createWordEditor({ root, listId, onStructureChange }) {
     for (const label of labels) if (!shownLabels.has(label.id)) parts.push(labelDivider(label.id, true));
     if (!members.length) parts.push(`<button type="button" class="edit-add-bar" data-op="add-first-word" data-section="${h(key)}"><i class="fa-solid fa-plus" aria-hidden="true"></i> 単語を追加</button>`);
     entries.innerHTML = parts.join("");
+    vectorizeBadges(entries);
     entries.removeAttribute("style");
     entries.setAttribute("aria-busy", "false");
     entries.closest(".section-group")?.classList.add("is-loaded");
@@ -486,6 +489,7 @@ export function createWordEditor({ root, listId, onStructureChange }) {
     if (hasActiveInlineIn(el)) { el.classList.toggle("is-saving", row.saving); return; }
     const template = document.createElement("template");
     template.innerHTML = entryHtml(row).trim();
+    vectorizeBadges(template.content);
     el.replaceWith(template.content.firstElementChild);
     if (S.selectedId === id) decorateSelected();
   }
