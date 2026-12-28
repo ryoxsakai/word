@@ -11,8 +11,11 @@ const pagedPath = process.env.PAGED_JS_PATH || resolve(dirname(require.resolve('
 const app = await readFile(new URL('../../public/viewer/app.js', import.meta.url), 'utf8');
 const css = await readFile(new URL('../../public/viewer/style.css', import.meta.url), 'utf8');
 const extract = (start, end) => app.slice(app.indexOf(start), app.indexOf(end, app.indexOf(start)));
+const glyphs = await readFile(new URL('../../public/shared/vector-badge-glyphs.js', import.meta.url), 'utf8');
+const badges = await readFile(new URL('../../public/shared/vector-badges.js', import.meta.url), 'utf8');
 const functions = [
-  extract('const NOTE_BADGE_LABELS', 'function applyFilters('),
+  glyphs.replace('export const', 'const'),
+  badges.replace(/^import .*\n/, '').replaceAll('export function', 'function'),
   extract('function registerPagedProgressHandler(', 'function preparePrintHierarchy('),
   extract('function preparePrintIllustrationWrapping(', 'function prepareLightweightPrintDom('),
 ].join('\n');
@@ -62,7 +65,8 @@ try {
         registerPagedProgressHandler(state.sections.map(s=>s.key));
         await PagedPolyfill.preview();
       });
-      assert.deepEqual(await page.locator('.pagedjs_page .irregular-badge svg text').allTextContents(), entries.map(()=>'活'), 'compact conjugation badges survive Paged.js printing');
+      assert.equal(await page.locator('.pagedjs_page .irregular-badge svg [data-badge-outlines] path').count(), entries.length, 'compact conjugation outline survives Paged.js printing');
+      assert.equal(await page.locator('.pagedjs_page .irregular-badge svg text').count(), 0, 'print badges are independent of installed fonts');
       assert.deepEqual(await page.locator('.pagedjs_page .irregular-badge').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))), entries.map(()=>'不規則'), 'retain full accessible labels');
       const result = await page.evaluate(() => [...document.querySelectorAll('.pagedjs_page')].map((p, i)=>({
         page:i,

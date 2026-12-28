@@ -1,3 +1,4 @@
+import { vectorizeBadges } from "../../shared/vector-badges.js";
 // 閲覧型編集ページの共通部品（トースト・シート・その場の入力欄・ダブルタップ・ドラッグ）。
 import { escapeHtml, validateMarkup } from "../../shared/markup.js";
 
@@ -155,6 +156,17 @@ export function tiles(container, title, items, { columns = 4 } = {}) {
     button.className = `edit-tile${item.active ? " is-active" : ""}${item.className ? ` ${item.className}` : ""}`;
     button.setAttribute("aria-pressed", String(!!item.active));
     button.innerHTML = item.html || h(item.label);
+    vectorizeBadges(button);
+    // The compact note symbol remains the same as the card; the editor tile
+    // must also name the field (e.g. the memo triangle alone is ambiguous).
+    const noteBadge = button.querySelector('.notes-label.vector-note-badge');
+    if (noteBadge) {
+      const label = document.createElement('span');
+      label.className = 'edit-tile-badge-label';
+      label.setAttribute('aria-hidden', 'true');
+      label.textContent = noteBadge.getAttribute('aria-label');
+      button.append(label);
+    }
     if (item.title) button.title = item.title;
     if (item.disabled) button.disabled = true;
     button.addEventListener("click", () => {

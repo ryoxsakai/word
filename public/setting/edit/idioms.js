@@ -1,3 +1,4 @@
+import { vectorizeBadges } from "../../shared/vector-badges.js";
 // 閲覧型編集ページ：熟語の表示と編集（閲覧ページの熟語タブと同じ見た目）。
 import { renderIdiomEntry } from "../../viewer/idiom-entry.js";
 import { VIEWER_API_BASE } from "../../shared/config.js";
@@ -177,6 +178,7 @@ export function createIdiomEditor({ root, listId, onStructureChange }) {
     }
     if (!parts.length) parts.push(`<button type="button" class="edit-add-bar" data-op="add-first" data-key="${h(key)}"><i class="fa-solid fa-plus" aria-hidden="true"></i> 熟語を追加</button>`);
     container.innerHTML = parts.join("");
+    vectorizeBadges(container);
     container.removeAttribute("style");
     container.setAttribute("aria-busy", "false");
     decorate();
@@ -188,6 +190,7 @@ export function createIdiomEditor({ root, listId, onStructureChange }) {
     if (hasActiveInlineIn(el)) { el.classList.toggle("is-saving", row.saving); return; }
     const template = document.createElement("template");
     template.innerHTML = entryHtml(row).trim();
+    vectorizeBadges(template.content);
     el.replaceWith(template.content.firstElementChild);
     if (S.selectedKey === key) decorate();
   }

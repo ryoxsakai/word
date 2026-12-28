@@ -232,6 +232,8 @@ html { touch-action: pan-x pan-y; }
 }
 .edit-tile.is-active { opacity: 1; border-color: var(--edit-accent); box-shadow: 0 0 0 2px var(--edit-accent-soft); background: var(--edit-accent-soft); }
 .edit-tile .caution-badge, .edit-tile .learning-badge, .edit-tile .pos-badge, .edit-tile .notes-label { pointer-events: none; }
+.edit-tile:has(.edit-tile-badge-label) { gap: .25rem; }
+.edit-tile-badge-label { font-size: .72em; white-space: nowrap; }
 .edit-menu-list { display: grid; gap: 0.25rem; }
 .edit-menu-item {
   display: flex; align-items: center; gap: 0.7rem; padding: 0.75rem 0.5rem; border: 0; border-radius: 8px; background: transparent;

@@ -2475,7 +2475,8 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
 
 /* Shared SVG badges retain crisp geometry on screen and in print. */
 .vector-badge.vector-badge { background: transparent !important; border: 0; padding: 0; width: auto; min-width: 0; height: auto; line-height: 1; }
-.vector-badge > svg { display: block; flex: none; overflow: visible; font-family: var(--font); }
+.vector-badge > svg { display: block; flex: none; overflow: hidden; }
+.vector-badge-fallback { width: auto; min-width: 1.5em; padding-inline: .25em; white-space: nowrap; }
 .word-list .notes-label.vector-note-badge, .notes-label.vector-note-badge { width: 1.5em; text-align: center; text-align-last: auto; }
 .example-line > .bullet.hollow:has(svg) {
   width: .72em; height: .72em; top: .32em;
