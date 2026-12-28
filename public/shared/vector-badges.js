@@ -27,19 +27,21 @@ function layout(label) {
   }
   return paths.length ? { paths, xMin, yMin, xMax, yMax } : null;
 }
-export function badgeSvg(label, { square = false, outline = false, memo = false, dashed = false, doc = document } = {}) {
+export function badgeSvg(label, { square = false, outline = false, memo = false, dashed = false, pill = false, doc = document } = {}) {
   const glyphs = outline || memo ? null : layout(label);
   if (!outline && !memo && !glyphs) return null;
-  const width = square ? 24 : /^AWL(?: |$)/.test(label)
-    ? Math.max(42, Math.ceil(glyphs.xMax - glyphs.xMin + 12))
-    : Math.max(24, [...label].length * 16 + 10);
+  // Header badges share identical outer height; width follows the actual ink
+  // plus generous space at both rounded ends, not the number of characters.
+  const inkScale = pill ? Math.min(1.2, 13.5 / (glyphs.yMax - glyphs.yMin)) : 1;
+  const width = pill ? Math.max(48, Math.ceil((glyphs.xMax - glyphs.xMin) * inkScale + 24))
+    : square ? 24 : Math.max(24, [...label].length * 16 + 10);
   const svg = node(doc, 'svg', { viewBox: `0 0 ${width} 24`, 'aria-hidden': 'true', focusable: 'false' });
   svg.style.width = `${width / 16}em`; svg.style.height = '1.5em';
   if (memo) {
     svg.append(node(doc, 'path', { d: 'M6 4L19 12 6 20Z', fill: 'currentColor' }));
     return svg;
   }
-  const rect = node(doc, 'rect', { x: 1, y: 1, width: width - 2, height: 22, rx: outline ? 0 : 3,
+  const rect = node(doc, 'rect', { x: 1, y: 1, width: width - 2, height: 22, rx: outline ? 0 : pill ? 11 : 3,
     fill: outline ? 'none' : 'currentColor', stroke: 'currentColor', 'stroke-width': 1.2 });
   if (!outline) rect.setAttribute('fill-opacity', '.1');
   if (dashed) rect.setAttribute('stroke-dasharray', '2 2');
@@ -48,7 +50,7 @@ export function badgeSvg(label, { square = false, outline = false, memo = false,
     const { paths, xMin, yMin, xMax, yMax } = glyphs;
     // Optical centre by the actual ink bounds; guarantee at least 4 viewBox
     // units horizontally and vertically between outlines and the border.
-    const scale = Math.min(1, (width - 8) / (xMax - xMin), 16 / (yMax - yMin));
+    const scale = pill ? inkScale : Math.min(1, (width - 8) / (xMax - xMin), 16 / (yMax - yMin));
     const offsetX = width / 2 - scale * (xMin + xMax) / 2;
     const offsetY = 12 - scale * (yMin + yMax) / 2;
     const g = node(doc, 'g', { fill: 'currentColor', 'data-badge-outlines': '', transform: `translate(${round(offsetX)} ${round(offsetY)}) scale(${round(scale)})` });
@@ -60,13 +62,15 @@ export function badgeSvg(label, { square = false, outline = false, memo = false,
 
 export function vectorizeBadges(root) {
   if (!root) return;
-  root.querySelectorAll(`.pos-badge:not([${ATTR}]), .notes-label:not([${ATTR}]), .learning-badge:not([${ATTR}]), .caution-badge:not([${ATTR}])`).forEach(badge => {
+  const needsUpgrade = `:not([${ATTR}="3"]):not([${ATTR}="fallback"])`;
+  root.querySelectorAll([".pos-badge", ".notes-label", ".learning-badge", ".caution-badge"].map(s => s + needsUpgrade).join(", ")).forEach(badge => {
     const full = badge.getAttribute('aria-label') || badge.textContent.trim();
     if (!full) return;
     const note = badge.classList.contains('notes-label');
     const label = note ? NOTE_LABELS[full] || full : full;
-    const square = [...label].length === 1;
-    const svg = badgeSvg(label, { square, memo: note && full === 'メモ', dashed: badge.classList.contains('edit-empty-badge'), doc: badge.ownerDocument });
+    const pill = badge.classList.contains('learning-badge') || badge.classList.contains('caution-badge');
+    const square = !pill && [...label].length === 1;
+    const svg = badgeSvg(label, { square, pill, memo: note && full === 'メモ', dashed: badge.classList.contains('edit-empty-badge'), doc: badge.ownerDocument });
     if (!svg) {
       // Old cached SVGs may contain unsupported text; restore the full label.
       if (badge.classList.contains('vector-badge')) {
@@ -80,16 +84,51 @@ export function vectorizeBadges(root) {
     badge.setAttribute('aria-label', full);
     badge.setAttribute('role', 'img');
     if (!badge.title) badge.title = full;
-    badge.setAttribute(ATTR, '2');
+    badge.setAttribute(ATTR, '3');
     badge.classList.add('vector-badge');
     badge.classList.toggle('vector-note-badge', note && square);
+    badge.classList.toggle('vector-pill-badge', pill);
     badge.replaceChildren(svg);
   });
+  vectorizeSenseNumbers(root);
   // Also normalize old snapshots and editor updates' phrase markers.
   root.querySelectorAll('.entry').forEach(entry => {
     entry.querySelectorAll('.example-line > .bullet.hollow').forEach((bullet, index) => {
       bullet.classList.toggle('phrase-first', index === 0);
       if (!bullet.querySelector('svg')) bullet.replaceChildren(badgeSvg('', { square: true, outline: true, doc: bullet.ownerDocument }));
     });
+  });
+}
+
+// Meaning numbers are typographic symbols, not header badges. A one-em SVG
+// circle matches the surrounding meaning text on screen and paper. Keep the
+// old plain markup in snapshots and preserve the literal number and aria name.
+function circledValue(label) {
+  if ([...label].length !== 1) return null;
+  const cp = label.codePointAt(0);
+  if (cp >= 0x2460 && cp <= 0x2473) return cp - 0x245f;
+  if (cp >= 0x3251 && cp <= 0x325f) return cp - 0x3251 + 21;
+  if (cp >= 0x32b1 && cp <= 0x32bf) return cp - 0x32b1 + 36;
+  return null;
+}
+function vectorizeSenseNumbers(root) {
+  root.querySelectorAll('.sense-number:not(.vector-sense-number)').forEach(span => {
+    const label = span.textContent.trim();
+    const value = circledValue(label);
+    if (value === null) return; // Keep existing parenthesized fallback for >20.
+    const glyphs = layout(String(value));
+    if (!glyphs) return;
+    const doc = span.ownerDocument;
+    const svg = node(doc, 'svg', {viewBox:'0 0 24 24', 'aria-hidden':'true', focusable:'false'});
+    const title = node(doc, 'title'); title.textContent = label; svg.append(title);
+    svg.append(node(doc, 'circle', {cx:12, cy:12, r:10.6, fill:'none', stroke:'currentColor', 'stroke-width':1.5}));
+    const {paths,xMin,yMin,xMax,yMax} = glyphs;
+    const scale = Math.min(1.12, 13.4 / (xMax-xMin), 13.4 / (yMax-yMin));
+    const x = 12 - scale*(xMin+xMax)/2, y = 12 - scale*(yMin+yMax)/2;
+    const g = node(doc, 'g', {fill:'currentColor','data-sense-outlines':'',transform:`translate(${round(x)} ${round(y)}) scale(${round(scale)})`});
+    for (const {d,pen} of paths) g.append(node(doc,'path',{d,transform:`translate(${round(pen)} 0)`}));
+    svg.append(g);
+    span.setAttribute('aria-label', label); span.setAttribute('role','img');
+    span.classList.add('vector-sense-number'); span.replaceChildren(svg);
   });
 }

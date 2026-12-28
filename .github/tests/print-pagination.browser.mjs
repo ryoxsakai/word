@@ -33,9 +33,9 @@ try {
         <div class="group-divider">Group ${i + 1}</div><div class="section-divider">Section ${i + 1}</div>
         <div class="section-entries"><div style="height:${[630, 690, 735, 770][i]}px">Previous entry</div>
         <article class="entry" data-word-id="word-${no}" data-no="${no}"><div class="entry-no">${no}</div><div class="entry-body">
-        <div class="entry-head"><span class="headword">word-${no}</span></div><div class="entry-content"><div class="entry-card">
+        <div class="entry-head"><span class="headword">word-${no}</span><span class="learning-badge cefr-b1">B1</span><span class="caution-badge caution-polysemous">多義</span><span class="caution-badge caution-usage">語法</span></div><div class="entry-content"><div class="entry-card">
         <figure class="entry-illustration"><img src="${image}" width="100" height="100"></figure>
-        <div class="sense-line">Meaning ${no}</div><div class="example-list">${Array.from({length:6}, (_, k) => `<div class="example-line"><span class="bullet">◇</span><span class="example-phrase">Phrase ${no}-${k}</span><span class="example-translation">Translation ${no}-${k}</span></div>`).join('')}</div>
+        <div class="sense-line"><span class="sense-item"><span class="sense-number">①</span><span class="sense-meaning">Meaning ${no}</span></span></div><div class="example-list">${Array.from({length:6}, (_, k) => `<div class="example-line"><span class="bullet">◇</span><span class="example-phrase">Phrase ${no}-${k}</span><span class="example-translation">Translation ${no}-${k}</span></div>`).join('')}</div>
         <div class="entry-notes"><div class="notes-block notes-irregular"><span class="notes-label irregular-badge"><span class="notes-label-text">不規則</span></span><span class="notes-content">go – went – gone – going</span></div><div class="notes-block">First note ${no}</div><div class="notes-block">Last note ${no}</div></div>
         </div></div></div></article></div></section>`).join('');
       // Pin placeholder geometry to exercise page-boundary behavior independently of heading design.
@@ -67,6 +67,11 @@ try {
       });
       assert.equal(await page.locator('.pagedjs_page .irregular-badge svg [data-badge-outlines] path').count(), entries.length, 'compact conjugation outline survives Paged.js printing');
       assert.equal(await page.locator('.pagedjs_page .irregular-badge svg text').count(), 0, 'print badges are independent of installed fonts');
+      assert.equal(await page.locator('.pagedjs_page .vector-pill-badge svg rect[rx="11"]').count(), entries.length*3, 'rounded header pills survive Paged.js');
+      assert.equal(await page.locator('.pagedjs_page .vector-sense-number svg circle').count(), entries.length, 'meaning numbers render as circles on paper');
+      assert.equal(await page.locator('.pagedjs_page .vector-sense-number svg text').count(), 0);
+      const pillHeights=await page.locator('.pagedjs_page .vector-pill-badge svg').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height));
+      assert.ok(pillHeights.every(h=>Math.abs(h-pillHeights[0])<0.05),'identical pill heights throughout B5 pages');
       assert.deepEqual(await page.locator('.pagedjs_page .irregular-badge').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))), entries.map(()=>'不規則'), 'retain full accessible labels');
       const result = await page.evaluate(() => [...document.querySelectorAll('.pagedjs_page')].map((p, i)=>({
         page:i,
