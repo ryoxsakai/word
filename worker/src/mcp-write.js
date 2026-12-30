@@ -1056,7 +1056,10 @@ async function updateSection(db, args, auth) {
   }
   if (!sets.length) throw new Error("At least one field to update is required");
   await db.prepare("UPDATE sections SET " + sets.join(", ") + " WHERE id = ? AND list_id = ?").bind(...values, section.id, notebook.id).run();
-  await renumberListItemsToDisplayOrder(db, notebook.id);
+  // A subtitle/description edit does not alter membership or display order.
+  if (args.chapter_id !== undefined || args.group_id !== undefined) {
+    await renumberListItemsToDisplayOrder(db, notebook.id);
+  }
   await audit(db, auth, "update_section", "section", section.id, { listId: notebook.id, fields: Object.keys(args).filter((key) => !["list_id", "section_id"].includes(key)) });
   return { updated: true, section: await requireSection(db, notebook.id, section.id) };
 }
@@ -1114,11 +1117,16 @@ async function updateLabel(db, args, auth) {
   if (args.section_id === undefined && args.name === undefined) throw new Error("At least one field to update is required");
   const duplicate = await db.prepare("SELECT id FROM section_labels WHERE list_id = ? AND section_id = ? AND name = ? COLLATE NOCASE AND id != ?").bind(notebook.id, sectionId, name, id).first();
   if (duplicate) throw new Error("A label with the same name already exists in the section");
-  await db.batch([
-    db.prepare("UPDATE section_labels SET section_id = ?, name = ? WHERE id = ? AND list_id = ?").bind(sectionId, name, id, notebook.id),
-    db.prepare("UPDATE list_items SET section_id = ? WHERE list_id = ? AND label_id = ?").bind(sectionId, notebook.id, id),
-  ]);
-  await renumberListItemsToDisplayOrder(db, notebook.id);
+  if (sectionId === Number(current.sectionId)) {
+    // Renaming a label is metadata-only: do not rewrite or renumber the book.
+    await db.prepare("UPDATE section_labels SET name = ? WHERE id = ? AND list_id = ?").bind(name, id, notebook.id).run();
+  } else {
+    await db.batch([
+      db.prepare("UPDATE section_labels SET section_id = ?, name = ? WHERE id = ? AND list_id = ?").bind(sectionId, name, id, notebook.id),
+      db.prepare("UPDATE list_items SET section_id = ? WHERE list_id = ? AND label_id = ?").bind(sectionId, notebook.id, id),
+    ]);
+    await renumberListItemsToDisplayOrder(db, notebook.id);
+  }
   await audit(db, auth, "update_label", "label", id, { listId: notebook.id, sectionId, name });
   return { updated: true, label: { id, sectionId, name } };
 }
