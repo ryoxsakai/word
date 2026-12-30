@@ -730,6 +730,22 @@ try {
   );
   const labeledSection = labeledStructure.chapters.flatMap((chapter) => chapter.sections).find((section) => Number(section.id) === sectionId);
   assert.equal(labeledSection.labels[0].name, "追加・適用");
+  // Metadata-only edits must never update a membership row, even to its
+  // existing values: those writes change revisions and fan out publication.
+  const metadataRows = (await db.prepare("SELECT word_id,no,branch,section_id,label_id FROM list_items WHERE list_id=? ORDER BY no,branch").bind(listId).all()).results;
+  await db.exec(`CREATE TRIGGER test_metadata_membership_guard BEFORE UPDATE ON list_items WHEN OLD.list_id = '${listId.replaceAll("'", "''")}' BEGIN SELECT RAISE(ABORT, 'metadata edit rewrote membership'); END;`);
+  const labelRenamed = toolResult(await rpc(env, accessToken, "/mcp-write", 570, "tools/call", {
+    name:"update_label", arguments:{list_id:listId,label_id:labelId,name:"語法"}
+  }, true));
+  assert.equal(labelRenamed.label.name,"語法");
+  const sectionRenamed = toolResult(await rpc(env, accessToken, "/mcp-write", 571, "tools/call", {
+    name:"update_section", arguments:{list_id:listId,section_id:sectionId,subtitle:"基本動詞",description:"名称だけ変更"}
+  }, true));
+  assert.equal(sectionRenamed.section.subtitle,"基本動詞");
+  assert.equal(sectionRenamed.section.description,"名称だけ変更");
+  assert.deepEqual((await db.prepare("SELECT word_id,no,branch,section_id,label_id FROM list_items WHERE list_id=? ORDER BY no,branch").bind(listId).all()).results,metadataRows);
+  await db.exec("DROP TRIGGER test_metadata_membership_guard;");
+
 
   const derivedWord = toolResult(
     await rpc(
