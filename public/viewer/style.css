@@ -2568,6 +2568,10 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   .word-list.print-three-column .entry-no[data-digits="5"],
   .word-list.print-three-column .entry-no[data-digits="6"] { font-size: .72rem; }
   body[data-print-page-size="a5"] .word-list.print-three-column .entry-no { width: 8.6mm; font-size: .82rem; }
+  /* Keep four-digit boxes inside the A5 rail even with wider fallback fonts. */
+  body[data-print-page-size="a5"] .word-list.print-three-column .entry-no[data-digits="4"] { font-size: .7rem; }
+  body[data-print-page-size="a5"] .word-list.print-three-column .entry-no[data-digits="5"],
+  body[data-print-page-size="a5"] .word-list.print-three-column .entry-no[data-digits="6"] { font-size: .55rem; }
   .word-list.print-three-column .entry-head {
     position: static;
     flex-flow: row wrap;
