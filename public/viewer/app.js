@@ -1,4 +1,4 @@
-import { prepareCrossoverThreeColumn, installCrossoverChapterMarginRule } from "./print-three-column.js";
+import { prepareCrossoverThreeColumn, installCrossoverChapterMarginRule, ensurePrintLayoutControl } from "./print-three-column.js";
 import { readingPosition, alignReadingWord } from "../shared/reading-position.js";
 import {hasEmbeddedChapter,staticBootstrap,staticChapterHtml,staticChapterDescriptor,applyStaticWordChapter,clearStaticChapterCache,activeStaticBootstrap,restoreStaticBootstrap,staticVersion,sameListVersion,adoptStaticVersion,revisionPath,staticSectionCacheToken} from './static-client.js';
 import { renderWordEntry } from './word-entry.js';
@@ -136,7 +136,7 @@ const el = {
   printFontSize: document.getElementById("printFontSize"),
   printLineHeight: document.getElementById("printLineHeight"),
   printPagination: document.getElementById("printPagination"),
-  printLayout: document.getElementById("printLayout"),
+  printLayout: ensurePrintLayoutControl(document),
   printExampleColumns: document.getElementById("printExampleColumns"),
   printTocColumns: document.getElementById("printTocColumns"),
   printStatus: document.getElementById("printStatus"),

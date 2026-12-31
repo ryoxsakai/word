@@ -24,7 +24,13 @@ try {
       const {renderWordEntry}=await import('/viewer/word-entry.js');
       const {vectorizeBadges}=await import('/shared/vector-badges.js');
       const {createMemoRenderer}=await import('/shared/markup.js');
-      const {prepareCrossoverThreeColumn,installCrossoverChapterMarginRule}=await import('/viewer/print-three-column.js');
+      const {prepareCrossoverThreeColumn,installCrossoverChapterMarginRule,ensurePrintLayoutControl}=await import('/viewer/print-three-column.js');
+      const controls = document.createElement('div');
+      controls.innerHTML='<label for="printPagination">改ページ</label><select id="printPagination"><option>標準</option></select>';
+      document.body.append(controls);
+      const control=ensurePrintLayoutControl(document);
+      const controlProof={options:[...control.options].map(x=>x.value),idempotent:ensurePrintLayoutControl(document)===control,labels:controls.querySelectorAll('label[for="printLayout"]').length};
+      controls.remove();
       const resolve=(head)=>head==='target'?{found:true,id:'target',no:42}:{found:false};
       const context={resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:createMemoRenderer({resolve}),origin:location.origin};
       const word=(no,spelling,extra={})=>({
@@ -74,13 +80,14 @@ try {
         const number=e.querySelector('.entry-no');
         return {no:e.dataset.no,ratios:cols.map(c=>c.getBoundingClientRect().width/width),overflow:cols.some(c=>c.scrollWidth>c.clientWidth+2),numberOverflow:number.scrollWidth>number.clientWidth+1,parity:e.dataset.printParity,badgeCount:e.querySelectorAll('.cv-print-badges .vector-pill-badge').length};
       });
-      return {before,after,rows,beforeMarkup,afterMarkup:root.querySelector('.notes-memo .notes-content')?.innerHTML,
+      return {controlProof,before,after,rows,beforeMarkup,afterMarkup:root.querySelector('.notes-memo .notes-content')?.innerHTML,
         badges:root.querySelectorAll('.vector-badge svg [data-badge-outlines]').length,
         circles:root.querySelectorAll('.vector-sense-number svg circle').length,
         headers:document.querySelector('#crossoverChapterMarginStyle').textContent,
         duplicateIds:root.querySelectorAll('.entry-no').length,
         figureCount:root.querySelectorAll('.entry-illustration img').length};
     },{size,fontSize,lineHeight});
+    assert.deepEqual(result.controlProof,{options:['three','vertical'],idempotent:true,labels:1});
     assert.deepEqual(result.after,result.before,'all fields, explicit ref, illustration and labels are preserved');
     assert.equal(result.beforeMarkup,result.afterMarkup);
     assert.equal(result.duplicateIds,4);
