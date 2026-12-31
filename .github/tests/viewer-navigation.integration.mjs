@@ -250,7 +250,10 @@ assert.match(
   /body\.is-printing-book\[data-print-part="all-paged"\]\[data-print-page-size="a4"\][\s\S]*page:\s*print-a4-numbered/
 );
 assert.match(styleSource, /\.print-progress-overlay\s*\{[\s\S]*position:\s*fixed/);
-const printStyleSource = styleSource.slice(styleSource.lastIndexOf("@media print"));
+// Inspect the shared print block even when specialized layout rules follow it.
+const sharedPrintStart = styleSource.indexOf("@media print {\n  html { font-size:");
+assert.ok(sharedPrintStart >= 0);
+const printStyleSource = styleSource.slice(sharedPrintStart);
 assert.match(printStyleSource, /\.print-progress-overlay\s*\{\s*display:\s*none !important/);
 assert.match(printStyleSource, /data-print-part="all-paged"[\s\S]*\.word-list[\s\S]*break-before:\s*page/);
 assert.match(printStyleSource, /\.section-group > \.section-entries > \.entry\s*\{[\s\S]*border-top:\s*0;[\s\S]*border-bottom:\s*1px dashed/);
@@ -267,7 +270,7 @@ assert.match(printStyleSource, /\.section-entries\.has-print-entry-rail > \.prin
 assert.match(printStyleSource, /\.print-running-header\s*\{[\s\S]*border-bottom:\s*0\.7mm solid var\(--print-header-color/);
 assert.match(printStyleSource, /\.print-running-footer\s*\{[\s\S]*bottom:\s*3mm;[\s\S]*border-top:\s*0\.7mm solid var\(--print-header-color/);
 assert.match(printStyleSource, /\.print-page-number-slot\s*\{[\s\S]*height:\s*4mm;[\s\S]*margin:\s*0 auto/);
-assert.match(appSource, /function preparePrintHierarchy\(\)[\s\S]*className = "print-heading-stack"[\s\S]*classList\.add\("print-chapter-door"\)[\s\S]*sectionGroup\.before\(chapterDivider\)/);
+assert.match(appSource, /function preparePrintHierarchy\(three = false\)[\s\S]*className = "print-heading-stack"[\s\S]*classList\.add\("print-chapter-door"\)[\s\S]*sectionGroup\.before\(chapterDivider\)/);
 assert.match(appSource, /const firstChapterDoor = el\.wordList\.querySelector[\s\S]*el\.wordList\.before\(firstChapterDoor\)/);
 assert.match(appSource, /className = "print-running-header"[\s\S]*meta\.chapter[\s\S]*meta\.section/);
 assert.match(appSource, /chapter:\s*\[chapter\?\.name \|\| "Chapter", chapter\?\.subtitle\]\.filter\(Boolean\)\.join\(" "\)/);
@@ -337,6 +340,8 @@ assert.match(appSource, /url\.searchParams\.set\("pageSize", el\.printPageSize\.
 assert.match(appSource, /url\.searchParams\.set\("fontSize", el\.printFontSize\.value\)/);
 assert.match(appSource, /url\.searchParams\.set\("lineHeight", el\.printLineHeight\.value\)/);
 assert.match(appSource, /url\.searchParams\.set\("pagination", el\.printPagination\.value\)/);
+assert.match(indexSource, /id="printLayout"/);
+assert.match(appSource, /url\.searchParams\.set\("printLayout", normalizedPrintLayout/);
 assert.match(appSource, /url\.searchParams\.set\("exampleColumns", el\.printExampleColumns\.value\)/);
 assert.match(appSource, /url\.searchParams\.set\("tocColumns", el\.printTocColumns\.value\)/);
 assert.match(appSource, /pagedjs@0\.4\.3/);
@@ -346,9 +351,9 @@ assert.match(appSource, /PRINT_PART === "all" \|\| PRINT_PART === "all-paged"/);
 assert.match(appSource, /selected === "all-paged"/);
 assert.match(appSource, /window\.confirm\("全体の版組には長い時間がかかり/);
 assert.match(appSource, /String\(section\.chapterKey\) === String\(PRINT_CHAPTER_KEY\)/);
-assert.match(appSource, /function prepareLightweightPrintDom\(\)/);
+assert.match(appSource, /function prepareLightweightPrintDom\(three = false\)/);
 assert.match(appSource, /function preparePrintIllustrationWrapping\(\)[\s\S]*printPagination === "section"[\s\S]*entryCard\.prepend\(illustration\)[\s\S]*has-print-anchored-illustration/);
-assert.match(appSource, /preparePrintHierarchy\(\);[\s\S]*preparePrintIllustrationWrapping\(\);/);
+assert.match(appSource, /preparePrintHierarchy\(three\);[\s\S]*if \(three\) prepareCrossoverThreeColumn\(el\.wordList\);[\s\S]*else \{[\s\S]*preparePrintEntryFlow\(\);[\s\S]*preparePrintIllustrationWrapping\(\);/);
 assert.match(appSource, /\["index", "all", "all-paged"\]\.includes\(PRINT_PART\)/);
 assert.match(appSource, /if \(!keepIds\.has\(panel\.id\)\) panel\.remove\(\)/);
 assert.match(appSource, /if \(view === "index" && !state\.indexRendered\) renderAlphabeticalIndex\(\)/);
