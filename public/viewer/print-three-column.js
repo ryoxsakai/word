@@ -1,6 +1,29 @@
 // Crossover booklet layout, adapted from the approved 2026-09-28 print design.
 // Only the dedicated print view is transformed. The shared renderer remains
 // the source of all text, explicit markup, badge SVGs and illustration assets.
+// A published R2 home snapshot may predate this print-only UI control.
+// Add it idempotently without invalidating or rebuilding vocabulary snapshots.
+export function ensurePrintLayoutControl(doc) {
+  const existing = doc.getElementById("printLayout");
+  if (existing) return existing;
+  const pagination = doc.getElementById("printPagination");
+  if (!pagination) return null;
+  const anchor = doc.querySelector('label[for="printPagination"]') || pagination;
+  const label = doc.createElement("label");
+  label.htmlFor = "printLayout";
+  label.textContent = "単語のレイアウト";
+  const select = doc.createElement("select");
+  select.id = "printLayout";
+  for (const [value, text] of [["three", "3カラム（Crossover標準）"], ["vertical", "従来の縦配置"]]) {
+    const option = doc.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    select.append(option);
+  }
+  anchor.before(label, select);
+  return select;
+}
+
 export function prepareCrossoverThreeColumn(wordList) {
   if (!wordList || wordList.classList.contains("print-three-column")) return;
   const doc = wordList.ownerDocument;
