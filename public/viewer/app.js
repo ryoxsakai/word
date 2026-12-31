@@ -1,3 +1,4 @@
+import { prepareCrossoverThreeColumn, installCrossoverChapterMarginRule } from "./print-three-column.js";
 import { readingPosition, alignReadingWord } from "../shared/reading-position.js";
 import {hasEmbeddedChapter,staticBootstrap,staticChapterHtml,staticChapterDescriptor,applyStaticWordChapter,clearStaticChapterCache,activeStaticBootstrap,restoreStaticBootstrap,staticVersion,sameListVersion,adoptStaticVersion,revisionPath,staticSectionCacheToken} from './static-client.js';
 import { renderWordEntry } from './word-entry.js';
@@ -135,6 +136,7 @@ const el = {
   printFontSize: document.getElementById("printFontSize"),
   printLineHeight: document.getElementById("printLineHeight"),
   printPagination: document.getElementById("printPagination"),
+  printLayout: document.getElementById("printLayout"),
   printExampleColumns: document.getElementById("printExampleColumns"),
   printTocColumns: document.getElementById("printTocColumns"),
   printStatus: document.getElementById("printStatus"),
@@ -241,6 +243,7 @@ function savePrintSettings() {
     fontSize: String(boundedPrintSetting(el.printFontSize.value, 10, 8, 14)),
     lineHeight: String(boundedPrintSetting(el.printLineHeight.value, 1.5, 1.2, 2)),
     pagination: normalizedPrintPagination(el.printPagination.value),
+    printLayout: normalizedPrintLayout(el.printLayout?.value || initialPrintSetting("printLayout")),
     exampleColumns: String(boundedIntegerPrintSetting(el.printExampleColumns.value, 2, 1, 3)),
     tocColumns: String(boundedIntegerPrintSetting(el.printTocColumns.value, 1, 1, 2)),
   };
@@ -251,9 +254,28 @@ function savePrintSettings() {
   }
 }
 
+function normalizedPrintLayout(rawValue) {
+  return rawValue === "vertical" ? "vertical" : "three";
+}
+
+function usesCrossoverThreeColumns(listId, part) {
+  return listId === CROSSOVER_LIST_ID && ["chapter", "all", "all-paged"].includes(part)
+    && normalizedPrintLayout(el.printLayout?.value || initialPrintSetting("printLayout")) === "three";
+}
+
+function syncPrintLayoutControls() {
+  const part = PRINT_BOOK_MODE ? PRINT_PART : (el.printPartSelect.value.startsWith("chapter:") ? "chapter" : el.printPartSelect.value);
+  const supported = state.currentListId === CROSSOVER_LIST_ID && ["chapter", "all", "all-paged"].includes(part);
+  if (el.printLayout) el.printLayout.disabled = !supported;
+  const three = usesCrossoverThreeColumns(state.currentListId, part);
+  el.printExampleColumns.disabled = three;
+  el.printPagination.querySelector('[value="standard"]').textContent = three ? "標準（Chapter帯）" : "標準（Chapter扉）";
+}
+
 function handlePrintSettingChange() {
   applyPrintSettings();
   savePrintSettings();
+  syncPrintLayoutControls();
 }
 
 document.body.classList.toggle("is-print-mode", PRINT_UI_MODE);
@@ -261,6 +283,8 @@ el.printPageSize.value = normalizedPrintPageSize(initialPrintSetting("pageSize")
 el.printFontSize.value = String(boundedPrintSetting(initialPrintSetting("fontSize"), 10, 8, 14));
 el.printLineHeight.value = String(boundedPrintSetting(initialPrintSetting("lineHeight"), 1.5, 1.2, 2));
 el.printPagination.value = normalizedPrintPagination(initialPrintSetting("pagination"));
+if (el.printLayout) el.printLayout.value = normalizedPrintLayout(initialPrintSetting("printLayout"));
+el.printPartSelect.addEventListener("change", syncPrintLayoutControls);
 el.printExampleColumns.value = String(boundedIntegerPrintSetting(initialPrintSetting("exampleColumns"), 2, 1, 3));
 el.printTocColumns.value = String(boundedIntegerPrintSetting(initialPrintSetting("tocColumns"), 1, 1, 2));
 [
@@ -268,9 +292,10 @@ el.printTocColumns.value = String(boundedIntegerPrintSetting(initialPrintSetting
   el.printFontSize,
   el.printLineHeight,
   el.printPagination,
+  el.printLayout,
   el.printExampleColumns,
   el.printTocColumns,
-].forEach((control) => control.addEventListener("change", handlePrintSettingChange));
+].filter(Boolean).forEach((control) => control.addEventListener("change", handlePrintSettingChange));
 applyPrintSettings();
 
 let printProgressHideTimer;
@@ -1405,6 +1430,7 @@ function renderPrintPartOptions() {
   if ([...el.printPartSelect.options].some((option) => option.value === selected)) {
     el.printPartSelect.value = selected;
   }
+  syncPrintLayoutControls();
 }
 
 function renderContentsNav() {
@@ -2056,6 +2082,7 @@ function openDedicatedPrintView() {
   url.searchParams.set("fontSize", el.printFontSize.value);
   url.searchParams.set("lineHeight", el.printLineHeight.value);
   url.searchParams.set("pagination", el.printPagination.value);
+  url.searchParams.set("printLayout", normalizedPrintLayout(el.printLayout?.value || initialPrintSetting("printLayout")));
   url.searchParams.set("exampleColumns", el.printExampleColumns.value);
   url.searchParams.set("tocColumns", el.printTocColumns.value);
   if (selected.startsWith("chapter:")) {
@@ -2127,7 +2154,7 @@ function registerPagedProgressHandler(sectionKeys) {
     deferredIllustrations = new Map();
 
     renderNode(node, sourceNode, layout) {
-      if (document.body.dataset.printPagination === "section") return;
+      if (document.body.dataset.printPagination === "section" || sourceNode?.closest?.(".print-three-column")) return;
       const entry = node.closest?.(".entry");
       if (!entry) return;
       const page = layout.element.closest(".pagedjs_page");
@@ -2185,7 +2212,7 @@ function registerPagedProgressHandler(sectionKeys) {
 
       const firstSectionNode = sectionNodes[0];
       for (const entries of pageElement?.querySelectorAll?.(".section-entries") || []) {
-        if (!entries.querySelector(".entry")) continue;
+        if (!entries.querySelector(".entry") || entries.closest(".print-three-column")) continue;
         entries.classList.add("has-print-entry-rail");
         if (!entries.querySelector(":scope > .print-entry-rail-line")) {
           const rail = document.createElement("span");
@@ -2199,6 +2226,19 @@ function registerPagedProgressHandler(sectionKeys) {
         for (const entry of entryNodes) {
           const head = entry.querySelector(".entry-head");
           const number = entry.querySelector(".entry-no");
+          if (entry.closest(".print-three-column")) {
+            // Grid rows may continue across Paged.js pages. Absolute-position
+            // numbers can be cloned into empty continuation fragments.
+            if (!head?.querySelector(".headword")?.textContent.trim()) number?.remove();
+            else if (!number) {
+              const badge = document.createElement("div");
+              badge.className = "entry-no";
+              badge.textContent = entry.dataset.no;
+              badge.dataset.digits = String(badge.textContent.trim().length);
+              entry.querySelector(".cv-print-main")?.prepend(badge);
+            }
+            continue;
+          }
           // Paged.jsは空の見出し断片にも番号の背景を残すことがある。
           // 実際の見出し語があるページだけに番号を描画する。
           if (!head?.querySelector(".headword")?.textContent.trim()) {
@@ -2273,7 +2313,7 @@ function registerPagedProgressHandler(sectionKeys) {
   return true;
 }
 
-function preparePrintHierarchy() {
+function preparePrintHierarchy(three = false) {
   for (const sectionGroup of [...el.wordList.querySelectorAll(".section-group")]) {
     const groupDivider = sectionGroup.querySelector(":scope > .group-divider");
     const sectionDivider = sectionGroup.querySelector(":scope > .section-divider");
@@ -2284,7 +2324,7 @@ function preparePrintHierarchy() {
       headingStack.append(groupDivider, sectionDivider);
     }
 
-    if (document.body.dataset.printPagination !== "standard") continue;
+    if (three || document.body.dataset.printPagination !== "standard") continue;
     const chapterDivider = sectionGroup.querySelector(":scope > .chapter-divider");
     if (!chapterDivider) continue;
     const sectionStyle = getComputedStyle(sectionGroup);
@@ -2354,7 +2394,7 @@ function preparePrintEntryFlow() {
   }
 }
 
-function prepareLightweightPrintDom() {
+function prepareLightweightPrintDom(three = false) {
   document.body.dataset.printPart = PRINT_PART;
   if (["index", "all", "all-paged"].includes(PRINT_PART) && !state.indexRendered) renderAlphabeticalIndex();
 
@@ -2382,9 +2422,12 @@ function prepareLightweightPrintDom() {
       if (String(group.dataset.chapterKey) !== String(PRINT_CHAPTER_KEY)) group.remove();
     }
   }
-  preparePrintHierarchy();
-  preparePrintEntryFlow();
-  preparePrintIllustrationWrapping();
+  preparePrintHierarchy(three);
+  if (three) prepareCrossoverThreeColumn(el.wordList);
+  else {
+    preparePrintEntryFlow();
+    preparePrintIllustrationWrapping();
+  }
   document.querySelectorAll("[data-haystack]").forEach((node) => node.removeAttribute("data-haystack"));
   document.querySelectorAll(".speak-btn, .copy-link-btn, .blank-toggle").forEach((node) => {
     if (node.classList.contains("blank-toggle")) node.replaceWith(document.createTextNode(node.textContent || ""));
@@ -2454,14 +2497,25 @@ async function printWholeBook() {
     printPrepared = true;
     setPrintProgress(40, "印刷用データの読み込み完了");
 
+    const three = usesCrossoverThreeColumns(listId, PRINT_PART);
+    const native = PRINT_PART === "all" || (three && PRINT_PART === "chapter");
     document.body.classList.add("is-printing-book");
-    document.body.dataset.printEngine = PRINT_PART === "all" ? "native" : "paged";
-    prepareLightweightPrintDom();
+    document.body.dataset.printEngine = native ? "native" : "paged";
+    if (three) document.documentElement.dataset.theme = "light";
+    prepareLightweightPrintDom(three);
+    if (three && PRINT_PART === "chapter") {
+      const chapter = state.chapters.find(item => String(item.key) === String(PRINT_CHAPTER_KEY));
+      const sectionKeySet = new Set(sectionKeys);
+      const sections = state.sections.filter(item => sectionKeySet.has(String(item.key)));
+      const firstGroup = el.wordList.querySelector(".section-group");
+      const color = firstGroup ? getComputedStyle(firstGroup).getPropertyValue("--chapter-color-deep").trim() : "";
+      installCrossoverChapterMarginRule(document, normalizedPrintPageSize(el.printPageSize.value), PRINT_PAGE_DIMENSIONS, chapter, sections, color);
+    }
     setPrintProgress(45, "印刷レイアウトを準備中");
     if (document.fonts?.ready) await document.fonts.ready;
     await prepareIllustrationsForPrint(document);
     await waitForPrintLayout();
-    if (PRINT_PART !== "all") {
+    if (!native) {
       await loadPagedJs();
       registerPagedProgressHandler(sectionKeys);
       setPrintProgress(48, `ページを組版中（${PRINT_PAGE_SIZE_LABELS[normalizedPrintPageSize(el.printPageSize.value)]}）`);

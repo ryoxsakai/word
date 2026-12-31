@@ -8,6 +8,7 @@ on:
       - '.github/tests/vector-badges.browser.mjs'
       - '.github/tests/viewer-navigation.integration.mjs'
       - '.github/tests/print-pagination.browser.mjs'
+      - '.github/tests/print-three-column.browser.mjs'
       - '.github/workflows/print-pagination.yml'
   workflow_dispatch: {}
 permissions:
@@ -26,3 +27,4 @@ jobs:
       - run: node .github/tests/viewer-navigation.integration.mjs
       - run: node .github/tests/vector-badges.browser.mjs
       - run: node .github/tests/print-pagination.browser.mjs
+      - run: node .github/tests/print-three-column.browser.mjs

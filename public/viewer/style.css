@@ -2506,3 +2506,201 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
 .notes-block:has(> .vector-note-badge) { align-items: flex-start; line-height: 1.5; }
 .notes-block > .vector-note-badge { margin-top: .1em; }
 .derivative-sense .pos-badge.vector-badge { vertical-align: -.2em; transform: none; }
+
+/* Approved 2026-09-28 Crossover three-column booklet, using current badges,
+   markup, illustration URLs and print settings. Dedicated print DOM only. */
+@media print {
+  .word-list.print-three-column {
+    --cv-print-rule: #87a4b4;
+    --cv-print-detail-size: 0.7rem;
+    --cv-print-cell-padding: 3mm;
+    --cv-print-number-inset: 12mm;
+    max-width: none;
+    padding: 0;
+  }
+  .word-list.print-three-column * { letter-spacing: 0 !important; }
+  body[data-print-page-size="a5"] .word-list.print-three-column {
+    --cv-print-cell-padding: 2mm;
+    --cv-print-number-inset: 10mm;
+  }
+  .word-list.print-three-column .entry {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 4fr);
+    gap: 0;
+    padding: 0;
+    overflow: visible;
+    break-inside: auto;
+    page-break-inside: auto;
+    border-bottom: 1px dashed var(--border);
+  }
+  body[data-print-pagination="section"] .word-list.print-three-column .entry {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .word-list.print-three-column .entry > div { min-width: 0; overflow-wrap: anywhere; }
+  .word-list.print-three-column .cv-print-main {
+    position: relative;
+    padding: 2mm var(--cv-print-cell-padding) 2mm var(--cv-print-number-inset);
+    border-right: 1px solid var(--cv-print-rule);
+  }
+  .word-list.print-three-column .cv-print-main::before {
+    content: "";
+    position: absolute;
+    left: 5mm;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--cv-print-rule);
+  }
+  .word-list.print-three-column .entry-no {
+    position: absolute;
+    top: 2mm;
+    left: 0;
+    width: 10mm;
+    min-height: 6.5mm;
+    padding: 0 0.1mm;
+    line-height: 1.15;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .word-list.print-three-column .entry-no[data-digits="4"] { font-size: .92rem; }
+  .word-list.print-three-column .entry-no[data-digits="5"],
+  .word-list.print-three-column .entry-no[data-digits="6"] { font-size: .72rem; }
+  body[data-print-page-size="a5"] .word-list.print-three-column .entry-no { width: 8.6mm; font-size: .82rem; }
+  /* Keep four-digit boxes inside the A5 rail even with wider fallback fonts. */
+  body[data-print-page-size="a5"] .word-list.print-three-column .entry-no[data-digits="4"] { font-size: .7rem; }
+  body[data-print-page-size="a5"] .word-list.print-three-column .entry-no[data-digits="5"],
+  body[data-print-page-size="a5"] .word-list.print-three-column .entry-no[data-digits="6"] { font-size: .55rem; }
+  .word-list.print-three-column .entry-head {
+    position: static;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0.25mm 1.5mm;
+    margin-bottom: 0.9mm;
+    break-after: avoid-page;
+    page-break-after: avoid;
+  }
+  .word-list.print-three-column .headword { font-size: 1.5rem; line-height: 1.15; }
+  .word-list.print-three-column .pron { font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .word-list.print-three-column .cv-print-badges {
+    display: flex; flex: 0 0 100%; flex-wrap: wrap; align-items: center;
+    gap: 1mm; min-height: 2.88mm; margin-top: 0.5mm;
+  }
+  .word-list.print-three-column .cv-print-badges .vector-pill-badge { font-size: .61rem; }
+  .word-list.print-three-column .sense-line {
+    gap: .35rem;
+    --sense-row-height: calc(0.98rem * var(--print-line-height, 1.5) * .787);
+  }
+  .word-list.print-three-column .sense-line:not(.sense-primary) {
+    --sense-row-height: calc(0.85rem * var(--print-line-height, 1.5) * .787);
+  }
+  .word-list.print-three-column .cv-print-main > .sense-line + .sense-line { margin-top: .55mm; }
+  .word-list.print-three-column .sense-items { row-gap: .1rem; }
+  .word-list.print-three-column .sense-line > .pos-badge { margin-top: 0; transform: none; }
+  .word-list.print-three-column .sense-line > .sense-meaning,
+  .word-list.print-three-column .sense-line > .sense-items,
+  .word-list.print-three-column .sense-line > .sense-with-pron { top: 0; }
+  .word-list.print-three-column .sense-line,
+  .word-list.print-three-column .notes-block {
+    break-inside: auto;
+    page-break-inside: auto;
+    orphans: 1;
+    widows: 1;
+  }
+  .word-list.print-three-column .sense-item {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .word-list.print-three-column .cv-print-phrases {
+    padding: 2mm var(--cv-print-cell-padding);
+    border-right: 1px solid var(--cv-print-rule);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .word-list.print-three-column .entry[data-print-parity="odd"] .cv-print-phrases {
+    background: color-mix(in srgb, var(--chapter-color) 3%, white);
+  }
+  .word-list.print-three-column .entry[data-print-parity="even"] .cv-print-phrases {
+    background: color-mix(in srgb, var(--chapter-color) 12%, white);
+  }
+  .word-list.print-three-column .cv-print-phrases .example-list { display: block; margin: 0; }
+  .word-list.print-three-column .example-line {
+    display: grid;
+    grid-template-columns: 0.9em minmax(0, 1fr);
+    column-gap: 0.3em;
+    padding: 0;
+    align-items: baseline;
+    font-size: .9rem;
+    line-height: var(--print-line-height,1.5);
+    min-width: 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .word-list.print-three-column .example-line + .example-line { margin-top: .65mm; }
+  .word-list.print-three-column .example-line > .bullet { position: static; grid-column: 1; grid-row: 1; align-self: baseline; }
+  .word-list.print-three-column .example-line > .example-phrase { grid-column: 2; grid-row: 1; font-size: 1rem; }
+  .word-list.print-three-column .example-line > .example-translation {
+    display: block;
+    grid-column: 2;
+    grid-row: 2;
+    margin-left: 0;
+    font-size: var(--cv-print-detail-size);
+    line-height: var(--print-line-height,1.5);
+  }
+  /* Keep square outlines as closed vector borders even near page breaks. */
+  .word-list.print-three-column .example-line > .bullet.hollow:has(svg) {
+    width: .7em; height: .7em; box-sizing: border-box; border: .65pt solid var(--text-muted);
+    background: white; color: var(--text-muted); transform: translateY(-.03em);
+  }
+  .word-list.print-three-column .example-line > .bullet.hollow.phrase-first:has(svg) {
+    border-color: var(--text-muted); background: white;
+  }
+  .word-list.print-three-column .example-line > .bullet.hollow > svg { display: none; }
+  .word-list.print-three-column .cv-print-detail { padding: 2mm 0 2mm var(--cv-print-cell-padding); }
+  .word-list.print-three-column .cv-print-detail::after { content: ""; display: block; clear: both; }
+  .word-list.print-three-column .cv-print-detail .entry-illustration {
+    float: right;
+    width: 25mm;
+    max-width: 35%;
+    margin: 0 0 2mm 2mm;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .word-list.print-three-column .cv-print-detail .entry-illustration img { background: white; }
+  .word-list.print-three-column .cv-print-detail .entry-notes { margin: 0; clear: none; }
+  .word-list.print-three-column .entry-notes > * + * { margin-top: 1.05mm; }
+  .word-list.print-three-column .notes-block {
+    display: block;
+    position: relative;
+    padding-left: 2.2em;
+    font-size: var(--cv-print-detail-size);
+    line-height: var(--print-line-height,1.5);
+  }
+  .word-list.print-three-column .notes-block > .notes-label {
+    position: absolute;
+    left: 0;
+    top: -.1em;
+    margin: 0;
+  }
+  .word-list.print-three-column .notes-content { display: inline; overflow-wrap: anywhere; }
+  .word-list.print-three-column .notes-label.memo-badge { background: transparent !important; }
+  .word-list.print-three-column .notes-label.memo-badge > svg { height: 1em; width: 1em; }
+  .word-list.print-three-column .pos-badge.derivative-pos { display: inline-flex; transform: none; vertical-align: -.12em; }
+  .word-list.print-three-column .chapter-divider { min-height: 16mm; margin-bottom: 3mm; padding: 3.5mm 4mm 3.5mm 0; }
+  .word-list.print-three-column .section-divider { padding: 1.5mm 0; margin-top: 2mm; background: white; }
+  .word-list.print-three-column .section-entries > .label-divider {
+    padding-left: 0; break-after: avoid-page; page-break-after: avoid;
+  }
+  .word-list.print-three-column .section-entries > .label-divider + .entry {
+    break-before: avoid-page; page-break-before: avoid;
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  .word-list.print-three-column .section-entries > .entry.cv-print-section-first,
+  .word-list.print-three-column .section-entries > .label-divider + .entry { border-top: 1px dashed var(--border); }
+  .word-list.print-three-column .section-entries { border-bottom: 1px dashed var(--border); min-height: 0; }
+  body[data-print-pagination="standard"][data-print-part="all"] .word-list.print-three-column .section-group.has-chapter-divider:not(:first-child),
+  body[data-print-pagination="standard"][data-print-part="all-paged"] .word-list.print-three-column .section-group.has-chapter-divider:not(:first-child) {
+    break-before: page; page-break-before: always;
+  }
+}
