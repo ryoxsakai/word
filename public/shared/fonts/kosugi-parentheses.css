@@ -18,3 +18,23 @@
   src: url("./kosugi-parentheses.woff2") format("woff2");
   unicode-range: U+0028-0029;
 }
+
+
+/* Only memo content opts into the slash and Japanese corner quotation marks.
+   The separate subset prevents accidental use in ordinary text and IPA. */
+@font-face {
+  font-family: "Kosugi Memo Punctuation";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./kosugi-memo-punctuation.woff2") format("woff2");
+  unicode-range: U+002F, U+300C-300D;
+}
+@font-face {
+  font-family: "Kosugi Memo Punctuation";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./kosugi-memo-punctuation.woff2") format("woff2");
+  unicode-range: U+002F, U+300C-300D;
+}

@@ -6,6 +6,7 @@ on:
       - 'public/viewer/**'
       - 'public/shared/vector-badge*.js'
       - 'public/shared/fonts/kosugi-parentheses*'
+      - 'public/shared/fonts/kosugi-memo-punctuation*'
       - 'public/shared/markup.js'
       - '.github/tests/vector-badges.browser.mjs'
       - '.github/tests/parentheses-font.browser.mjs'

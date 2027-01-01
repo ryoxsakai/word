@@ -7,6 +7,7 @@ import {
   createAutoCrossRefRenderer,
   renderMarkup,
   renderEtymologyMarkup,
+  renderMeaningMarkup,
   renderDerivativeWordMarkup,
   renderWordListMarkup,
   stripMarkup,
@@ -403,3 +404,9 @@ assert.match(memoWithLink, /data-headword="root（原形）"/);
 assert.match(memoWithLink, /語根\(例\)/);
 assert.equal(explicitMemo('https://example.com/path(a) （参照）'), 'https://example.com/path(a) (参照)');
 console.log('Compact etymology and half-width memo typography passed');
+
+// Meaning-only half-width display preserves stored gloss and markup targets.
+assert.equal(renderMeaningMarkup('（損害など）を被る'), '(損害など)を被る');
+assert.equal(renderMeaningMarkup('[bold]（補足）[/bold]'), '<strong>(補足)</strong>');
+assert.equal(renderMarkup('（損害など）を被る'), '（損害など）を被る');
+console.log('Meaning display parentheses passed; generic markup unchanged');

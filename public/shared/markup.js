@@ -193,6 +193,26 @@ function compactEtymologySpacing(html) {
   }).join("");
 }
 
+// Meaning display preserves the original stored gloss and reference attributes.
+export function renderMeaningMarkup(raw, opts = {}) {
+  return normalizeRenderedParentheses(renderMarkup(raw, opts));
+}
+
+// An older immutable chapter can still be open while a renderer rebuild runs.
+// Normalize only the visible text nodes within meaning fields, preserving
+// reference event handlers, attributes and the original data source.
+export function normalizeMeaningTypography(root) {
+  if (!root?.querySelectorAll) return;
+  for (const field of root.querySelectorAll('.sense-meaning, .derivative-meaning')) {
+    if (!/[（）]/u.test(field.textContent)) continue;
+    const walk = field.ownerDocument.createTreeWalker(field, 4); // SHOW_TEXT
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      const text = normalizeRenderedParentheses(node.nodeValue);
+      if (text !== node.nodeValue) node.nodeValue = text;
+    }
+  }
+}
+
 export function renderEtymologyMarkup(raw, opts = {}) {
   return compactEtymologySpacing(normalizeRenderedParentheses(renderMarkup(raw, opts)));
 }

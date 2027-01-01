@@ -1,4 +1,4 @@
-import {renderMarkup,renderEtymologyMarkup,escapeHtml,renderWordListMarkup,renderDerivativeWordMarkup} from '../shared/markup.js';
+import {renderMarkup,renderMeaningMarkup,renderEtymologyMarkup,escapeHtml,renderWordListMarkup,renderDerivativeWordMarkup} from '../shared/markup.js';
 import {renderStressedSpelling} from '../shared/spelling-stress.js';
 import {formatPronunciationWithAccents} from '../shared/pronunciation.js';
 import {effectiveCefrLevel,cefrLevelClass,eikenExGrade,eikenEstimateGrade,eikenExBadgeLabel} from '../shared/learning-tags.js';
@@ -94,7 +94,7 @@ function renderExampleHtml(ex) {
       const meaningHtml = (s) => {
         const meaning = edit && !String(s.meaning || "").trim()
           ? empty(`senses.${s._index}.meaning`, "意味を入力", "sense-meaning")
-          : `<span class="sense-meaning"${ed(`senses.${s._index}.meaning`)}>${renderMarkup(s.meaning, { resolve: resolveRef })}</span>`;
+          : `<span class="sense-meaning"${ed(`senses.${s._index}.meaning`)}>${renderMeaningMarkup(s.meaning, { resolve: resolveRef })}</span>`;
         const ipa = formatPronunciationWithAccents((s.pronunciation || "").trim().replace(/^[/／]+|[/／]+$/g, "").trim());
         if (!ipa) return meaning;
         return `<span class="sense-with-pron">${meaning}<span class="pronunciation-inline sense-pron"${ed(`senses.${s._index}.pronunciation`)}>/${escapeHtml(ipa)}/</span></span>`;
@@ -149,7 +149,7 @@ function renderExampleHtml(ex) {
         .map((group) => {
           const senses = group.senses
             .map(
-              (sense) => `<span class="derivative-sense"${edit ? ` data-derivative-index="${sense.index}"` : ""}>${sense.pos ? `<span class="pos-badge derivative-pos"${edit ? ` data-edit-derivative-pos="${sense.index}"` : ""}>${escapeHtml(sense.pos)}</span>` : selected ? `<span class="pos-badge derivative-pos edit-empty-badge" data-edit-derivative-pos="${sense.index}">品詞</span>` : ""}${sense.meaning ? `<span class="derivative-meaning"${ed(`derivatives.${sense.index}.meaning`)}>${renderMarkup(sense.meaning, { resolve: resolveRef })}</span>` : selected ? empty(`derivatives.${sense.index}.meaning`, "意味を入力", "derivative-meaning") : ""}</span>`
+              (sense) => `<span class="derivative-sense"${edit ? ` data-derivative-index="${sense.index}"` : ""}>${sense.pos ? `<span class="pos-badge derivative-pos"${edit ? ` data-edit-derivative-pos="${sense.index}"` : ""}>${escapeHtml(sense.pos)}</span>` : selected ? `<span class="pos-badge derivative-pos edit-empty-badge" data-edit-derivative-pos="${sense.index}">品詞</span>` : ""}${sense.meaning ? `<span class="derivative-meaning"${ed(`derivatives.${sense.index}.meaning`)}>${renderMeaningMarkup(sense.meaning, { resolve: resolveRef })}</span>` : selected ? empty(`derivatives.${sense.index}.meaning`, "意味を入力", "derivative-meaning") : ""}</span>`
             )
             .join("");
           const wordHtml = edit && !String(group.word || "").trim()

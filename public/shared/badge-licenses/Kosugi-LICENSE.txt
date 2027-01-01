@@ -2,6 +2,7 @@ Kosugi Regular, Version 4.002
 Copyright 2010 The Kosugi Project Authors (https://github.com/googlefonts/kosugi)
 Extracted and scaled glyph outlines used in vector-badge-glyphs.js.
 Subset to U+0028 and U+0029 as kosugi-parentheses.woff2 (other glyphs removed).
+Subset to U+002F, U+300C, and U+300D as kosugi-memo-punctuation.woff2 (other glyphs removed).
 
 
                                  Apache License
