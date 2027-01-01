@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { chromium } from "playwright";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const css = await readFile(path.join(root, "public/viewer/style.css"), "utf8");
+const moduleSource = await readFile(path.join(root, "public/viewer/print-idioms.js"), "utf8");
+const dimensions = {a4:"210mm 297mm", b5:"182mm 257mm", a5:"148mm 210mm"};
+const icon = '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M2 2h20v20H2z"/></svg>';
+const svg = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><circle cx="40" cy="40" r="30" fill="none" stroke="#123b63" stroke-width="3"/></svg>');
+const phrase = i => i % 5 === 0 ? 'as ＋形容詞＋ a 名詞 as ever lived / as long as the circumstances permit' : 'not so much A as B';
+const section = (i, start, heading) => `<section class="section-group chapter-tone-${i<3?1:2}${heading?" has-chapter-divider":""}">${heading?`<div class="chapter-divider" id="chapter-${i}"><div class="chapter-title-row">Chapter ${i<3?1:2}　構文</div></div>`:""}<div class="group-divider" id="group-${i}">Group ${i}</div><div class="section-divider" id="section-${i}">Section ${i}　比較・条件</div><div class="idiom-entries">${Array.from({length:12},(_,k)=>{const n=start+k;return (k===0||k===7?`<div class="label-divider" id="label-${n}">Label ${n}</div>`:"")+`<article id="idiom-${n}" data-idiom-no="${n}" class="entry idiom-entry"><div class="entry-no idiom-no">${n}</div><div class="entry-body">${n%3===0?`<figure class="entry-illustration"><img src="${svg}" alt="絵${n}" width="80" height="80"/></figure>`:""}<div class="entry-head"><h3 class="headword idiom-phrase">ENTRY_${n} ${phrase(n)}</h3></div><div class="entry-content"><div class="entry-card"><div class="idiom-sense"><div class="sense-line"><span class="sense-item"><span class="sense-meaning">訳${n}：長い和訳を含む条件や比較の表現を学ぶ。</span></span></div></div>${n%4===0?`<div class="idiom-sense"><div class="sense-line"><span class="sense-item"><span class="sense-number">${icon}</span><span class="sense-meaning">第二語義${n}</span></span></div></div>`:""}<div class="entry-notes"><div class="notes-block notes-memo"><span class="notes-label memo-badge">${icon}</span><span class="notes-content"><strong>注${n}</strong> この語法と比較表現を参照。 <a class="idiom-ref" href="#idiom-1">参照${n}</a> ${n%5===0?'長いメモが続く。'.repeat(14):''} END_${n}</span></div></div></div></div></div></article>`}).join("")}</div></section>`;
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:["--no-sandbox","--disable-dev-shm-usage"]});
+try {
+  for(const size of ["a4","b5","a5"]) {
+    const page = await browser.newPage({viewport:{width:Math.floor(({a4:210,b5:182,a5:148}[size]-24)*96/25.4),height:1024}});
+    await page.emulateMedia({media:"print"});
+    await page.setContent(`<!doctype html><html lang="ja"><head><style>${css}</style></head><body class="is-printing-book" data-print-pagination="standard" data-print-page-size="${size}"><main id="idiomList" class="word-list idiom-list view-panel is-active">${section(1,1,true)}${section(2,13,false)}${section(3,25,true)}</main><main id="wordList"><article id="word-unchanged">word content</article></main></body></html>`);
+    await page.addScriptTag({content:moduleSource.replace("export function prepareCompactIdiomPrint","window.prepareCompactIdiomPrint = function")});
+    const result = await page.evaluate(async dimensions => {
+      await document.fonts.ready;
+      const panel = document.getElementById("idiomList");
+      const before = [...panel.querySelectorAll(".idiom-entry")];
+      const texts = before.map(e=>e.innerHTML);
+      const other = document.getElementById("wordList").outerHTML;
+      window.prepareCompactIdiomPrint(panel,document.body.dataset.printPageSize,dimensions);
+      window.prepareCompactIdiomPrint(panel,document.body.dataset.printPageSize,dimensions);
+      const after = [...panel.querySelectorAll(".idiom-entry")];
+      return {
+        count:after.length, sameNodes:before.every((e,i)=>e===after[i]), sameContent:after.every((e,i)=>e.innerHTML===texts[i]), otherUnchanged:document.getElementById("wordList").outerHTML===other,
+        chapters:panel.querySelectorAll(".cv-idiom-print-chapter").length,
+        headings:panel.querySelectorAll(".cv-idiom-heading-keep").length,
+        columns:[...panel.querySelectorAll(".cv-idiom-print-columns")].map(e=>getComputedStyle(e).columnCount),
+        images:[...panel.querySelectorAll("img")].map(i=>({loaded:i.complete&&i.naturalWidth>0,width:i.getBoundingClientRect().width})),
+        overflow:after.filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>e.id),
+        refs:panel.querySelectorAll(".idiom-ref").length,
+        svg:panel.querySelectorAll(".notes-label svg,.sense-number svg").length
+      };
+    },dimensions);
+    assert.equal(result.count,36); assert.ok(result.sameNodes&&result.sameContent&&result.otherUnchanged);
+    assert.equal(result.chapters,2); assert.equal(result.headings,6);
+    assert.deepEqual(result.columns,["2","2"]);
+    assert.equal(result.images.length,12); assert.ok(result.images.every(i=>i.loaded&&i.width<=12*96/25.4+1));
+    assert.deepEqual(result.overflow,[]);assert.equal(result.refs,36);assert.equal(result.svg,45);
+    const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
+    assert.ok(pdf.subarray(0,4).toString()==="%PDF");
+    if(process.env.IDIOM_TEST_OUTPUT){await mkdir(process.env.IDIOM_TEST_OUTPUT,{recursive:true});await writeFile(path.join(process.env.IDIOM_TEST_OUTPUT,`synthetic-${size}.pdf`),pdf);}
+    await page.close();
+    console.log(size,JSON.stringify(result));
+  }
+} finally {await browser.close();}

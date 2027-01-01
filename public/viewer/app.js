@@ -1,3 +1,4 @@
+import { prepareCompactIdiomPrint } from "./print-idioms.js";
 import { prepareCrossoverThreeColumn, distributeCrossoverPrintPhrases, alignCrossoverHeadwordNumbers, installCrossoverChapterMarginRule, ensurePrintLayoutControl } from "./print-three-column.js";
 import { readingPosition, alignReadingWord } from "../shared/reading-position.js";
 import {hasEmbeddedChapter,staticBootstrap,staticChapterHtml,staticChapterDescriptor,applyStaticWordChapter,clearStaticChapterCache,activeStaticBootstrap,restoreStaticBootstrap,staticVersion,sameListVersion,adoptStaticVersion,revisionPath,staticSectionCacheToken} from './static-client.js';
@@ -2386,6 +2387,7 @@ function preparePrintEntryFlow() {
   if (document.body.dataset.printPagination === "section") return;
   const columns = boundedIntegerPrintSetting(el.printExampleColumns.value, 2, 1, 3);
   for (const entry of document.querySelectorAll(".entry")) {
+    if (entry.closest(".print-idioms-compact")) continue;
     const number = entry.querySelector(":scope > .entry-no");
     const head = entry.querySelector(".entry-head");
     // 番号を見出しと同じ改ページ不可の行に入れ、背景だけの断片も残さない。
@@ -2402,7 +2404,7 @@ function preparePrintEntryFlow() {
   }
 }
 
-function prepareLightweightPrintDom(three = false) {
+function prepareLightweightPrintDom(three = false, compactIdioms = false) {
   document.body.dataset.printPart = PRINT_PART;
   if (["index", "all", "all-paged"].includes(PRINT_PART) && !state.indexRendered) renderAlphabeticalIndex();
 
@@ -2431,6 +2433,7 @@ function prepareLightweightPrintDom(three = false) {
     }
   }
   preparePrintHierarchy(three);
+  if (compactIdioms) prepareCompactIdiomPrint(el.idiomList, normalizedPrintPageSize(el.printPageSize.value), PRINT_PAGE_DIMENSIONS);
   if (three) prepareCrossoverThreeColumn(el.wordList);
   else {
     preparePrintEntryFlow();
@@ -2506,11 +2509,12 @@ async function printWholeBook() {
     setPrintProgress(40, "印刷用データの読み込み完了");
 
     const three = usesCrossoverThreeColumns(listId, PRINT_PART);
-    const native = PRINT_PART === "all" || (three && PRINT_PART === "chapter");
+    const compactIdioms = listId === CROSSOVER_LIST_ID && ["idioms", "all"].includes(PRINT_PART);
+    const native = compactIdioms || PRINT_PART === "all" || (three && PRINT_PART === "chapter");
     document.body.classList.add("is-printing-book");
     document.body.dataset.printEngine = native ? "native" : "paged";
-    if (three) document.documentElement.dataset.theme = "light";
-    prepareLightweightPrintDom(three);
+    if (three || compactIdioms) document.documentElement.dataset.theme = "light";
+    prepareLightweightPrintDom(three, compactIdioms);
     if (three && PRINT_PART === "chapter") {
       const chapter = state.chapters.find(item => String(item.key) === String(PRINT_CHAPTER_KEY));
       const sectionKeySet = new Set(sectionKeys);
