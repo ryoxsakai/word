@@ -14,7 +14,8 @@
       "aboveBaselineMm": 17.428,
       "belowBaselineMm": 0.342,
       "sha256": "a6904155fac7e19e53e84b9b67d528ad35e2f1750f536a9eb5d4c366532af393",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "pretend"
     },
     {
       "id": "fishing",
@@ -44,7 +45,8 @@
       "aboveBaselineMm": 20.705,
       "belowBaselineMm": 0.477,
       "sha256": "953ed276c098a8fa5d296db05d63f4c281d343dd8970bcb881eb7ebc0d989fb8",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "unfortunate"
     },
     {
       "id": "kick-scooter",
@@ -59,7 +61,8 @@
       "aboveBaselineMm": 12.557,
       "belowBaselineMm": 0.347,
       "sha256": "aa95b659a97bf7ee4fa80098f19b440cea1af7dc6a1e993fa6d576813fd4e63c",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "postpone"
     },
     {
       "id": "balloon-pump",
@@ -74,7 +77,8 @@
       "aboveBaselineMm": 12.28,
       "belowBaselineMm": 0.268,
       "sha256": "7fb73d07c3d44f6f6124274f25408e7fe56536899f9a2ad8b8362391b0036173",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "delight"
     },
     {
       "id": "brick-stack",
@@ -89,7 +93,8 @@
       "aboveBaselineMm": 9.998,
       "belowBaselineMm": 0.254,
       "sha256": "d008e77e298d17c217f83db981d20e8391deee0acb04ccf347d61cf8ea5c2495",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "stop"
     },
     {
       "id": "accordion",
@@ -104,7 +109,8 @@
       "aboveBaselineMm": 18.271,
       "belowBaselineMm": 0.293,
       "sha256": "735bcad5f6d59467dadf834cddd741af0b78b004d0d4833f2a5ba4aec52ff121",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "regret"
     },
     {
       "id": "shoelace",
@@ -119,7 +125,8 @@
       "aboveBaselineMm": 15.034,
       "belowBaselineMm": 0.839,
       "sha256": "dae61ee8892085c0c837ce45cd961a5eb525e2c01926ecdde1939ac9c5845d07",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "hate"
     },
     {
       "id": "teacup-balance",
@@ -134,7 +141,8 @@
       "aboveBaselineMm": 18.934,
       "belowBaselineMm": 0.471,
       "sha256": "94d234d34463af9534c31aca959904f0b1594ee2379fbcb62fbf1fd0eaac5c37",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "tempt"
     },
     {
       "id": "bookshelf",
@@ -149,7 +157,8 @@
       "aboveBaselineMm": 10.446,
       "belowBaselineMm": 0.543,
       "sha256": "7e2fed115e8b261c694957b0b63ef1b446efda47a80dcd1c7fa20e7745f2cd09",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "try"
     },
     {
       "id": "pawprint-magnifier",
@@ -164,7 +173,8 @@
       "aboveBaselineMm": 9.383,
       "belowBaselineMm": 0.602,
       "sha256": "89d191e72832449e27af4da961f172bd1d9c33714f93bd1f144cb65c35bfdc5c",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "compel"
     },
     {
       "id": "paper-airplane",
@@ -179,7 +189,8 @@
       "aboveBaselineMm": 10.202,
       "belowBaselineMm": 0.541,
       "sha256": "087c0b4d554c256ccee37c2dd3986333a4bde6eb920bcf22e1349ee8c6a85dc0",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "get"
     },
     {
       "id": "tiny-drum",
@@ -194,7 +205,8 @@
       "aboveBaselineMm": 9.903,
       "belowBaselineMm": 0.625,
       "sha256": "7f842402caca76b9d664b4cce5b3283c63da547b1a1aa194cb76b1114701e295",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "matter"
     },
     {
       "id": "soap-bubbles",
@@ -209,7 +221,8 @@
       "aboveBaselineMm": 10.263,
       "belowBaselineMm": 0.623,
       "sha256": "1d3f757923e03d81bc9c381109205c4ac9fd2a9c952f69f2561cbff456386428",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "persuade"
     },
     {
       "id": "landscape-sketch",
@@ -224,7 +237,8 @@
       "aboveBaselineMm": 9.73,
       "belowBaselineMm": 0.439,
       "sha256": "45ba1752a39c6025a0f270a6d7afed8ca22450851a39b1c13bbc74d65ecd48a9",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "verify"
     },
     {
       "id": "butterfly-observer",
@@ -239,7 +253,8 @@
       "aboveBaselineMm": 9.224,
       "belowBaselineMm": 0.434,
       "sha256": "05c5ffbc8990d3ffdb277fe6733bb3d33c90549a2368be7e8ff5a325671ccec7",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "living"
     },
     {
       "id": "small-telescope",
@@ -254,7 +269,8 @@
       "aboveBaselineMm": 10.88,
       "belowBaselineMm": 0.68,
       "sha256": "4a0f14cd4066576bd0eb296f14983bee74e0a2d87902a4dc78d5c5c0b73e9739",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "finish"
     },
     {
       "id": "turning-cogwheel",
@@ -269,7 +285,8 @@
       "aboveBaselineMm": 10.256,
       "belowBaselineMm": 0.446,
       "sha256": "3692ec41e514a1519cfd1c4855e773a26b7d02fe7a5ba6860f6135909d9dbd15",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "enable"
     },
     {
       "id": "snowman-hat",
@@ -284,7 +301,8 @@
       "aboveBaselineMm": 10.086,
       "belowBaselineMm": 0.586,
       "sha256": "924e3adf3341d1849e546ddd8039f4f0fe077c371a9f4c5d20b76ffa0687d607",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "disgust"
     },
     {
       "id": "pinwheel",
@@ -314,7 +332,8 @@
       "aboveBaselineMm": 9.5,
       "belowBaselineMm": 0.371,
       "sha256": "c7e2358c638ff360becf46384ce795f74075b38730c37e9190ddf08e536d2da8",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "deem"
     },
     {
       "id": "reading-map",
@@ -374,7 +393,8 @@
       "aboveBaselineMm": 10.882,
       "belowBaselineMm": 0.425,
       "sha256": "888fb01c2b275b9f93234840de238950f5b9859e79c4046b7e0ca9ac8bfbb41b",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "utter"
     },
     {
       "id": "sweeping-leaves",
@@ -404,7 +424,8 @@
       "aboveBaselineMm": 9.466,
       "belowBaselineMm": 0.392,
       "sha256": "94fa68cfd008052c61d97fe4f45a00babf1d54ceee9478be3cae7481dd030d2a",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "motivate"
     },
     {
       "id": "tortoise-race",
