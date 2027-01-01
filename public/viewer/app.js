@@ -22,6 +22,7 @@ import { VIEWER_API_BASE } from "../shared/config.js";
 import { idiomRelationLabel, idiomSelectionSearchText } from "../shared/idiom-selection-relations.js";
 import { buildAlphabeticalIndexEntries } from "../shared/word-index.js";
 import { groupIndexEntriesByLetter, renderIndexGroupsHtml } from "./index-layout.js";
+import { selectCrossoverPrintIndex } from "./index-print-selection.js";
 import { renderStressedSpelling } from "../shared/spelling-stress.js";
 import { formatPronunciationWithAccents } from "../shared/pronunciation.js";
 import { CEFR_LEVELS, cefrLevelClass, effectiveCefrLevel, matchLearningLevel } from "../shared/learning-tags.js";
@@ -971,9 +972,11 @@ function renderIndexEntryHtml(e) {
 }
 
 function renderAlphabeticalIndex() {
-  const entries = buildAlphabeticalIndex();
   const balancedPrint = state.currentListId === CROSSOVER_LIST_ID && PRINT_BOOK_MODE &&
     ["index", "all", "all-paged"].includes(PRINT_PART);
+  const completeEntries = buildAlphabeticalIndex();
+  const entries = balancedPrint ? selectCrossoverPrintIndex(completeEntries,
+    (state.idiomGroups || []).flatMap(chapter => chapter.sections.flatMap(section => section.items))) : completeEntries;
   el.indexList.classList.toggle("print-index-balanced", balancedPrint);
   if (entries.length === 0) {
     el.indexList.innerHTML = '<p class="index-empty">単語がまだ登録されていません。</p>';
