@@ -26,7 +26,7 @@ try {
   assert.ok(links.every(n=>n.href==='#word-talk'&&n.text.endsWith('(no.123-2)')&&n.visible),mode);
   assert.equal(await page.locator('mark').textContent(),'talk about');
   assert.equal(await page.locator('.notes-etymology .notes-content').textContent(),'port(運ぶ)',mode);
-  assert.match(await memo.textContent(),/（原文）/,mode);
+  assert.match(await memo.textContent(),/\(原文\)/,mode);
   await page.close();
  }
  console.log('Phrase link DOM: mobile viewing and standard/compact/section print preparation passed');
