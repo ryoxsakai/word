@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "illustrations": [
+    {
+      "id": "helmet-shovel",
+      "anchorWordId": "last",
+      "file": "helmet-shovel.webp",
+      "baseline": 0.826,
+      "widthMm": 19,
+      "description": "安全帽とスコップを持って穴から顔を出す人物"
+    }
+  ]
+}
