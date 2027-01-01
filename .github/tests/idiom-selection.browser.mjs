@@ -65,6 +65,12 @@ try{
  if(total>100){await page.click('#next');assert.equal(await page.locator('.selection-number').first().textContent(),'101');await page.click('#previous');}
  await page.click('#share');await page.waitForSelector('#sharedDialog[open]');assert.match(await page.locator('#shareText').inputValue(),/入れる 1件、入れない 1件/);
  assert.equal(sharedRevision,revision);await page.click('#closeDialog');
+ // A share-only stale CAS has no pending rows to reapply: reload must clear the block.
+ revision++;await page.click('#share');await page.waitForFunction(()=>document.getElementById('status').textContent.includes('更新を検出'));
+ assert.equal(await page.locator('#share').isDisabled(),true);assert.equal(await page.locator('#recover').isVisible(),false);
+ await page.click('#reload');await settle(page);assert.equal(await page.locator('#share').isDisabled(),false);
+ await page.click('#share');await page.waitForSelector('#sharedDialog[open]');assert.equal(sharedRevision,revision);await page.click('#closeDialog');
+
  await page.locator('.selection-tools summary').click();
  const d=page.waitForEvent('download');await page.click('#exportCsv');const csv=await readFile(await (await d).path(),'utf8');assert(csv.includes('stable_id'));assert.equal(csv.trim().split('\r\n').length,total+1);
  const jd=page.waitForEvent('download');await page.click('#exportJson');const j=JSON.parse(await readFile(await (await jd).path(),'utf8'));assert.equal(j.rows.length,total);assert.equal(j.rows[0].state,'include');
