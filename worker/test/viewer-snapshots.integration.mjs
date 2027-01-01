@@ -268,7 +268,7 @@ try {
  // Renderer-only upgrade: existing R2 HTML was built by an older renderer.
  // The first read serves the intact old publication and queues a single rebuild.
  const beforeRenderer=manifest.rendererVersion;
- assert.equal(beforeRenderer,'section-color-memo-v6');
+ assert.equal(beforeRenderer,'crossover-hidden-cefr-awl-v7');
  const stale=structuredClone(manifest);
  delete stale.rendererVersion;
  const oldHtmlScopes=Object.entries(stale.chapters).filter(([,c])=>c.list==='snapshot-test');

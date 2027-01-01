@@ -2783,3 +2783,22 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     padding-left: 0;
   }
 }
+
+
+/* Temporarily suppress only CEFR / AWL pills in the dedicated public Crossover
+   word view. Keep their DOM and indexed tags (including cached old HTML) so
+   reopening the display and grade filters need no data migration. The shared
+   editor uses .edit-root and must retain its complete badge set. */
+:is(#wordList, .word-list[data-view-panel="list"]):not(.edit-root)
+  .entry[data-word-id] .entry-head :is(.badge-cefr, .badge-awl) {
+  display: none;
+}
+/* Older cached entries may contain only CEFR/AWL; their print badge wrapper
+   must not consume a blank line once those two pills are hidden. */
+:is(#wordList, .word-list[data-view-panel="list"]):not(.edit-root)
+  .cv-print-badges:not(:has(> :is(.learning-badge:not(.badge-cefr, .badge-awl), .caution-badge))) {
+  display: none;
+}
+#bookBadges .badge-detail-list > article:has(> :is(.badge-cefr, .badge-awl)) {
+  display: none;
+}

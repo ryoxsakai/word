@@ -84,11 +84,11 @@ try{
     for(const h of document.querySelectorAll('.entry-head')){
       const children=Array.from(h.children).filter(e=>!e.classList.contains('cv-print-badges'));
       const head=q(h,'.headword');
-      if(head)for(const b of children.filter(e=>e.classList.contains('vector-pill-badge'))){
+      if(head)for(const b of children.filter(e=>e.classList.contains('vector-pill-badge') && e.getClientRects().length)){
         const r=b.getBoundingClientRect(),t=head.getBoundingClientRect();
         if(r.top<t.bottom&&r.bottom>t.top)samples.push({kind:'header',delta:center(svgOr(b))-center(head)});
       }
-      const pills=q(h,'.cv-print-badges');if(pills){const rows=[...pills.querySelectorAll('svg')];for(const r of rows)for(const t of rows){const a=r.getBoundingClientRect(),b=t.getBoundingClientRect();if(a.top<b.bottom&&a.bottom>b.top)samples.push({kind:'pill',delta:center(r)-center(t)});}}
+      const pills=q(h,'.cv-print-badges');if(pills){const rows=[...pills.querySelectorAll('svg')].filter(e=>e.getClientRects().length);for(const r of rows)for(const t of rows){const a=r.getBoundingClientRect(),b=t.getBoundingClientRect();if(a.top<b.bottom&&a.bottom>b.top)samples.push({kind:'pill',delta:center(r)-center(t)});}}
     }
     return {samples,overflows:[...document.querySelectorAll('.entry')].filter(e=>e.scrollWidth>e.clientWidth+2).length};
   },settings);
