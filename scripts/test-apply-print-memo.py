@@ -102,9 +102,9 @@ class MemoBadge(unittest.TestCase):
 
     def test_memo_gap_boundaries_and_no_writing_lines(self):
         manifest = {"illustrations":[{"anchorWordId":"last","file":"theater-mask.webp","baseline":json.loads((memo.ASSETS/"floor-clips.json").read_text())["assets"]["theater-mask.webp"]["baseline"],"widthMm":19}]}
-        for gap, label, image in [(11.99, False, False), (12, True, False), (12.01, True, False), (14.99, True, False), (15, True, False),
-                                  (15.01, True, False), (24.99, True, False),
-                                  (25, True, False), (25.001, True, True),
+        for gap, label, image in [(11.99, False, False), (12, True, True), (12.01, True, True), (14.99, True, True), (15, True, True),
+                                  (15.01, True, True), (24.99, True, True),
+                                  (25, True, True), (25.001, True, True),
                                   (25.5, True, True), (50, True, True)]:
             with self.subTest(gap=gap), fitz.open() as doc:
                 page, footer = self.make_page(doc,legacy=True)
@@ -180,7 +180,53 @@ class MemoBadge(unittest.TestCase):
                 r=fitz.Rect(slots[0]["illustrationRect"])
                 self.assertAlmostEqual(r.y0+r.height*m["baseline"],(footer.y0+footer.y1)/2,places=4)
 
+    def test_tall_art_that_cannot_fit_remains_label_only(self):
+        clips=json.loads((memo.ASSETS/"floor-clips.json").read_text())["assets"]
+        name="tightrope.webp";m=clips[name]
+        a={"anchorWordId":"last","file":name,"baseline":m["baseline"],"widthMm":19}
+        with fitz.open() as doc:
+            page,footer=self.make_page(doc,legacy=True)
+            f=memo.footer_line(page)[0]
+            with patch.object(memo,"last_ink",return_value=f.y0-12*memo.PT):
+                slots=list(memo.candidates(doc,{"111":"last"}))
+            memo.decorate(doc,slots,{"illustrations":[a]},clips)
+            self.assertIn("M E M O",page.get_text())
+            self.assertFalse(page.get_images())
+            self.assertIn("illustrationHold",slots[0])
+
+
+    def test_accent_only_no_memo_and_native_footer_preserved(self):
+        accent=json.loads((memo.ASSETS/"accent-manifest.json").read_text())["illustrations"][0]
+        manifest={"schemaVersion":1,"illustrations":[{**accent,"anchorWordId":"last"}]}
+        for gap, art in [(2.0,False),(3.0,False),(5.04,True),(11.99,True),(12,False),(15,False)]:
+            with self.subTest(gap=gap),fitz.open() as doc:
+                page,footer=self.make_page(doc,legacy=True)
+                original=page.get_text();vectors=page.get_drawings()
+                actual=memo.footer_line(page)[0]
+                with patch.object(memo,"last_ink",return_value=actual.y0-gap*memo.PT):
+                    slots=list(memo.page_slots(doc,{"111":"last"}))
+                report=memo.decorate_accents(doc,slots,manifest)
+                self.assertEqual(bool(report),art)
+                self.assertEqual(bool(page.get_images()),art)
+                self.assertEqual(page.get_text(),original)
+                self.assertEqual(page.get_drawings(),vectors)
+                if art:
+                    r=fitz.Rect(report[0]["accentRect"])
+                    self.assertLessEqual(r.width/memo.PT,7+1e-6)
+                    self.assertLessEqual(r.height/memo.PT,2.8+1e-6)
+                    self.assertGreaterEqual((r.y0-slots[0]["bottom"])/memo.PT,1.5-1e-6)
+
+    def test_all_registered_accents_have_unique_anchors_and_valid_sha(self):
+        m=json.loads((memo.ASSETS/"accent-manifest.json").read_text())
+        self.assertEqual(len({a["file"] for a in m["illustrations"]}),len(m["illustrations"]))
+        self.assertEqual(len({a["anchorWordId"] for a in m["illustrations"]}),len(m["illustrations"]))
+        for a in m["illustrations"]:
+            self.assertTrue(memo.reviewed_accent(a).startswith(b"\x89PNG"))
+            with self.assertRaises(ValueError):
+                memo.reviewed_accent({**a,"sourceSha256":"0"*64})
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
