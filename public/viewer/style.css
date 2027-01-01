@@ -2963,3 +2963,52 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   #idiomList.print-idioms-compact .notes-selection-antonym { color:#e65100 !important; }
   #idiomList.print-idioms-compact .notes-selection-alternate { color:#53677a !important; }
 }
+
+/* Crossover book index: print only. Keep the established type sizes. */
+@media print {
+  .index-list .index-columns {
+    columns: 5 !important;
+    column-gap: 3.6mm !important;
+    column-rule: 0.4pt solid #d2d9df;
+    column-fill: auto;
+  }
+  .index-list .index-entry {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: 0 0.25rem;
+    padding: 0.035rem 0;
+    border-bottom: 0;
+    line-height: 1.30;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .index-list .index-word {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+    padding-inline-start: 0.6em;
+    text-indent: -0.6em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+  .index-list .index-word > .index-relation-badge { text-indent: 0; }
+  .index-list .index-loc {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 32%;
+    margin-left: 0;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    text-indent: 0;
+  }
+  .index-list .index-loc-full { display: none !important; }
+  .index-list .index-loc-print[hidden] { display: inline !important; }
+  .index-list .index-letter { margin-bottom: 0.2rem; padding-bottom: 0.12rem; }
+  .index-list .index-group { margin-bottom: 0.6rem; }
+}
