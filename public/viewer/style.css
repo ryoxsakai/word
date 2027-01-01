@@ -2625,13 +2625,20 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     position: static;
     flex-flow: row wrap;
     align-items: center;
-    gap: 0.25mm 1.5mm;
+    gap: 0 1.5mm;
     margin-bottom: 0.9mm;
     break-after: avoid-page;
     page-break-after: avoid;
   }
-  .word-list.print-three-column .headword { font-size: 1.5rem; line-height: 1.15; }
-  .word-list.print-three-column .pron { font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+  /* Headword and IPA always occupy separate rows, irrespective of length.
+     Tight line boxes preserve legibility on A4 scaled to JIS B5. */
+  .word-list.print-three-column .entry-head > .headword {
+    flex: 0 0 100%; font-size: 1.5rem; line-height: 1.08;
+  }
+  .word-list.print-three-column .entry-head > .pron {
+    flex: 0 0 100%; display: block;
+    font-size: .92rem; line-height: 1.12; overflow-wrap: anywhere;
+  }
   .word-list.print-three-column .cv-print-badges {
     display: flex; flex: 0 0 100%; flex-wrap: wrap; align-items: center;
     gap: 1mm; min-height: 2.88mm; margin-top: 0.5mm;
