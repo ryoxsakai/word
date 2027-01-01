@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "illustrations": [
+    {
+      "file": "seedling.png",
+      "pixelWidth": 267,
+      "pixelHeight": 177,
+      "sourceSha256": "47500f8bd046e34249a9b11035c772e9faecd4e16fd822250999de048d40991b",
+      "widthMm": 7,
+      "heightMm": 2.8,
+      "review": "individual isolated transparent sprite; no raster baseline",
+      "anchorWordId": "prove"
+    },
+    {
+      "file": "ladybug.png",
+      "pixelWidth": 298,
+      "pixelHeight": 213,
+      "sourceSha256": "63d9d18b03f3d296eb4134ec92225f292052b05d6eb584c07c4f109b56132efa",
+      "widthMm": 7,
+      "heightMm": 2.8,
+      "review": "individual isolated transparent sprite; no raster baseline",
+      "anchorWordId": "think"
+    },
+    {
+      "file": "snail.png",
+      "pixelWidth": 306,
+      "pixelHeight": 214,
+      "sourceSha256": "7f716333064e42efd53cf036da61433f60b75a2a27b0fae5f8ba1af6647bbb27",
+      "widthMm": 7,
+      "heightMm": 2.8,
+      "review": "individual isolated transparent sprite; no raster baseline",
+      "anchorWordId": "push"
+    },
+    {
+      "file": "bluebird.png",
+      "pixelWidth": 298,
+      "pixelHeight": 224,
+      "sourceSha256": "42d56ff41543e56c7e6879a28733e58b56d1d86416c349316cd95d61286b0514",
+      "widthMm": 7,
+      "heightMm": 2.8,
+      "review": "individual isolated transparent sprite; no raster baseline",
+      "anchorWordId": "begin"
+    },
+    {
+      "file": "caterpillar.png",
+      "pixelWidth": 1027,
+      "pixelHeight": 483,
+      "sourceSha256": "6d4ec94ee2614a7485a7a4b82abf49b8c647565eba6b6825bf1803949da37a37",
+      "widthMm": 7,
+      "heightMm": 2.8,
+      "review": "individual isolated transparent sprite; no raster baseline",
+      "anchorWordId": "predict"
+    },
+    {
+      "file": "ant.png",
+      "pixelWidth": 315,
+      "pixelHeight": 219,
+      "sourceSha256": "de35a21f0a4a814ae99bf47c013b0f871dcfe593daddc6bff5dd53e29cf19dad",
+      "widthMm": 7,
+      "heightMm": 2.8,
+      "review": "individual isolated transparent sprite; no raster baseline",
+      "anchorWordId": "chief"
+    }
+  ]
+}

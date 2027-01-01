@@ -19,7 +19,10 @@ from io import BytesIO
 
 PT = 72 / 25.4
 MIN_GAP = 12 * PT
-ART_GAP = 25 * PT
+ACCENT_MAX_WIDTH = 7 * PT
+ACCENT_MAX_HEIGHT = 2.8 * PT
+ACCENT_MIN_HEIGHT = 1.8 * PT
+ACCENT_CLEARANCE = 1.5 * PT
 # Allow only floating-point arithmetic noise at the exact physical boundaries.
 GAP_EPSILON = 1e-7
 ASSETS = Path(__file__).resolve().parents[1] / "public/assets/print-memo"
@@ -79,7 +82,7 @@ def headword_no(page, footer):
     return max(matches)[1] if matches else None
 
 
-def candidates(doc, anchors):
+def page_slots(doc, anchors):
     for i, page in enumerate(doc):
         if page.rotation != 0:
             continue
@@ -96,11 +99,23 @@ def candidates(doc, anchors):
         if no is None or no not in anchors:
             continue
         bottom = last_ink(page,rect)
-        if bottom is None or rect.y0-bottom < MIN_GAP-GAP_EPSILON:
+        if bottom is None or rect.y0 <= bottom:
             continue
         yield {"page":i+1,"anchorWordId":anchors[no],"number":no,
                "gapMm":round((rect.y0-bottom)/PT,2),"bottom":bottom,
                "footer":list(rect),"color":list(color)}
+
+
+
+def candidates(doc, anchors):
+    return (s for s in page_slots(doc,anchors)
+            if s["footer"][1]-s["bottom"] >= MIN_GAP-GAP_EPSILON)
+
+
+def accent_candidates(slots):
+    return (s for s in slots if s["footer"][1]-s["bottom"] < MIN_GAP-GAP_EPSILON
+            and (s["footer"][1]+s["footer"][3])/2-s["bottom"]
+            >= ACCENT_MIN_HEIGHT+ACCENT_CLEARANCE)
 
 
 HEAD_MM = 4.3
@@ -170,6 +185,8 @@ def insert_clipped_image(page, rect, png, m):
 
 def decorate(doc, slots, manifest, clips=None):
     art = {a["anchorWordId"]:a for a in manifest["illustrations"]}
+    if len(art)!=len(manifest["illustrations"]) or len({a["file"] for a in art.values()})!=len(art):
+        raise ValueError("Duplicate MEMO illustration assignment")
     used = set()
     # Preflight all selected art before modifying a page. Unassigned pages
     # remain label-only; assigned but unreviewed/changed art is an explicit hold.
@@ -177,7 +194,7 @@ def decorate(doc, slots, manifest, clips=None):
     for slot in slots:
         f = fitz.Rect(slot["footer"])
         a = art.get(slot["anchorWordId"])
-        if (f.y0-slot["bottom"] > ART_GAP+GAP_EPSILON and a
+        if (f.y0-slot["bottom"] >= MIN_GAP-GAP_EPSILON and a
                 and a["file"] not in used):
             if clips is None:
                 clip_doc = json.loads((ASSETS/"floor-clips.json").read_text())
@@ -215,28 +232,94 @@ def decorate(doc, slots, manifest, clips=None):
     return slots
 
 
+
+def reviewed_accent(a):
+    name=a["file"]
+    if not re.fullmatch(r"[a-z0-9-]+\.png",name) or not a.get("review"):
+        raise ValueError(f"Unreviewed footer accent: {name}")
+    raw=(ASSETS/"accents"/name).read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=a["sourceSha256"]:
+        raise ValueError(f"Footer accent SHA-256 mismatch: {name}")
+    with Image.open(BytesIO(raw)) as im:
+        if (im.mode!="RGBA" or im.size!=(a["pixelWidth"],a["pixelHeight"])
+                or im.getchannel("A").getextrema()[0]!=0):
+            raise ValueError(f"Footer accent geometry/transparency mismatch: {name}")
+    if not (0 < a["widthMm"] <= 7 and 0 < a["heightMm"] <= 2.8):
+        raise ValueError(f"Footer accent size out of range: {name}")
+    return raw
+
+
+def decorate_accents(doc, slots, manifest):
+    """Only independently assigned tiny motifs on native pages without MEMO."""
+    if manifest.get("schemaVersion")!=1:
+        raise ValueError("Unknown footer accent schema")
+    art={a["anchorWordId"]:a for a in manifest["illustrations"]}
+    if len(art)!=len(manifest["illustrations"]) or len({a["file"] for a in art.values()})!=len(art):
+        raise ValueError("Duplicate footer accent assignment")
+    used=set()
+    prepared=[]
+    for slot in accent_candidates(slots):
+        a=art.get(slot["anchorWordId"])
+        if not a or a["file"] in used:
+            continue
+        raw=reviewed_accent(a)
+        f=fitz.Rect(slot["footer"]); center=(f.y0+f.y1)/2
+        ratio=a["pixelHeight"]/a["pixelWidth"]
+        width=min(a["widthMm"]*PT,ACCENT_MAX_WIDTH,
+                  min(a["heightMm"]*PT,ACCENT_MAX_HEIGHT,
+                      center-slot["bottom"]-ACCENT_CLEARANCE)/ratio)
+        height=width*ratio
+        if height<ACCENT_MIN_HEIGHT:
+            slot["accentHold"]="cannot fit reviewed accent with body clearance"
+            continue
+        rect=fitz.Rect(f.x1-width-PT,center-height,f.x1-PT,center)
+        prepared.append((slot,a,raw,rect))
+        used.add(a["file"])
+    report=[]
+    for slot,a,raw,rect in prepared:
+        doc[slot["page"]-1].insert_image(rect,stream=raw,overlay=True)
+        report.append({**slot,"accent":a["file"],"accentRect":list(rect),
+                       "accentWidthMm":rect.width/PT,"accentHeightMm":rect.height/PT})
+    return report
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input",type=Path)
     parser.add_argument("output",type=Path,nargs="?")
     parser.add_argument("--anchors",type=Path,required=True)
-    parser.add_argument("--scan",action="store_true")
+    scan=parser.add_mutually_exclusive_group()
+    scan.add_argument("--scan",action="store_true")
+    scan.add_argument("--scan-accents",action="store_true")
+    parser.add_argument("--accent-report",type=Path)
     args=parser.parse_args()
-    if not args.scan and (not args.output or args.input.resolve()==args.output.resolve() or args.output.exists()):
+    if not (args.scan or args.scan_accents) and (not args.output or args.input.resolve()==args.output.resolve() or args.output.exists()):
         parser.error("choose a new output PDF; input is never overwritten")
+    if args.accent_report and (args.scan or args.scan_accents or args.accent_report.exists()
+            or args.accent_report.resolve() in {args.input.resolve(),args.output.resolve()}):
+        parser.error("choose a new separate accent report file")
     anchors=json.loads(args.anchors.read_text())
     if not isinstance(anchors,dict) or not all(re.fullmatch(r"[0-9]{1,4}",k) and isinstance(v,str) and v for k,v in anchors.items()):
         parser.error("anchors must map exact printed numbers to stable IDs")
     with fitz.open(args.input) as doc:
-        slots=list(candidates(doc,anchors))
+        all_slots=list(page_slots(doc,anchors))
+        slots=[s for s in all_slots if s["footer"][1]-s["bottom"]>=MIN_GAP-GAP_EPSILON]
+        if args.scan_accents:
+            print(json.dumps(list(accent_candidates(all_slots)),ensure_ascii=False,indent=2))
+            return
         if not args.scan:
             manifest=json.loads((ASSETS/"manifest.json").read_text())
             decorate(doc,slots,manifest)
+            accent_file=ASSETS/"accent-manifest.json"
+            accents=decorate_accents(doc,all_slots,json.loads(accent_file.read_text())) if accent_file.is_file() else []
             # Avoid duplicate-stream merging: distinct Type3 font subsets can lose glyphs.
             doc.save(args.output,garbage=1,deflate=True)
+            if args.accent_report:
+                args.accent_report.write_text(json.dumps(accents,ensure_ascii=False,indent=2))
         print(json.dumps(slots,ensure_ascii=False,indent=2))
 
 
 if __name__=="__main__":
     main()
+
 

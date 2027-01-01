@@ -208,6 +208,190 @@
       "baseline": 0.93969,
       "widthMm": 19,
       "description": "虫眼鏡で足跡を調べる人物"
+    },
+    {
+      "id": "fishing",
+      "file": "fishing.webp",
+      "baseline": 0.65741,
+      "widthMm": 19,
+      "description": "線の下から青い魚を釣り上げる人物",
+      "anchorWordId": "stay"
+    },
+    {
+      "id": "reading-map",
+      "file": "reading-map.webp",
+      "baseline": 0.91362,
+      "widthMm": 19,
+      "description": "地図を開いて読む人物",
+      "anchorWordId": "answer"
+    },
+    {
+      "id": "sweeping-leaves",
+      "file": "sweeping-leaves.webp",
+      "baseline": 0.95548,
+      "widthMm": 19,
+      "description": "落ち葉を箒で掃く人物",
+      "anchorWordId": "enter"
+    },
+    {
+      "id": "bread-baking",
+      "file": "bread-baking.webp",
+      "baseline": 0.94643,
+      "widthMm": 19,
+      "description": "ミトンを手に焼き上がったパンを見つめる人物",
+      "anchorWordId": "lend"
+    },
+    {
+      "id": "origami-crane",
+      "file": "origami-crane.webp",
+      "baseline": 0.9697,
+      "widthMm": 19,
+      "description": "折り鶴を折る人物",
+      "anchorWordId": "take"
+    },
+    {
+      "id": "juggling-balls",
+      "file": "juggling-balls.webp",
+      "baseline": 0.96416,
+      "widthMm": 19,
+      "description": "三つのボールをジャグリングする人物",
+      "anchorWordId": "deny"
+    },
+    {
+      "id": "kite-flying",
+      "file": "kite-flying.webp",
+      "baseline": 0.965,
+      "widthMm": 19,
+      "description": "凧を揚げる人物",
+      "anchorWordId": "hold"
+    },
+    {
+      "id": "balance-scale",
+      "file": "balance-scale.webp",
+      "baseline": 0.97068,
+      "widthMm": 19,
+      "description": "天秤に異なる形の物を載せる人物",
+      "anchorWordId": "witness"
+    },
+    {
+      "id": "badminton-racket",
+      "file": "badminton-racket.webp",
+      "baseline": 0.96008,
+      "widthMm": 19,
+      "description": "バドミントンをする人物",
+      "anchorWordId": "spot"
+    },
+    {
+      "id": "watching-hourglass",
+      "file": "watching-hourglass.webp",
+      "baseline": 0.96507,
+      "widthMm": 19,
+      "description": "砂時計を眺める人物",
+      "anchorWordId": "promise"
+    },
+    {
+      "id": "roller-skates",
+      "file": "roller-skates.webp",
+      "baseline": 0.9585,
+      "widthMm": 19,
+      "description": "ローラースケートで滑る人物",
+      "anchorWordId": "desire"
+    },
+    {
+      "id": "taking-photo",
+      "file": "taking-photo.webp",
+      "baseline": 0.95993,
+      "widthMm": 19,
+      "description": "カメラで星形の小物を撮影する人物",
+      "anchorWordId": "refuse"
+    },
+    {
+      "id": "sewing-button",
+      "file": "sewing-button.webp",
+      "baseline": 0.93949,
+      "widthMm": 19,
+      "description": "ボタンを布に縫いつける人物",
+      "anchorWordId": "resist"
+    },
+    {
+      "id": "basketball-hoop",
+      "file": "basketball-hoop.webp",
+      "baseline": 0.95885,
+      "widthMm": 19,
+      "description": "バスケットボールをゴールに投げる人物",
+      "anchorWordId": "report"
+    },
+    {
+      "id": "tortoise-race",
+      "file": "tortoise-race.webp",
+      "baseline": 0.9614,
+      "widthMm": 19,
+      "description": "カメと競争する人物",
+      "anchorWordId": "reveal"
+    },
+    {
+      "id": "pinwheel",
+      "file": "pinwheel.webp",
+      "baseline": 0.96188,
+      "widthMm": 19,
+      "description": "風車を手にする人物",
+      "anchorWordId": "puzzle"
+    },
+    {
+      "id": "yo-yo",
+      "file": "yo-yo.webp",
+      "baseline": 0.78515,
+      "widthMm": 19,
+      "description": "ヨーヨーで遊ぶ人物",
+      "anchorWordId": "scare"
+    },
+    {
+      "id": "chess-knight",
+      "file": "chess-knight.webp",
+      "baseline": 0.95345,
+      "widthMm": 19,
+      "description": "チェスのナイトを動かす人物",
+      "anchorWordId": "fascinate"
+    },
+    {
+      "id": "horseshoe-magnet",
+      "file": "horseshoe-magnet.webp",
+      "baseline": 0.9682,
+      "widthMm": 19,
+      "description": "磁石でクリップを引き寄せる人物",
+      "anchorWordId": "depress"
+    },
+    {
+      "id": "chopping-carrot",
+      "file": "chopping-carrot.webp",
+      "baseline": 0.97279,
+      "widthMm": 19,
+      "description": "まな板でニンジンを切る人物",
+      "anchorWordId": "alone"
+    },
+    {
+      "id": "mini-microscope",
+      "file": "mini-microscope.webp",
+      "baseline": 0.96075,
+      "widthMm": 19,
+      "description": "顕微鏡をのぞく人物",
+      "anchorWordId": "critical"
+    },
+    {
+      "id": "hula-hoop",
+      "file": "hula-hoop.webp",
+      "baseline": 0.96296,
+      "widthMm": 19,
+      "description": "フラフープで遊ぶ人物",
+      "anchorWordId": "desirable"
+    },
+    {
+      "id": "weather-thermometer",
+      "file": "weather-thermometer.webp",
+      "baseline": 0.95068,
+      "widthMm": 19,
+      "description": "外の温度計を読む人物",
+      "anchorWordId": "shocking"
     }
   ]
 }

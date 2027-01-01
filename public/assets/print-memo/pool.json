@@ -30,7 +30,8 @@
       "aboveBaselineMm": 8.457,
       "belowBaselineMm": 4.407,
       "sha256": "37b3e86977c291375cceb5d4285ac85799269718ecc0a063f527cbce95fc9adf",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "stay"
     },
     {
       "id": "star-ladder",
@@ -317,7 +318,8 @@
       "aboveBaselineMm": 9.357,
       "belowBaselineMm": 0.371,
       "sha256": "a334939fc993c6bc16009bf963d3412f8ea9c36c1e1e1955223c436cc5560421",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "puzzle"
     },
     {
       "id": "jump-rope",
@@ -348,7 +350,8 @@
       "aboveBaselineMm": 7.834,
       "belowBaselineMm": 0.741,
       "sha256": "f658225b42457b9bd06b316b75d935ed30f812cf452ce6a96ab82fd2fe1e24b6",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "answer"
     },
     {
       "id": "yo-yo",
@@ -363,7 +366,8 @@
       "aboveBaselineMm": 8.444,
       "belowBaselineMm": 2.311,
       "sha256": "56c7c18746c007fcd0f66d26854209ccc10b74b5f517977db366dd7cb6506824",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "scare"
     },
     {
       "id": "bread-baking",
@@ -378,7 +382,8 @@
       "aboveBaselineMm": 7.606,
       "belowBaselineMm": 0.431,
       "sha256": "4520a9c2a205cb8203dc09839e4818b0373645498db7b49b48c478d125ee5668",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "lend"
     },
     {
       "id": "rainy-umbrella",
@@ -409,7 +414,8 @@
       "aboveBaselineMm": 9.155,
       "belowBaselineMm": 0.427,
       "sha256": "64c8ad31d277f5b5971e1d0eda0785ee3427a06e8ac1d1c8e30b458afede2860",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "enter"
     },
     {
       "id": "fountain-pen-line",
@@ -440,7 +446,8 @@
       "aboveBaselineMm": 8.677,
       "belowBaselineMm": 0.348,
       "sha256": "f025ddc0ceea8e6570ee2f683e5b880c21a38cf4f2e14efebb46c80928ae72e7",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "reveal"
     },
     {
       "id": "watching-hourglass",
@@ -455,7 +462,8 @@
       "aboveBaselineMm": 8.922,
       "belowBaselineMm": 0.323,
       "sha256": "77b2f2614895c3b20d1e900507a25d99592b16167fe53448974d7b66cc809aa0",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "promise"
     },
     {
       "id": "horseshoe-magnet",
@@ -470,7 +478,8 @@
       "aboveBaselineMm": 7.972,
       "belowBaselineMm": 0.262,
       "sha256": "ab9ac3e0c0d08dc1a33148ba1efbc0473909a449d10f4da35674a9399d14d4f8",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "depress"
     },
     {
       "id": "balance-scale",
@@ -485,7 +494,8 @@
       "aboveBaselineMm": 8.645,
       "belowBaselineMm": 0.261,
       "sha256": "a616aa4287bff931d67b4b6b7dd43866156f8efcf0077b5cfa3dcd85b2a9ba83",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "witness"
     },
     {
       "id": "weather-thermometer",
@@ -500,7 +510,8 @@
       "aboveBaselineMm": 8.128,
       "belowBaselineMm": 0.422,
       "sha256": "d658a9124fb09206d3eedff45c91b7682fcd19b2776561e143742b24e180271c",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "shocking"
     },
     {
       "id": "mini-microscope",
@@ -515,7 +526,8 @@
       "aboveBaselineMm": 8.176,
       "belowBaselineMm": 0.334,
       "sha256": "b8e41a23923e040e659a30cb19255416e54e00abeeb0702a6983dcf336e531ed",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "critical"
     },
     {
       "id": "windup-robot",
@@ -545,7 +557,8 @@
       "aboveBaselineMm": 12.865,
       "belowBaselineMm": 0.495,
       "sha256": "081d20e77e2394599d7f748dfd0d85a5e5e6d259e48069ae010855b2e4157207",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "desirable"
     },
     {
       "id": "basketball-hoop",
@@ -560,7 +573,8 @@
       "aboveBaselineMm": 9.562,
       "belowBaselineMm": 0.41,
       "sha256": "6d6765122c3fd903993330cbfc36dbfb21b596456ffc0b1717af39f66c3ed52c",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "report"
     },
     {
       "id": "badminton-racket",
@@ -575,7 +589,8 @@
       "aboveBaselineMm": 10.264,
       "belowBaselineMm": 0.427,
       "sha256": "7ad7c431483adebb3d96cbb5c3a0e7d2b446e9ded5fc2023af5f4970fb30c35d",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "spot"
     },
     {
       "id": "roller-skates",
@@ -590,7 +605,8 @@
       "aboveBaselineMm": 11.129,
       "belowBaselineMm": 0.482,
       "sha256": "556137065d6c772a8e4f7acff8ec16b81f30143fd2ccb631ca8ca665d0575314",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "desire"
     },
     {
       "id": "juggling-balls",
@@ -605,7 +621,8 @@
       "aboveBaselineMm": 12.972,
       "belowBaselineMm": 0.482,
       "sha256": "52ffc6d748b433447cacf1fbc276704b06a4ae1a4cfbe503b0f9228114a9ad48",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "deny"
     },
     {
       "id": "kite-flying",
@@ -620,7 +637,8 @@
       "aboveBaselineMm": 12.361,
       "belowBaselineMm": 0.448,
       "sha256": "7e2bb1ba9fa2ed4d0bb703ec4ce26ff5b9c3379bd1bda67c7c893aa63998d8b3",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "hold"
     },
     {
       "id": "sewing-button",
@@ -635,7 +653,8 @@
       "aboveBaselineMm": 9.885,
       "belowBaselineMm": 0.637,
       "sha256": "5cfe8b74569f92580be26367fcdd71f42480118e53b476ce8d3126814ab79a32",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "resist"
     },
     {
       "id": "origami-crane",
@@ -650,7 +669,8 @@
       "aboveBaselineMm": 9.467,
       "belowBaselineMm": 0.296,
       "sha256": "39e38a1fba51144ac9f392300a8fff2cf69a893fa6a1559fa5399b546b17f9e6",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "take"
     },
     {
       "id": "chess-knight",
@@ -665,7 +685,8 @@
       "aboveBaselineMm": 9.249,
       "belowBaselineMm": 0.452,
       "sha256": "5c42bc8bcc745a9bfa77555565e90a0a6b91368207fc3d666445312fec4737d4",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "fascinate"
     },
     {
       "id": "taking-photo",
@@ -680,7 +701,8 @@
       "aboveBaselineMm": 8.902,
       "belowBaselineMm": 0.372,
       "sha256": "b806cb3db52940662416f9bc8e8a7a0f78e3e8f4940c979064ba548bd66f5228",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "refuse"
     },
     {
       "id": "chopping-carrot",
@@ -695,7 +717,8 @@
       "aboveBaselineMm": 9.584,
       "belowBaselineMm": 0.268,
       "sha256": "bccdc1b66d160e0d611c1da80cced8b98c34bfebba92eb843a6cd1977567c0d2",
-      "status": "available"
+      "status": "assigned",
+      "anchorWordId": "alone"
     }
   ]
 }
