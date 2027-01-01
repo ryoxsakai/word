@@ -68,7 +68,10 @@ async function makeProposal(db,args,auth){
     return {pos,meaning,pronunciation:null,is_primary:primary?1:0,sort_order:primary?min-1:++upper};
   });
   if(own(o,"fill_pronunciation")&&String(before.pronunciation??"").trim())throw Error("Existing IPA is not changed by preparation");
-  if(own(o,"fill_pronunciation")&&(before.audio_current||before.audio_url))throw Error("Existing audio requires separate pronunciation review");
+  // A blank IPA may be filled while preserving a legacy URL only after an
+  // independent preparation has already held automatic audio. A current
+  // generated recording still requires separate pronunciation review.
+  if(own(o,"fill_pronunciation")&&(before.audio_current||(before.audio_url&&!before.audio_held)))throw Error("Existing audio requires separate pronunciation review and hold");
   if(before.audio_job)throw Error("Existing audio job requires separate review");
   // Hold before enrolment so filling an IPA or membership insertion never queues
   // a paid generation. Existing audio and existing holds stay unchanged.
@@ -98,7 +101,14 @@ export async function prepareCrossoverMasterWord(db,args,auth){
     ) AND (${membershipSQL.replace(" AS memberships","")})=? THEN 1 ELSE 0 END`)
     .bind(id,p.word_id,p.spelling,p.before_pronunciation,p.before_revision,LIST,p.audio_before.url,p.audio_before.current,p.audio_before.held,p.word_id,JSON.stringify(p.affected_notebooks)));
   if(p.hold_audio)stmts.push(db.prepare("INSERT INTO crossover_audio_holds(word_id,reason) VALUES(?,?)").bind(p.word_id,p.reason));
-  if(p.fill_pronunciation)stmts.push(db.prepare("UPDATE words SET pronunciation=?,updated_at=datetime('now') WHERE id=?").bind(p.fill_pronunciation,p.word_id));
+  if(p.fill_pronunciation){
+    stmts.push(db.prepare("UPDATE words SET pronunciation=?,updated_at=datetime('now') WHERE id=?").bind(p.fill_pronunciation,p.word_id));
+    // The audio invalidation trigger clears the legacy URL on any IPA change.
+    // In this narrow blank-IPA + verified prior hold path, restore the exact
+    // captured URL inside the same guarded batch, not a replacement audio.
+    if(p.audio_before.url&&p.audio_before.held&&!p.audio_before.current)
+      stmts.push(db.prepare("UPDATE words SET audio_url=? WHERE id=?").bind(p.audio_before.url,p.word_id));
+  }
   if(p.promote_new)stmts.push(db.prepare("UPDATE senses SET is_primary=0 WHERE word_id=? AND is_primary<>0").bind(p.word_id));
   for(const s of p.append_senses)stmts.push(db.prepare("INSERT INTO senses(word_id,pos,meaning,pronunciation,is_primary,sort_order) VALUES(?,?,?,?,?,?)").bind(p.word_id,s.pos,s.meaning,s.pronunciation,s.is_primary,s.sort_order));
   const logAt=stmts.length;
@@ -111,6 +121,6 @@ export async function prepareCrossoverMasterWord(db,args,auth){
   const saved=await snapshot(db,p.word_id);
   if(!log||saved.revision!==JSON.parse(log.details).after_revision||saved.senses.length!==p.existing_senses.length+p.append_senses.length||JSON.stringify(saved.memberships)!==JSON.stringify(p.affected_notebooks)||p.existing_senses.some(s=>!saved.senses.some(t=>t.id===s.id&&t.meaning===s.meaning&&t.pos===s.pos&&t.pronunciation===s.pronunciation&&t.sort_order===s.sort_order&&t.is_primary===(p.promote_new?0:s.is_primary)))||
     p.append_senses.some(s=>!saved.senses.some(t=>!p.existing_senses.some(o=>o.id===t.id)&&t.pos===s.pos&&t.meaning===s.meaning&&t.sort_order===s.sort_order&&t.is_primary===s.is_primary))||
-    saved.pronunciation!==(p.fill_pronunciation??p.before_pronunciation)||saved.audio_job||(p.hold_audio&&!saved.audio_held))throw Error("Saved result needs reconciliation before retry");
+    saved.pronunciation!==(p.fill_pronunciation??p.before_pronunciation)||saved.audio_url!==p.audio_before.url||saved.audio_current!==p.audio_before.current||saved.audio_job||((p.hold_audio||p.audio_before.held)&&!saved.audio_held))throw Error("Saved result needs reconciliation before retry");
   return {updated:true,word_id:p.word_id,change_id,revision:saved.revision,affected_notebooks:saved.memberships,senses:saved.senses,pronunciation:saved.pronunciation,audio_held:!!saved.audio_held};
 }

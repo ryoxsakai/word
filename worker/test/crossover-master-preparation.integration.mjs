@@ -112,6 +112,26 @@ try {
   assert.equal((await db.prepare("SELECT audio_url FROM words WHERE id='legacy-audio'").first()).audio_url,"/legacy-audio");
   await db.prepare("INSERT INTO list_items(list_id,word_id,no,branch,section_id,label_id) VALUES('crossover-v3','legacy-audio',1000,0,3,null)").run();
   assert.equal(await db.prepare("SELECT 1 FROM word_audio_jobs WHERE word_id='legacy-audio'").first(),null);
+  // A blank IPA beside a legacy URL needs an explicit preceding hold; no
+  // overwrite of the URL, existing sense, or paid job is allowed.
+  await db.exec(normalizeSql(`INSERT INTO words(id,spelling,audio_url) VALUES('legacy-blank','legacy blank','/legacy-blank-audio');
+    INSERT INTO senses(word_id,pos,meaning,is_primary) VALUES('legacy-blank','接','old',1);
+    INSERT INTO list_items(list_id,word_id,no,branch,section_id,label_id) VALUES('legacy','legacy-blank',1001,0,null,null);`));
+  const lb={word_id:"legacy-blank",preparation:{phase:"preview",reason:"verified legacy audio",evidence:"fixture dictionary IPA"}};
+  const fillLb={...lb,preparation:{...lb.preparation,fill_pronunciation:"/ænd/"}};
+  await fail("update_word",fillLb,/separate pronunciation review and hold/);
+  const lbp=ok(await rpc("update_word",lb,write));
+  ok(await rpc("update_word",{...lb,preparation:{...lb.preparation,phase:"apply",proposal_hash:lbp.proposal_hash,confirm_shared:true}},write));
+  const fillP=ok(await rpc("update_word",fillLb,write));
+  assert.equal(fillP.audio_before.url,"/legacy-blank-audio");
+  assert.equal(fillP.audio_before.held,1);
+  assert.equal(fillP.audio_before.current,0);
+  const filled=ok(await rpc("update_word",{...fillLb,preparation:{...fillLb.preparation,phase:"apply",proposal_hash:fillP.proposal_hash,confirm_shared:true}},write));
+  assert.equal(filled.pronunciation,"/ænd/");
+  assert.equal(filled.audio_held,true);
+  assert.deepEqual(await db.prepare("SELECT pronunciation,audio_url FROM words WHERE id='legacy-blank'").first(),{pronunciation:"/ænd/",audio_url:"/legacy-blank-audio"});
+  await db.prepare("INSERT INTO list_items(list_id,word_id,no,branch,section_id,label_id) VALUES('crossover-v3','legacy-blank',1001,0,3,null)").run();
+  assert.equal(await db.prepare("SELECT 1 FROM word_audio_jobs WHERE word_id='legacy-blank'").first(),null);
   console.log("Crossover candidate preparation: exact additive rows/IDs, shared preview and CAS, audio cost protection and enrolment, legacy fields preserved");
   }
 } finally { await mf.dispose(); }
