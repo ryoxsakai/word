@@ -40,6 +40,17 @@ export function prepareCompactIdiomPrint(panel, size, dimensions) {
       }
       for (const entry of entries.querySelectorAll(".idiom-entry")) {
         entry.dataset.printParity = Number.parseInt(entry.dataset.idiomNo, 10) % 2 ? "odd" : "even";
+        // Preserve the existing sense nodes, number badges, order and markup.
+        // CSS only places consecutive complete senses alongside one another
+        // when their natural widths fit; a long sense can occupy a whole row.
+        const card = entry.querySelector(".entry-card");
+        const senses = card ? [...card.querySelectorAll(":scope > .idiom-sense")] : [];
+        if (senses.length > 1) {
+          const flow = document.createElement("div");
+          flow.className = "cv-idiom-sense-flow";
+          senses[0].before(flow);
+          flow.append(...senses);
+        }
       }
     }
     columns.append(section);
