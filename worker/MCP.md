@@ -126,3 +126,19 @@ npm run test:mcp-write
 ## 現行Crossoverの定期監査・安全なメモ編集・収録語の入替/差替
 
 [クラウド監査・安全な編集の仕様](../AUDIT.md) を参照。監査・プレビュー・履歴取得はOAuthの読取権限、実行には読取＋書込権限が必要です。
+
+### 未収録の共有マスター語をCrossoverへ追加する前の安全な準備
+
+既存語義の追加は `update_word` の通常の配列置換を使わず、本人が選定・共有影響を承認した
+現行Crossover未収録の既存マスター語に限り `preparation` を使う。追加専用で既存語義ID・例文・派生語・タグ・所属を維持する。
+例：
+
+```json
+{"word_id":"fixture-id","preparation":{"phase":"preview","reason":"本人承認の収録候補","evidence":"確認した辞書・教材","senses":[{"pos":"接","meaning":"追加の語義"}],"primary_new_index":0,"fill_pronunciation":"/wen/"}}
+```
+
+`primary_new_index` は追加語義の0始まり番号で、必要な場合だけ指定する。既存語義ID・内容は保持し、主語義のフラグのみ変更する。空欄のIPAだけ `fill_pronunciation` で補完でき、既存のIPA・音声は変更しない。
+プレビューで全所属・既存語義・変更内容・音声保留の影響を確認後、同一内容の `phase:"apply"` と
+`proposal_hash`、`confirm_shared:true` で保存する。競合・ハッシュ不一致・処理中音声・既存IPAの上書き・現在Crossoverに既所属の場合は拒否。
+新規収録時に有料音声ジョブが起動しないよう、音声なしの候補には準備時点で保留を設定する。
+既存の汎用 `update_word` の配列置換はこの手順では使用しない。所属の差替は別の安全なスロット操作で実施し、公開・参照・番号を照合する。
