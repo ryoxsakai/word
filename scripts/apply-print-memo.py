@@ -49,17 +49,27 @@ def last_ink(page, footer):
 def headword_no(page, footer):
     """Native layout: printed entry number is inside the left rail badge."""
     matches = []
+    # Browser PDFs can encode a visible badge number as an unnamed Type3
+    # font. Recognize the actual dark badge shape rather than its font name.
+    colored_badges = [
+        d["rect"] for d in page.get_drawings()
+        if d.get("fill") and max(d["fill"]) < .65
+        and footer.x0-1 <= d["rect"].x0 <= footer.x0+3*PT
+        and 12 <= d["rect"].width <= 40
+        and 8 <= d["rect"].height <= 25
+    ]
     for block in page.get_text("dict")["blocks"]:
         if block.get("type") != 0:
             continue
         for line in block["lines"]:
             text = "".join(s["text"] for s in line["spans"]).strip()
             x0, y0, x1, y1 = line["bbox"]
-            # Require the visible bold number to be in the narrow left rail,
-            # below the running header, and above the footer.
+            # Require a number in the narrow left rail, below the running
+            # header and above the footer, with legacy bold or badge evidence.
             if (re.fullmatch(r"[0-9]{1,4}", text) and footer.x0 <= x0 <= footer.x0+10*PT
                     and x1 <= footer.x0+13*PT and y0 > 13*PT and y1 < footer.y0
-                    and all("Bold" in span["font"] for span in line["spans"])):
+                    and (all("Bold" in span["font"] for span in line["spans"])
+                         or any(r.contains(fitz.Rect(x0, y0, x1, y1)) for r in colored_badges))):
                 matches.append((y0, text))
     return max(matches)[1] if matches else None
 
