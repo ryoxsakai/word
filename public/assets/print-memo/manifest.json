@@ -8,6 +8,38 @@
       "baseline": 0.826,
       "widthMm": 19,
       "description": "安全帽とスコップを持って穴から顔を出す人物"
+    },
+    {
+      "id": "painter",
+      "anchorWordId": "attend",
+      "file": "painter.webp",
+      "baseline": 0.925,
+      "widthMm": 19,
+      "description": "フッターの線をローラーで塗る人物"
+    },
+    {
+      "id": "tightrope",
+      "anchorWordId": "agree",
+      "file": "tightrope.webp",
+      "baseline": 0.9424,
+      "widthMm": 19,
+      "description": "傘を持ちフッターの線を綱渡りする人物"
+    },
+    {
+      "id": "watering-seedling",
+      "anchorWordId": "pathogen",
+      "file": "watering-seedling.webp",
+      "baseline": 0.937,
+      "widthMm": 19,
+      "description": "線のひびから生えた苗に水をやる人物"
+    },
+    {
+      "id": "binoculars",
+      "anchorWordId": "look",
+      "file": "binoculars.webp",
+      "baseline": 0.8043,
+      "widthMm": 19,
+      "description": "線に腰掛けて双眼鏡をのぞく人物"
     }
   ]
 }
