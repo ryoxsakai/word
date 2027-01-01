@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f9fc">
+<title>Crossover 熟語選定</title>
+<script>try{const t=localStorage.getItem('vocab-setting-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500;700&family=M+PLUS+2:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./idiom-selection.css">
+</head>
+<body class="selection-page">
+<header class="selection-header">
+  <div class="selection-width">
+    <div class="selection-title"><a href="./idioms.html" aria-label="熟語編集へ戻る">‹ 戻る</a><h1>熟語選定 <small>Crossover</small></h1><button id="theme" class="selection-quiet" type="button" aria-label="配色を切り替える">配色</button></div>
+    <div class="selection-counts" role="status" aria-live="polite" aria-atomic="true">
+      <div class="count-include"><span>入れる</span><strong id="included">—</strong><small> / 500目安</small></div>
+      <div class="count-exclude"><span>入れない</span><strong id="excluded">—</strong></div>
+      <div><span>未判定</span><strong id="unjudged">—</strong></div>
+    </div>
+    <p id="targetText" class="selection-target">読み込み中…</p>
+    <div class="selection-progress" aria-hidden="true"><div id="progressIncluded"></div><div id="progressExcluded"></div></div>
+    <div class="selection-search"><input type="search" id="query" placeholder="熟語・和訳・番号で検索" autocomplete="off" autocapitalize="off" aria-label="熟語を検索"><select id="filter" aria-label="選定状態"><option value="all">全件</option><option value="pending">未判定</option><option value="include">入れる</option><option value="exclude">入れない</option></select></div>
+    <div class="save-line"><span id="status" role="status" aria-live="polite">認証・読み込み中</span><button id="reload" type="button" class="selection-quiet" hidden>再読込</button><button id="recover" type="button" class="selection-quiet" hidden>保留変更を再適用</button><button id="discard" type="button" class="selection-quiet" hidden>保留を破棄</button></div>
+  </div>
+</header>
+<main class="selection-width selection-main">
+  <p class="selection-help">残したい熟語は「入れる」、単語帳で学べるものなどは「入れない」。同じボタンをもう一度押すと未判定に戻ります。選定は下書きで、教材は変更されません。</p>
+  <div class="selection-results"><span id="results"></span><span id="pageInfo"></span></div>
+  <div id="rows" role="list" aria-label="熟語一覧"></div>
+  <p id="empty" hidden class="selection-empty">該当する熟語はありません。</p>
+  <nav class="selection-pages" aria-label="一覧のページ"><button id="previous" type="button">‹ 前の100件</button><button id="next" type="button">次の100件 ›</button></nav>
+  <details class="selection-tools"><summary>バックアップ・詳細</summary>
+    <p>CSVは確認用、JSONは下書きのバックアップ・復元用です。元の熟語は編集しません。</p>
+    <button id="exportCsv" type="button">CSV出力</button><button id="exportJson" type="button">JSON出力</button><label class="file-button">JSONから復元<input type="file" id="importJson" accept=".json,application/json"></label>
+  </details>
+</main>
+<footer class="selection-footer"><div class="selection-width selection-footer-inner"><button id="save" type="button" class="selection-secondary" disabled>保存</button><button id="share" type="button" class="selection-primary" disabled>選定結果をdotに共有</button></div></footer>
+<dialog id="sharedDialog" aria-labelledby="sharedTitle"><h2 id="sharedTitle">共有用の下書きを保存しました</h2><p>次の文章をdotのチャットに送ると、認証済みのdotが選定結果を確認できます。実際の熟語帳は変更していません。</p><textarea id="shareText" readonly rows="4" aria-label="dotへのメッセージ"></textarea><div class="dialog-actions"><button id="copy" type="button" class="selection-primary">文章をコピー</button><button id="closeDialog" type="button">閉じる</button></div><p id="copyStatus" role="status"></p></dialog>
+<script type="module" src="./idiom-selection.js"></script>
+</body>
+</html>
