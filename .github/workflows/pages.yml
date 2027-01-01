@@ -38,7 +38,7 @@ jobs:
       - name: Test shared markup
         run: node .github/tests/markup.integration.mjs
       - name: Test alphabetical word index
-        run: node .github/tests/word-index.integration.mjs
+        run: node .github/tests/word-index.integration.mjs && node .github/tests/index-print-selection.integration.mjs
       - name: Test idiom catalog and references
         run: node .github/tests/idioms.integration.mjs && node .github/tests/idiom-viewer.integration.mjs && node .github/tests/idiom-fields.integration.mjs
       - name: Prepare cache-safe Pages artifact
