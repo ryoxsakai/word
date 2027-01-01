@@ -17,7 +17,7 @@ try {
   for(const size of ["a4","b5","a5"]) {
     const page = await browser.newPage({viewport:{width:Math.floor(({a4:210,b5:182,a5:148}[size]-24)*96/25.4),height:1024}});
     await page.emulateMedia({media:"print"});
-    await page.setContent(`<!doctype html><html lang="ja"><head><style>${css}</style></head><body class="is-printing-book" data-print-pagination="standard" data-print-page-size="${size}"><main id="idiomList" class="word-list idiom-list view-panel is-active">${section(1,1,true)}${section(2,13,false)}${section(3,25,true)}</main><main id="wordList"><article id="word-unchanged">word content</article></main></body></html>`);
+    await page.setContent(`<!doctype html><html lang="ja"><head><style>${css}</style></head><body class="is-printing-book" data-print-pagination="standard" data-print-page-size="${size}"><main id="idiomList" class="word-list idiom-list view-panel is-active">${section(1,1,true)}${section(2,13,false)}${section(3,25,true)}</main><main id="wordList"><article id="word-unchanged">word content<figure class="entry-illustration"><img src="${svg}" alt="単語の絵"/></figure></article></main></body></html>`);
     await page.addScriptTag({content:moduleSource.replace("export function prepareCompactIdiomPrint","window.prepareCompactIdiomPrint = function")});
     const result = await page.evaluate(async dimensions => {
       await document.fonts.ready;
@@ -33,7 +33,8 @@ try {
         chapters:panel.querySelectorAll(".cv-idiom-print-chapter").length,
         headings:panel.querySelectorAll(".cv-idiom-heading-keep").length,
         columns:[...panel.querySelectorAll(".cv-idiom-print-columns")].map(e=>getComputedStyle(e).columnCount),
-        images:[...panel.querySelectorAll("img")].map(i=>({loaded:i.complete&&i.naturalWidth>0,width:i.getBoundingClientRect().width})),
+        images:[...panel.querySelectorAll("img")].map(i=>({loaded:i.complete&&i.naturalWidth>0,width:i.getBoundingClientRect().width,blend:getComputedStyle(i).mixBlendMode,background:getComputedStyle(i).backgroundColor})),
+        wordBlend:getComputedStyle(document.querySelector("#word-unchanged img")).mixBlendMode,
         overflow:after.filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>e.id),
         refs:panel.querySelectorAll(".idiom-ref").length,
         synonymHidden:[...panel.querySelectorAll(".notes-synonym")].every(e=>getComputedStyle(e).display==="none"),
@@ -50,11 +51,14 @@ try {
     assert.equal(result.chapters,2); assert.equal(result.headings,6);
     assert.deepEqual(result.columns,["2","2"]);
     assert.equal(result.images.length,12); assert.ok(result.images.every(i=>i.loaded&&i.width<=12*96/25.4+1));
+    assert.ok(result.images.every(i=>i.blend==="multiply"&&i.background==="rgba(0, 0, 0, 0)"));
+    assert.equal(result.wordBlend,"normal");
     assert.deepEqual(result.overflow,[]);assert.equal(result.refs,36);assert.ok(result.synonymHidden&&result.antonymVisible&&result.memoStyles);assert.equal(result.svg,45);
     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
     assert.ok(pdf.subarray(0,4).toString()==="%PDF");
     if(process.env.IDIOM_TEST_OUTPUT){await mkdir(process.env.IDIOM_TEST_OUTPUT,{recursive:true});await writeFile(path.join(process.env.IDIOM_TEST_OUTPUT,`synthetic-${size}.pdf`),pdf);}
     await page.emulateMedia({media:"screen"});
+    assert.ok(await page.evaluate(()=>[...document.querySelectorAll("#idiomList img,#word-unchanged img")].every(i=>getComputedStyle(i).mixBlendMode==="normal")));
     assert.ok(await page.evaluate(()=>[...document.querySelectorAll(".notes-synonym,.notes-memo > .notes-label")].every(e=>getComputedStyle(e).display!=="none")));
     await page.close();
     console.log(size,JSON.stringify(result));
