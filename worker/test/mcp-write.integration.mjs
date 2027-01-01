@@ -250,7 +250,17 @@ try {
 
   const combinedTools = await rpc(legacyFlagEnv, accessToken, "/mcp", 1, "tools/list");
   assert.equal(combinedTools.status, 200);
-  assert.equal(combinedTools.body.result.tools.length, 98);
+  assert.equal(combinedTools.body.result.tools.length, 104);
+  for (const name of ["preview_crossover_idiom_reorganization","vocab.preview_crossover_idiom_reorganization"]) {
+    const tool=combinedTools.body.result.tools.find(t=>t.name===name);
+    assert.ok(tool?.annotations.readOnlyHint);
+    assert.deepEqual(tool.securitySchemes,[{type:"oauth2",scopes:["vocab:read"]}]);
+  }
+  for(const name of ["apply_crossover_idiom_reorganization","rollback_crossover_idiom_reorganization"]) {
+    const tool=combinedTools.body.result.tools.find(t=>t.name===name);
+    assert.equal(tool?.annotations.readOnlyHint,false);
+    assert.deepEqual(tool.securitySchemes,[{type:"oauth2",scopes:["vocab:read","vocab:write"]}]);
+  }
   for (const name of ["get_crossover_idiom_selection_draft", "vocab.get_crossover_idiom_selection_draft"]) {
     const tool = combinedTools.body.result.tools.find(t => t.name === name);
     assert.ok(tool, "new draft read tool and alias are present");
@@ -326,7 +336,7 @@ try {
     false
   );
   assert.equal(anonymousWriteTools.status, 200);
-  assert.equal(anonymousWriteTools.body.result.tools.length, 98);
+  assert.equal(anonymousWriteTools.body.result.tools.length, 104);
   assert.ok(anonymousWriteTools.body.result.tools.every((tool) => tool.securitySchemes[0].type === "oauth2"));
 
   const anonymousWriteEndpoint = await rpc(
@@ -343,7 +353,7 @@ try {
 
   const editableTools = await rpc(env, accessToken, "/mcp-write", 2, "tools/list");
   assert.equal(editableTools.status, 200);
-  assert.equal(editableTools.body.result.tools.length, 98);
+  assert.equal(editableTools.body.result.tools.length, 104);
   assert.ok(editableTools.body.result.tools.every((tool) => tool.securitySchemes[0].type === "oauth2"));
   assert.ok(editableTools.body.result.tools.some((tool) => tool.name === "vocab.create_notebook"));
   assert.ok(editableTools.body.result.tools.some((tool) => tool.name === "create_label"));
