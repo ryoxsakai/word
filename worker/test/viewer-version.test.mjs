@@ -21,7 +21,7 @@ function fixture() {
   files[key('idiom-section','s')]=save('idiom-section',{entries:[{id:text+'-idiom'}]});
   chapters[key('viewer-chapter','c')]={...save('chapter','<p>'+text+'</p>'),hash:text+'-hash',list,kind:'viewer',chapter:'c',sections:['1'],search:save('search',[{text,wordId:text,sectionKey:'1'}])};
   chapters[key('idioms-chapter','c')]={...save('idiom-chapter','<p>'+text+'-idiom</p>'),hash:text+'-idiom-hash',list,kind:'idioms',chapter:'c',sections:['s']};
-  return {revision,generatedAt:'2026-12-27T00:00:00Z',listRevisions:{[list]:{revision:listRevision,generatedAt:'2026-12-26T00:00:00Z'}},rendererVersion:'etymology-ascii-parentheses-v1',files,chapters};
+  return {revision,generatedAt:'2026-12-27T00:00:00Z',listRevisions:{[list]:{revision:listRevision,generatedAt:'2026-12-26T00:00:00Z'}},rendererVersion:'eiken-ex-accent-v1',files,chapters};
  }
  const old=manifest(R1,'old'), current=manifest(R2,'new',R1);
  current.recentRevisions=[{revision:R1,retiredAt:new Date().toISOString()}];

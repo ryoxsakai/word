@@ -1402,6 +1402,7 @@ body.is-printing-book > .loading-msg { display: none !important; }
 .learning-badge.cefr-c1 { background: #f3e5f5; color: #7b1fa2; }
 .learning-badge.cefr-c2 { background: #fce4ec; color: #ad1457; }
 .learning-badge.badge-awl { background: #fff3cd; color: #7a4f00; }
+.learning-badge.badge-eiken { background: #e6eef1; color: #315f70; }
 :root[data-theme="dark"] .learning-badge.cefr-a1 { background: #123f3b; color: #7ddbd0; }
 :root[data-theme="dark"] .learning-badge.cefr-a2 { background: #193b25; color: #9ad69f; }
 :root[data-theme="dark"] .learning-badge.cefr-b1 { background: #17324a; color: #90caf9; }
@@ -1409,6 +1410,7 @@ body.is-printing-book > .loading-msg { display: none !important; }
 :root[data-theme="dark"] .learning-badge.cefr-c1 { background: #41244d; color: #e1a6ef; }
 :root[data-theme="dark"] .learning-badge.cefr-c2 { background: #4a1f38; color: #f48fb1; }
 :root[data-theme="dark"] .learning-badge.badge-awl { background: #4a3500; color: #ffd166; }
+:root[data-theme="dark"] .learning-badge.badge-eiken { background: #163845; color: #a5d5e5; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .learning-badge.cefr-a1 { background: #123f3b; color: #7ddbd0; }
   :root:not([data-theme="light"]) .learning-badge.cefr-a2 { background: #193b25; color: #9ad69f; }
@@ -1417,6 +1419,7 @@ body.is-printing-book > .loading-msg { display: none !important; }
   :root:not([data-theme="light"]) .learning-badge.cefr-c1 { background: #41244d; color: #e1a6ef; }
   :root:not([data-theme="light"]) .learning-badge.cefr-c2 { background: #4a1f38; color: #f48fb1; }
   :root:not([data-theme="light"]) .learning-badge.badge-awl { background: #4a3500; color: #ffd166; }
+  :root:not([data-theme="light"]) .learning-badge.badge-eiken { background: #163845; color: #a5d5e5; }
 }
 
 .caution-badge {

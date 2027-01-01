@@ -259,7 +259,7 @@ function columns() {
     ...['irregularForms','synonyms','antonyms','relatedWords','etymology','notes'].map((k,i)=>fieldCol(['不規則活用','類義語','対義語','関連語','語源','メモ'][i],k,{multiline:true})),
     {name:'注意事項',fields:cautions,draw(td,row){
       td.classList.add('sheet-cautions');
-      const names=['能格','スペル注意','発音注意','アクセント注意','多義語','活用注意','語法注意'];
+      const names=['能格','スペル注意','発音注意','強勢注意','多義語','活用注意','語法注意'];
       const short=['能','ス','発','ア','多','活','法'];
       const variants=['ergative','spelling','','','polysemous','conjugation','usage'];
       cautions.forEach((key,i)=>{

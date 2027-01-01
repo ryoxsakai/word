@@ -5,7 +5,7 @@ import { BADGE_GLYPHS } from './vector-badge-glyphs.js';
 const NS = 'http://www.w3.org/2000/svg';
 const NOTE_LABELS = Object.freeze({ 派生語:'派', 不規則:'活', 語源:'源', 類義語:'類', 同義語:'類', 対義語:'対', 関連語:'関', メモ:'メ' });
 const ATTR = 'data-vector-badge-version';
-const BADGE_VERSION = '5';
+const BADGE_VERSION = '6';
 const SENSE_VERSION_ATTR = 'data-vector-sense-number-version';
 const SENSE_VERSION = '3';
 // Kosugi has no bold font face. An even, modest stroke thickens the original
@@ -73,8 +73,11 @@ export function badgeSvg(label, { square = false, outline = false, memo = false,
 export function vectorizeBadges(root) {
   if (!root) return;
   const needsUpgrade = `:not([${ATTR}="${BADGE_VERSION}"]):not([${ATTR}="fallback"])`;
-  root.querySelectorAll([".pos-badge", ".notes-label", ".learning-badge", ".caution-badge"].map(s => s + needsUpgrade).join(", ")).forEach(badge => {
-    const full = compactBadgeLabel(badge.getAttribute('aria-label') || badge.textContent.trim());
+  root.querySelectorAll([".pos-badge", ".notes-label", ".learning-badge", ".caution-badge"].map(s => s + needsUpgrade).concat('.caution-accent[data-vector-badge-version="fallback"]').join(", ")).forEach(badge => {
+    const source = compactBadgeLabel(badge.getAttribute('aria-label') || badge.textContent.trim());
+    // Older cached HTML/SVG uses the five-character label under the same caution flag.
+    const accent = badge.classList.contains('caution-accent');
+    const full = accent && source === 'アクセント' ? '強勢' : source;
     if (!full) return;
     const note = badge.classList.contains('notes-label');
     const label = note ? NOTE_LABELS[full] || full : full;
@@ -93,9 +96,11 @@ export function vectorizeBadges(root) {
     }
     badge.setAttribute('aria-label', full);
     badge.setAttribute('role', 'img');
+    if (accent && /^アクセント(?:位置に注意|注意)?$/u.test(badge.title)) badge.title = '強勢位置に注意';
     if (!badge.title || /^AWL\s+\d+$/u.test(badge.title)) badge.title = full;
     badge.setAttribute(ATTR, BADGE_VERSION);
     badge.classList.add('vector-badge');
+    badge.classList.remove('vector-badge-fallback');
     badge.classList.toggle('vector-note-badge', note && square);
     badge.classList.toggle('vector-pill-badge', pill);
     badge.replaceChildren(svg);

@@ -144,3 +144,7 @@ npm run test:mcp-write
 既存の汎用 `update_word` の配列置換はこの手順では使用しない。所属の差替は別の安全なスロット操作で実施し、公開・参照・番号を照合する。
 
 既存の外部音声URLだけがありIPAが空欄の場合、辞書との照合と音声保全を目的として、先に音声保留のみの準備を完了した候補に限りIPAを補完できる。現在の生成済み音声がある場合は従来どおり拒否する。既存URL・登録済み音声・保留と無音声ジョブを保存後にも照合する。
+
+### Crossover 英検EX収録級（タグだけの一括追加）
+
+`update_word` の `eiken_assignment` は現行 `crossover-v3` の見出し語（branch=0）に限定し、Works単語Ⅰの英検EX準2級・2級・準1級の実データの完全一致照合による最低収録級を、既存の `tags.eiken` に追加する。既存級が異なれば拒否する。100件以内で `phase: preview`、照合台帳の SHA-256 `source_digest`、`items`（word_id・spelling・no・grade・source_numbers）を渡し、全所属・現行値・変更件数・proposal_hashを確認する。実行は同じ入力で `phase: apply` と `proposal_hash`、共有マスターへの明示承認 `confirm_shared: true` を渡す。単語・語義・派生語・フレーズ・他タグ・音声・所属は書き換えず、1トランザクションのrevisionガード・履歴・保存照合を行う。再試行前に必ず再プレビューし、既に同級なら変更しない。EX本の定義・全リストはリポジトリに保存しない。

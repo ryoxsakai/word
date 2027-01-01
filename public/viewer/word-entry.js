@@ -1,7 +1,7 @@
 import {renderMarkup,renderEtymologyMarkup,escapeHtml,renderWordListMarkup,renderDerivativeWordMarkup} from '../shared/markup.js';
 import {renderStressedSpelling} from '../shared/spelling-stress.js';
 import {formatPronunciationWithAccents} from '../shared/pronunciation.js';
-import {effectiveCefrLevel,cefrLevelClass} from '../shared/learning-tags.js';
+import {effectiveCefrLevel,cefrLevelClass,eikenExGrade,eikenExBadgeLabel} from '../shared/learning-tags.js';
 import {groupDerivativeSenses} from '../shared/derivatives.js';
 import {renderWordIllustration} from '../shared/illustrations.js';
 const BLANK_RE = /(＿{2,}|_{3,})/;
@@ -186,7 +186,7 @@ function renderExampleHtml(ex) {
       ? '<span class="caution-badge caution-pronunciation" title="発音に注意"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>発音</span>'
       : "",
     w.accentCaution
-      ? '<span class="caution-badge caution-accent" title="アクセント位置に注意"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>アクセント</span>'
+      ? '<span class="caution-badge caution-accent" title="強勢位置に注意"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>強勢</span>'
       : "",
     w.polysemousCaution
       ? '<span class="caution-badge caution-polysemous" title="複数の意味に注意"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>多義</span>'
@@ -208,11 +208,13 @@ function renderExampleHtml(ex) {
   const awlBadge = hasAwlTag
     ? `<span class="learning-badge badge-awl" title="Academic Word List${awlSublist ? ` Sublist ${escapeHtml(awlSublist)}` : ""}">AWL${escapeHtml(awlSublist)}</span>`
     : "";
+  const eikenGrade = context.listId === "crossover-v3" ? eikenExGrade(w.tags) : "";
+  const eikenBadge = eikenGrade ? `<span class="learning-badge badge-eiken" title="英検EX収録：${escapeHtml(eikenGrade)}">${escapeHtml(eikenExBadgeLabel(eikenGrade))}</span>` : "";
   const generatedAudioUrl = w.generatedAudio?.url || "";
   const illustrationHtml = renderWordIllustration(w, origin);
 
   return `
-  <article class="entry${isBranch ? " branch-entry" : ""}${selected ? " is-edit-selected" : ""}" id="word-${escapeHtml(w.id)}" data-word-id="${escapeHtml(w.id)}" data-no="${escapeHtml(w.seqNo)}" data-haystack="${escapeHtml(haystack)}" data-cefr="${escapeHtml(cefrLevel)}">
+  <article class="entry${isBranch ? " branch-entry" : ""}${selected ? " is-edit-selected" : ""}" id="word-${escapeHtml(w.id)}" data-word-id="${escapeHtml(w.id)}" data-no="${escapeHtml(w.seqNo)}" data-haystack="${escapeHtml(haystack)}" data-cefr="${escapeHtml(cefrLevel)}" data-eiken="${escapeHtml(eikenGrade)}">
     <div class="entry-no" data-action="copy-link" data-word-id="${escapeHtml(w.id)}" title="リンクをコピー">${escapeHtml(w.seqNo)}</div>
     <div class="entry-body">
       <div class="entry-head">
@@ -220,6 +222,7 @@ function renderExampleHtml(ex) {
         ${w.pronunciation ? `<span class="pron"${ed("pronunciation")}>${escapeHtml(formatPronunciationWithAccents(w.pronunciation))}<button type="button" class="speak-btn" data-action="speak" data-text="${escapeHtml(w.spelling)}" data-audio-url="${escapeHtml(generatedAudioUrl)}" title="${generatedAudioUrl ? "登録済み音声で発音を聞く" : "端末の英語音声で発音を聞く"}"><i class="fa-solid fa-volume-high" aria-hidden="true"></i></button></span>` : selected ? empty("pronunciation", "発音記号", "pron") : ""}
         ${cefrBadge}
         ${awlBadge}
+        ${eikenBadge}
         ${cautionHtml}
       </div>
       ${familyLine}

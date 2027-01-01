@@ -1,3 +1,4 @@
+import { EIKEN_EX_GRADES, eikenExBadgeLabel } from "../../shared/learning-tags.js";
 import { vectorizeBadges } from "../../shared/vector-badges.js";
 import { alignReadingWord } from "../../shared/reading-position.js";
 import { afterBodyPaint } from "../../viewer/startup.js";
@@ -23,7 +24,7 @@ import { createNavigator } from "./navigation.js";
 export const POS_OPTIONS = ["名", "自", "他", "動", "形", "副", "代", "冠", "前", "接", "間", "助", "熟", "連"];
 const CAUTIONS = [
   ["ergative", "能格", "caution-ergative"], ["spellingCaution", "スペル", "caution-spelling"],
-  ["pronunciationCaution", "発音", "caution-pronunciation"], ["accentCaution", "アクセント", "caution-accent"],
+  ["pronunciationCaution", "発音", "caution-pronunciation"], ["accentCaution", "強勢", "caution-accent"],
   ["polysemousCaution", "多義", "caution-polysemous"], ["conjugationCaution", "活用", "caution-conjugation"],
   ["usageCaution", "語法", "caution-usage"],
 ];
@@ -239,7 +240,7 @@ export function createWordEditor({ root, listId, onStructureChange }) {
       firstData = readSection(key);
       firstData.then(data => {
         if (!root.querySelector(".loading-msg") || !data.words?.length) return;
-        const context = { resolveRef: S.resolveRef, resolveHeadwordRef: S.resolveHeadwordRef, renderNotesMarkup: S.renderNotesMarkup, origin: VIEWER_API_BASE || location.origin };
+        const context = { resolveRef: S.resolveRef, resolveHeadwordRef: S.resolveHeadwordRef, renderNotesMarkup: S.renderNotesMarkup, origin: VIEWER_API_BASE || location.origin, listId };
         const target = position && data.words.find(word => word.id === position.id);
         if (position && !target) return;
         const entries = (target ? [target] : data.words).map(word => renderWordEntry(recentSaved("word", word.id) || word, context)).join("");
@@ -443,7 +444,7 @@ export function createWordEditor({ root, listId, onStructureChange }) {
     const selected = S.selectedId === row.id;
     let html = renderWordEntry(viewOf(row), {
       resolveRef: S.resolveRef, resolveHeadwordRef: S.resolveHeadwordRef, renderNotesMarkup: S.renderNotesMarkup,
-      origin: VIEWER_API_BASE || location.origin, edit: { selected, showFields: selected ? row.showFields : new Set() },
+      origin: VIEWER_API_BASE || location.origin, listId, edit: { selected, showFields: selected ? row.showFields : new Set() },
     });
     const classes = [row.saving ? "is-saving" : "", row.error ? "has-edit-error" : "", S.multi?.has(row.id) ? "is-multi-selected" : "", row.isNew ? "is-new-entry" : ""].filter(Boolean).join(" ");
     if (classes) html = html.replace('class="entry', `class="entry ${classes}`);
@@ -1141,6 +1142,11 @@ export function createWordEditor({ root, listId, onStructureChange }) {
           active: row.draft.awl === value,
           onSelect: () => { mutate(row, d => { d.awl = value; }); draw(); },
         })), { columns: 6 });
+        if (listId === "crossover-v3") tiles(body, "英検EX収録", ["", ...EIKEN_EX_GRADES].map(value => ({
+          html: value ? `<span class="learning-badge badge-eiken">${eikenExBadgeLabel(value)}</span>` : "なし",
+          active: row.draft.eiken === value,
+          onSelect: () => { mutate(row, d => { d.eiken = value; }); draw(); },
+        })), { columns: 4 });
       };
       draw();
     });
