@@ -295,6 +295,30 @@ try {
       });
       assert.equal(noBenefit.count,0,'do not shift when supplements already determine row height');
       assert.deepEqual(noBenefit.after,noBenefit.before);
+      const mixed=await page.evaluate(async()=>{
+        const {renderWordEntry}=await import('/viewer/word-entry.js');
+        const {prepareCrossoverThreeColumn,distributeCrossoverPrintPhrases}=await import('/viewer/print-three-column.js');
+        const {createMemoRenderer}=await import('/shared/markup.js');
+        const {vectorizeBadges}=await import('/shared/vector-badges.js');
+        const root=document.getElementById('wordList');
+        const resolve=()=>({found:false});
+        const context={resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:createMemoRenderer({resolve}),origin:location.origin,listId:'crossover-v3'};
+        const sample=(id,examples)=>({id,seqNo:'1',spelling:id,senses:[{pos:'名',meaning:'例'}],examples});
+        const formal=Array.from({length:6},(_,i)=>({type:'phrase',sentence:'long phrase '+i+' with a long expression and a further phrase',translation:'長い訳文'}));
+        const concrete={type:'example',sentence:'This is a concrete example.',translation:'具体例'};
+        const blank={type:'blank',sentence:'This is a ___ example.',answer:'blank',translation:'空欄例'};
+        const data=[sample('mixed-six',[...formal,concrete]),sample('mixed-five',[...formal.slice(0,5),blank]),sample('formal-six',formal)];
+        root.classList.remove('print-three-column');
+        root.querySelector('.section-entries').innerHTML=data.map(w=>renderWordEntry(w,context)).join('');
+        vectorizeBadges(root);
+        prepareCrossoverThreeColumn(root);
+        const sig=()=>[...root.querySelectorAll('.entry')].map(e=>({id:e.dataset.wordId,lines:[...e.querySelectorAll('.example-line')].map(n=>n.textContent),moved:e.querySelectorAll('.cv-print-phrase-continuation .example-line').length}));
+        const before=sig();distributeCrossoverPrintPhrases(root,'a4');return {before,after:sig()};
+      });
+      assert.deepEqual(mixed.after.map(x=>x.lines),mixed.before.map(x=>x.lines));
+      assert.equal(mixed.after[0].moved,0,'six formal phrases plus concrete example retain original layout');
+      assert.equal(mixed.after[1].moved,0,'five formal phrases plus blank do not reach the threshold');
+      assert.ok(mixed.after[2].moved>0,'pure formal list still receives adaptive layout');
     }
     console.log('Crossover 3-column',size,fontSize,lineHeight,'passed');
     await page.close();
