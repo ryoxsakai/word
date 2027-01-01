@@ -3,6 +3,8 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+import json
 
 import fitz
 
@@ -97,6 +99,50 @@ class MemoBadge(unittest.TestCase):
             page,footer = self.make_page(doc,legacy=True)
             self.assertEqual(memo.headword_no(page,footer),"111")
             self.assertEqual(len(list(memo.candidates(doc,{"111":"known"}))),1)
+
+    def test_memo_gap_boundaries_and_no_writing_lines(self):
+        manifest = json.loads((memo.ASSETS / "manifest.json").read_text())
+        for gap, label, image in [(14.99, False, False), (15, True, False),
+                                  (15.01, True, False), (24.99, True, False),
+                                  (25, True, False), (25.001, True, True),
+                                  (25.5, True, True), (50, True, True)]:
+            with self.subTest(gap=gap), fitz.open() as doc:
+                page, footer = self.make_page(doc,legacy=True)
+                original_text = page.get_text()
+                actual_footer = memo.footer_line(page)[0]
+                drawings_before = page.get_drawings()
+                with patch.object(memo, "last_ink",
+                                  return_value=actual_footer.y0-gap*memo.PT):
+                    slots = list(memo.candidates(doc, {"111":"last"}))
+                self.assertEqual(bool(slots),label)
+                memo.decorate(doc,slots,manifest)
+                self.assertEqual("M E M O" in page.get_text(),label)
+                self.assertEqual(page.get_text().replace("M E M O\n",""),original_text)
+                self.assertEqual(bool(page.get_images()),image)
+                # Existing footer survives; decoration adds no horizontal lines.
+                self.assertEqual(page.get_drawings()[:len(drawings_before)],drawings_before)
+                for draw in page.get_drawings()[len(drawings_before):]:
+                    self.assertFalse(any(item[0]=="l" for item in draw["items"]))
+                if label:
+                    label_rect = page.search_for("M E M O")[0]
+                    self.assertGreater(label_rect.y0,slots[0]["bottom"])
+                    self.assertLess(label_rect.y1,actual_footer.y0)
+                    if image:
+                        self.assertEqual(slots[0]["illustration"],"helmet-shovel.webp")
+                    else:
+                        self.assertNotIn("illustration",slots[0])
+
+    def test_registered_illustration_is_unique_and_unknown_gets_label(self):
+        manifest = json.loads((memo.ASSETS / "manifest.json").read_text())
+        with fitz.open() as doc:
+            for _ in range(3):
+                self.make_page(doc,legacy=True)
+            slots = list(memo.candidates(doc,{"111":"last"}))
+            self.assertEqual(len(slots),3)
+            slots[2]["anchorWordId"] = "unknown"
+            memo.decorate(doc,slots,manifest)
+            self.assertEqual([bool(p.get_images()) for p in doc],[True,False,False])
+            self.assertTrue(all("M E M O" in p.get_text() for p in doc))
 
 
 if __name__ == "__main__":
