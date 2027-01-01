@@ -393,9 +393,9 @@ try {
       root.innerHTML='<section class="section-group"><div class="section-entries"><div class="entry"><div class="cv-print-main">Word</div><div class="cv-print-phrases"><div class="example-list">'+two+'</div></div><div class="cv-print-detail"><div class="cv-print-phrase-continuation"><div class="example-list">'+two+'</div></div></div></div></div></section>';
       return [...root.querySelectorAll('.example-list')].map(list=>{
         const line=list.firstElementChild, en=line.querySelector('.example-phrase'),ja=line.querySelector('.example-translation');
-        const metrics=node=>{const c=getComputedStyle(node);return {line:parseFloat(c.lineHeight),font:parseFloat(c.fontSize)};};
+        const metrics=node=>{const c=getComputedStyle(node);return {line:parseFloat(c.lineHeight),font:parseFloat(c.fontSize),paddingTop:parseFloat(c.paddingTop),paddingBottom:parseFloat(c.paddingBottom),height:node.getBoundingClientRect().height};};
         return {jaTop:parseFloat(getComputedStyle(ja).marginTop),nextTop:parseFloat(getComputedStyle(line.nextElementSibling).marginTop),
-          en:metrics(en),ja:metrics(ja),red:line.querySelector('.bullet').textContent,body:metrics(line),
+          en:metrics(en),ja:metrics(ja),single:[...line.nextElementSibling.querySelectorAll(':is(.example-phrase,.example-translation)')].map(metrics),red:line.querySelector('.bullet').textContent,body:metrics(line),
           mainPadding:parseFloat(getComputedStyle(root.querySelector('.cv-print-phrases')).paddingLeft)};
       });
     });
@@ -405,16 +405,34 @@ try {
     for(const pair of printPairs){
       assert.ok(Math.abs(pair.jaTop+.65*mm)<.03,'English/Japanese pair tightened only by A4 .65mm');
       assert.ok(Math.abs(pair.nextTop-.65*mm)<.03,'independent phrase gap remains .65mm');
-      for(const m of [pair.en,pair.ja,pair.body])assert.ok(Math.abs(m.line/m.font-lineHeight)<.01,'configured line-height stays unchanged');
+      assert.ok(Math.abs(pair.body.line/pair.body.font-lineHeight)<.01,'body configured line-height stays unchanged');
+      for(const m of [pair.en,pair.ja,...pair.single]){
+        assert.ok(Math.abs(m.line/m.font-(lineHeight-.25))<.01,'only internal phrase text leading decreases by .25');
+        assert.ok(Math.abs(m.paddingTop/m.font-.125)<.01&&Math.abs(m.paddingBottom/m.font-.125)<.01,'external half-leading padding compensates');
+      }
+      for(const m of pair.single)assert.ok(Math.abs(m.height-m.font*lineHeight)<.1,'single-line total box height unchanged');
+      for(const m of [pair.en,pair.ja])assert.ok(Math.abs(m.height-m.font*(2*lineHeight-.25))<.1,'two lines reduce only one internal line gap');
       assert.ok(Math.abs(pair.mainPadding-(size==='a5'?2:3)*mm)<.05,'column padding retained');
     }
+    for(const customLeading of [1.15,1.3,1.65]){
+      await page.evaluate(v=>document.documentElement.style.setProperty('--print-line-height',v),customLeading);
+      const delta=Math.max(0,Math.min(.25,customLeading-1.25));
+      for(const p of await pairMeasure()){
+        for(const m of [p.en,p.ja,...p.single]){
+          assert.ok(Math.abs(m.line/m.font-(customLeading-delta))<.01,'custom leading preserves floor and setting');
+          assert.ok(Math.abs(m.paddingTop/m.font-delta/2)<.01,'custom padding compensates actual reduction only');
+        }
+        for(const m of p.single)assert.ok(Math.abs(m.height-m.font*customLeading)<.1,'custom single-line total height unchanged');
+      }
+    }
+    await page.evaluate(v=>document.documentElement.style.setProperty('--print-line-height',v),lineHeight);
     await page.evaluate(()=>document.getElementById('wordList').classList.remove('print-three-column'));
     const verticalPairs=await pairMeasure();
-    for(const p of verticalPairs)assert.equal(p.jaTop,0,'vertical print does not compress the pair');
+    for(const p of verticalPairs){assert.equal(p.jaTop,0,'vertical print does not compress the pair');for(const m of [p.en,p.ja])assert.equal(m.paddingTop,0,'vertical text has no compensation padding');}
     await page.emulateMedia({media:'screen'});
     await page.evaluate(()=>document.getElementById('wordList').classList.add('print-three-column'));
     const screenPairs=await pairMeasure();
-    for(const p of screenPairs)assert.equal(p.jaTop,0,'ordinary screen does not compress the pair even if the print class remains');
+    for(const p of screenPairs){assert.equal(p.jaTop,0,'ordinary screen does not compress the pair even if the print class remains');for(const m of [p.en,p.ja])assert.equal(m.paddingTop,0,'screen text has no compensation padding');}
     console.log('Crossover 3-column',size,fontSize,lineHeight,'passed');
     await page.close();
   }
