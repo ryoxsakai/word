@@ -154,3 +154,7 @@ npm run test:mcp-write
 `update_word` の `eiken_assignment` は現行 `crossover-v3` の見出し語（branch=0）に限定し、Works単語Ⅰの英検EX準2級・2級・準1級の実データの完全一致照合による最低収録級を、既存の `tags.eiken` に追加する。既存級が異なれば拒否する。100件以内で `phase: preview`、照合台帳の SHA-256 `source_digest`、`items`（word_id・spelling・no・grade・source_numbers）を渡し、全所属・現行値・変更件数・proposal_hashを確認する。実行は同じ入力で `phase: apply` と `proposal_hash`、共有マスターへの明示承認 `confirm_shared: true` を渡す。単語・語義・派生語・フレーズ・他タグ・音声・所属は書き換えず、1トランザクションのrevisionガード・履歴・保存照合を行う。再試行前に必ず再プレビューし、既に同級なら変更しない。EX本の定義・全リストはリポジトリに保存しない。
 
 同じ `eiken_assignment` で `kind: "estimate"` を指定すると、EX未収録語の `tags.eiken_estimate` のみを追加できる。各 item は word_id・spelling・no・grade・cefr・cefr_source（oxford5000 または cefr_provisional）を必須とし、実収録タグの有無、現行CEFR・出典をCASで検証してから追加する。学習目安の対応はA2→準2、B1→2、B2→準1、C1/C2→1。A1および明らかな基礎A2・基礎文法語は台帳で除く。実収録タグと目安タグは混同せず、実収録を表示優先。判定・除外理由は個別照合台帳と履歴に保持し、バッジの見た目は実収録と同じ実線。CEFRの改訂時は目安級も再点検する。
+
+## Crossover 熟語編の一時選定
+
+認証済みの読み取り専用 `get_crossover_idiom_selection_draft`（引数なし）は、本人が選定ページで保存・明示共有した採用/除外stable ID全件と件数を返します。公開・未認証経路では使えず、元熟語データは変更しません。詳細は [IDIOM_MCP.md](IDIOM_MCP.md) を参照してください。
