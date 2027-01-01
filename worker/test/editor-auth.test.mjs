@@ -5,7 +5,7 @@ import {webcrypto} from 'node:crypto';
 
 const source=readFileSync(new URL('../../public/setting/auth.js',import.meta.url),'utf8')
   .replace(/import .*?;\n/, 'const EDITOR_API_BASE = "https://vocab.lrnr.jp/mcp-editor";\n')
-  .replace('export async function editorFetch','async function editorFetch');
+  .replace(/export async function /g,'async function ');
 const key='vocab-setting-oauth-token';
 const storage=()=>{const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};};
 function page(localStorage,sessionStorage=storage(),fetch=async()=>new Response('{}')) {

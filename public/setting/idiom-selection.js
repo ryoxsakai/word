@@ -1,22 +1,24 @@
 import { EDITOR_API_BASE } from '../shared/config.js';
-import { editorFetch } from './auth.js';
+import { editorFetch, startEditorLogin } from './auth.js';
 
 const $=id=>document.getElementById(id);
 const KEY='crossover-idiom-selection-pending-v1',PAGE=100;
 const STATES=['include','exclude','pending'];
 const LABEL={include:'入れる',exclude:'入れない',pending:'未判定'};
 const API=EDITOR_API_BASE+'/api/idiom-selection';
-let state=null, pending=new Map(), page=0, busy=null, blocked=false, retryPaused=false, timer, persisted=true, entriesById=new Map();
+let state=null, pending=new Map(), page=0, busy=null, blocked=false, retryPaused=false, needsLogin=false, timer, persisted=true, entriesById=new Map();
 function toast(text,error=false){$('status').textContent=text;$('status').dataset.error=String(error);}
 function validState(s){return STATES.includes(s);}
 function normalize(s){return String(s??'').normalize('NFKC').toLowerCase().replace(/[’‘]/g,"'");}
 function effective(id){return pending.get(id)??state?.decisions?.[id]??'pending';}
 function setControls(){
-  $('save').disabled=!state||!pending.size||!!busy||blocked;
-  $('share').disabled=!state||!!busy||blocked;
+  $('save').disabled=!state||!pending.size||!!busy||blocked||needsLogin;
+  $('share').disabled=!state||!!busy||blocked||needsLogin;
   $('recover').hidden=!blocked||!pending.size;
   $('discard').hidden=!blocked||!pending.size;
-  $('reload').hidden=!!state&&!blocked;
+  $('reload').hidden=needsLogin||!!state&&!blocked;
+  $('loginPanel').hidden=!needsLogin;
+  $('loginTop').hidden=!needsLogin;
 }
 function preserve(){
   try{
@@ -31,7 +33,7 @@ function readLocal(){
   }catch{return null;}
 }
 async function api(init={}){
-  const r=await editorFetch(API,{...init,cache:'no-store',headers:{'content-type':'application/json'}});
+  const r=await editorFetch(API,{...init,cache:'no-store',headers:{'content-type':'application/json'}},{autoAuthorize:false});
   const body=await r.json().catch(()=>({}));
   if(!r.ok)throw Object.assign(new Error(body.error||`HTTP ${r.status}`),{status:r.status});
   return body;
@@ -75,7 +77,7 @@ function paint(){
   updateCounts();setControls();
 }
 function refreshRow(r,id){r.dataset.state=effective(id);r.querySelectorAll('.selection-choice').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.state===effective(id))));}
-function schedule(){clearTimeout(timer);if(!blocked&&!retryPaused)timer=setTimeout(()=>flush().catch(()=>{}),450);}
+function schedule(){clearTimeout(timer);if(!blocked&&!retryPaused&&!needsLogin)timer=setTimeout(()=>flush().catch(()=>{}),450);}
 function choose(id,choice,r){
   const next=effective(id)===choice?'pending':choice;
   // Keep even if this equals the last server value: a pending request may be
@@ -87,10 +89,12 @@ function choose(id,choice,r){
 async function load({reapply=false,discard=false}={}){
   try{
     const data=await api();
+    needsLogin=false;
     retryPaused=false;
     if(discard)pending.clear();
     else if(!state){const saved=readLocal();if(saved){pending=new Map(saved.changes);blocked=!!saved.blocked||saved.revision!==data.revision||saved.source!==data.source_revision;}}
     else if(reapply||!pending.size)blocked=false;
+    else if(data.revision!==state.revision||data.source_revision!==state.source_revision)blocked=true;
     setState(data);
     const unknown=[...pending.keys()].filter(id=>!entriesById.has(id));
     // Never silently discard no-longer-visible decisions.
@@ -100,12 +104,13 @@ async function load({reapply=false,discard=false}={}){
     else toast(data.revision?`保存済み ・ 版 ${data.revision}`:'全件未判定 ・ 自動保存');
     if(!blocked)preserve();
     paint();
-  }catch(e){toast(`読み込みに失敗：${e.message}`,true);$('reload').hidden=false;}
+  }catch(e){if(e.code==='editor_auth_required'){showLogin(e.message);}else{toast(`読み込みに失敗：${e.message}`,true);$('reload').hidden=false;}}
 }
+function showLogin(message){needsLogin=true;retryPaused=true;clearTimeout(timer);$('loginHelp').textContent=message+' いつもの編集ページと同じ認証を使います。';toast('ログインが必要です。',true);setControls();}
 async function flush(share=false){
   clearTimeout(timer);
   if(busy){await busy;if(blocked)throw new Error('保存の競合');if(share||pending.size)return flush(share);return state;}
-  if(!state||blocked)throw new Error('再読み込みが必要です');
+  if(!state||blocked||needsLogin)throw new Error('再読み込みまたはログインが必要です');
   if(!pending.size&&!share)return state;
   retryPaused=false;
   const sent=new Map(pending);
@@ -123,6 +128,7 @@ async function flush(share=false){
     }catch(e){
       blocked=e.status===409;retryPaused=true;
       preserve();
+      if(e.code==='editor_auth_required'){showLogin(e.message);throw e;}
       toast(blocked?'別端末または熟語データの更新を検出。保留変更を保持しています。':`保存失敗：${e.message}。端末の下書きを保持しています。`,true);
       throw e;
     }
@@ -137,6 +143,15 @@ $('previous').addEventListener('click',()=>pageMove(-1));$('next').addEventListe
 $('theme').addEventListener('click',()=>{const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=dark?'light':'dark';try{localStorage.setItem('vocab-setting-theme',document.documentElement.dataset.theme)}catch{}});
 $('save').addEventListener('click',()=>flush().catch(()=>{}));
 $('reload').addEventListener('click',()=>load());
+async function loginFromSelection(){const buttons=[$('login'),$('loginTop')];if(buttons.some(b=>b.disabled))return;buttons.forEach(b=>b.disabled=true);toast('認証ページを開いています…');try{await startEditorLogin();}catch(e){buttons.forEach(b=>b.disabled=false);showLogin(e.message||'ログインを開始できませんでした。');}}
+$('login').addEventListener('click',loginFromSelection);$('loginTop').addEventListener('click',loginFromSelection);
+// OAuth navigation never resolves on the departing page. Back/forward-cache
+// can restore that exact page (including disabled controls).
+window.addEventListener('pageshow',event=>{
+  if(!event.persisted)return;
+  $('login').disabled=false;$('loginTop').disabled=false;
+  if(needsLogin)load();
+});
 $('recover').addEventListener('click',async()=>{if(confirm('他端末の最新の版へ、保留中の選定変更を再適用しますか？同じ熟語の変更はこの端末の判定が優先されます。'))await load({reapply:true});});
 $('discard').addEventListener('click',async()=>{if(confirm('この端末に残っている保留変更を破棄しますか？保存済みの他端末の判定は維持されます。')){blocked=false;await load({discard:true});}});
 function exportRows(){return [...entriesById.values()].map(e=>({id:e.id,no:e.no,phrase:e.phrase,meanings:e.meanings,alternate_forms:e.alternate_forms,memo:e.memo,state:effective(e.id)}));}

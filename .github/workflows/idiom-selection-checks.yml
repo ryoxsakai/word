@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'public/setting/idiom-selection.*'
+      - 'public/setting/auth.js'
       - 'public/setting/idioms.html'
       - 'worker/src/idiom-selection.js'
       - 'worker/src/index.js'
@@ -11,6 +12,7 @@ on:
       - 'worker/migrations/0065_crossover_idiom_selection_draft.sql'
       - 'worker/test/idiom-selection.integration.mjs'
       - '.github/tests/idiom-selection.browser.mjs'
+      - '.github/tests/idiom-selection-auth.browser.mjs'
       - '.github/workflows/idiom-selection-checks.yml'
 permissions:
   contents: read
@@ -27,4 +29,4 @@ jobs:
       - run: node worker/test/idiom-selection.integration.mjs
       - run: npm install --no-save --package-lock=false playwright@1.63.0
       - run: npx playwright install --with-deps chromium
-      - run: node .github/tests/idiom-selection.browser.mjs
+      - run: node .github/tests/idiom-selection.browser.mjs && node .github/tests/idiom-selection-auth.browser.mjs
