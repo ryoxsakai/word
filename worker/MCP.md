@@ -158,3 +158,5 @@ npm run test:mcp-write
 ## Crossover 熟語編の一時選定
 
 認証済みの読み取り専用 `get_crossover_idiom_selection_draft`（引数なし）は、本人が選定ページで保存・明示共有した採用/除外stable ID全件と件数を返します。公開・未認証経路では使えず、元熟語データは変更しません。詳細は [IDIOM_MCP.md](IDIOM_MCP.md) を参照してください。
+
+本人承認済みのCrossover熟語500件構造再編は、認証済みの `preview_crossover_idiom_reorganization`（読み取り専用）、`apply_crossover_idiom_reorganization`、`rollback_crossover_idiom_reorganization` の専用CAS/一括トランザクションのみで実施できます。語義・メモ・既存参照・図版・全stable IDは保持し、古い共有版や後続変更の上書きを拒否します。詳細は [IDIOM_MCP.md](IDIOM_MCP.md) を参照してください。

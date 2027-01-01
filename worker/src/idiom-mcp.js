@@ -74,11 +74,13 @@ async function snapshot(db, listId) {
   const managed = await readIdioms(db, listId);
   if (rev !== await revision(db)) throw new Error('Collection changed during read; retry');
   const display = groupIdiomEntries(managed.entries, managed.chapters);
+  const relationEntries=new Map(managed.entries.filter(e=>e.selectionRelations?.length).map(e=>[e.key,e.selectionRelations]));
+  const canonicalByAlias=new Map([...relationEntries].flatMap(([owner,rels])=>rels.filter(r=>r.kind!=='antonym'&&r.direction==='inbound').map(r=>[r.relatedId,owner])));
   const displayEntries = new Map(display.flatMap(c => c.sections.flatMap(s => s.items.map(e => [e.key, e.no]))));
   const displaySections = new Map(display.flatMap(c => c.sections.map(s => [s.key, { chapter: c.name, group: s.groupName || null, section: s.name }])));
   return { revision: rev, sections: sections.map(s => ({ ...s, labels: JSON.parse(s.labels || '[]'), display: displaySections.get(s.section_key) || null })),
     entries: entries.map(e => ({ ...e, aliases: JSON.parse(e.aliases), alternate_forms: JSON.parse(e.alternate_forms || '[]'), hidden: !!e.hidden, display_no: displayEntries.get(e.id) || null,
-      meanings: senses.filter(s => s.idiom_id === e.id).map(s => ({ ...s, refs: refs.filter(r => r.sense_id === s.id) })) })) };
+      meanings: senses.filter(s => s.idiom_id === e.id).map(s => ({ ...s, refs: refs.filter(r => r.sense_id === s.id) })), ...(relationEntries.has(e.id)?{selection_relations:relationEntries.get(e.id)}:{}), ...(canonicalByAlias.has(e.id)?{selection_canonical_id:canonicalByAlias.get(e.id)}:{}) })) };
 }
 export async function callIdiomRead(name, args, db) {
   const def = IDIOM_READ_TOOLS.find(t => t.name === name); validate(args, def.inputSchema);
@@ -108,7 +110,7 @@ export async function callIdiomRead(name, args, db) {
   const allowed = new Set(data.sections.filter(s => (!args.chapter_key || s.chapter_key === args.chapter_key) && (!args.group_key || s.group_key === args.group_key) && (!args.section_key || s.section_key === args.section_key)).map(s => s.section_key));
   const order = new Map(data.sections.map((s, i) => [s.section_key, i]));
   const labelRank = e => { const labels = data.sections.find(s => s.section_key === e.section_key)?.labels || []; const index = labels.findIndex(l => l.key === e.label_key); return index < 0 ? labels.length : index; };
-  const found = data.entries.filter(e => allowed.has(e.section_key) && (!args.label_key || e.label_key === args.label_key) && (args.include_hidden || !e.hidden) && (!args.query || norm([e.phrase, ...e.alternate_forms, ...idiomAliasNames(e.aliases), e.synonyms, e.antonyms, e.notes, ...e.meanings.map(s => s.meaning)].join(' ')).includes(norm(args.query))))
+  const found = data.entries.filter(e => allowed.has(e.section_key) && (!args.label_key || e.label_key === args.label_key) && (args.include_hidden || !e.hidden) && (!args.query || norm([e.phrase, ...e.alternate_forms, ...idiomAliasNames(e.aliases), e.synonyms, e.antonyms, e.notes, ...e.meanings.map(s => s.meaning), ...(e.selection_relations||[]).flatMap(r=>[r.relatedId,r.relatedPhrase,r.relatedMeaning])].join(' ')).includes(norm(args.query))))
     .sort((a, b) => order.get(a.section_key) - order.get(b.section_key) || labelRank(a) - labelRank(b) || a.sort_order - b.sort_order || a.id.localeCompare(b.id));
   const offset = args.offset ?? 0, limit = args.limit ?? 50, entries = found.slice(offset, offset + limit);
   return { listId: args.list_id, revision: data.revision, entries, pagination: { totalCount: found.length, offset, limit, returnedCount: entries.length, hasMore: offset + limit < found.length, nextOffset: offset + limit < found.length ? offset + limit : null } };

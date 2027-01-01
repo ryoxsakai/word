@@ -1,3 +1,4 @@
+import { attachIdiomSelectionRelations } from './idiom-selection-relations.js';
 import { orderIdiomLabels } from '../../public/shared/idioms.js';
 import { validateIdiomAlternateForms } from '../../public/shared/idiom-forms.js';
 import { idiomIllustrationUrl } from './idiom-illustrations.js';
@@ -50,7 +51,7 @@ async function readIdiomEntries(db, listId, sectionKey = null, illustrations = f
     if (!sense) { sense = { id: row.senseId, meaning: row.meaning, refs: [] }; entry.meanings.push(sense); }
     if (row.wordId) sense.refs.push({ wordId: row.wordId, source: row.source });
   }
-  return [...entries.values()];
+  return attachIdiomSelectionRelations(db,listId,[...entries.values()]);
 }
 
 async function runIdiomBatches(db, statements, size = 400) {
@@ -82,7 +83,7 @@ export async function readIdiomIndex(db, listId) {
     ...(row.hidden ? { hidden: true } : {}),
     ...(row.aliases && row.aliases !== "[]" ? { aliases: JSON.parse(row.aliases) } : {}),
   }));
-  return { managed: sections.length > 0, chapters, entries };
+  return { managed: sections.length > 0, chapters, entries:await attachIdiomSelectionRelations(db,listId,entries) };
 }
 
 export async function readIdiomSection(db, listId, sectionKey, { illustrations = false } = {}) {

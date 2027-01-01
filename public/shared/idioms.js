@@ -138,8 +138,8 @@ export function groupIdiomEntries(entries, chapters = IDIOM_CHAPTERS) {
   let sectionNumber = 0;
   let entryNumber = 0;
   const groupNumbers = new Map();
-  return chapters.map((chapter, chapterIndex) => ({
-    ...chapter, name: `Chapter ${chapterIndex + 1}`, tone: (chapterIndex % 6) + 1,
+  return chapters.map(chapter => ({
+    ...chapter,
     sections: chapter.sections.map(section => ({
       ...section, items: orderIdiomLabels(entries.filter(entry => !entry.hidden && entry.sectionKey === section.key), section.labels).map(entry => ({ ...entry, no: String(++entryNumber), senseCount: entry.meanings.length, meanings: entry.meanings.map((sense, index) => ({ ...sense, no: index + 1 })) })),
     })).filter(section => section.items.length).map(section => {
@@ -149,7 +149,9 @@ export function groupIdiomEntries(entries, chapters = IDIOM_CHAPTERS) {
         ...(section.groupKey ? { groupName: `Group ${groupNumbers.get(section.groupKey)}` } : {}),
       };
     }),
-  })).filter(chapter => chapter.sections.length);
+  })).filter(chapter => chapter.sections.length).map((chapter, chapterIndex) => ({
+    ...chapter, name: `Chapter ${chapterIndex + 1}`, tone: (chapterIndex % 6) + 1,
+  }));
 }
 
 export function orderIdiomLabels(entries, labels = []) {
