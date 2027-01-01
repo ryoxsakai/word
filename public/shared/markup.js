@@ -254,7 +254,7 @@ function renderLegacyMarkup(raw, opts = {}) {
         ? `<span class="ref-no"> (${result.type === "idiom" ? "熟 " : "no."}${escapeHtml(result.no)})</span>`
         : "";
       const type = result.type === "idiom" ? "idiom" : "word";
-      refHtml = `<a href="#${type}-${escapeHtml(encodeURIComponent(result.id))}" class="ref" data-headword="${escapeHtml(headword)}" data-${type}-id="${escapeHtml(result.id)}">${emphasizedLabel}${noSuffix}</a>`;
+      refHtml = `<a href="#${type}-${escapeHtml(encodeURIComponent(result.id))}" class="ref${result.archived ? " ref-archived" : ""}"${result.archived ? ' title="収録外の保存熟語"' : ""} data-headword="${escapeHtml(headword)}" data-${type}-id="${escapeHtml(result.id)}">${emphasizedLabel}${noSuffix}</a>`;
     }
     const token = `\uE100${renderedRefs.length}\uE101`;
     renderedRefs.push(refHtml);

@@ -1,6 +1,7 @@
+import { idiomSelectionRelations, idiomRelationKey } from "../shared/idiom-selection-relations.js";
 import { idiomAlternateForms } from '../shared/idiom-forms.js';
 import { renderIdiomPrepositions } from '../shared/idiom-prepositions.js';
-import { escapeHtml, renderMeaningMarkup, renderWordListMarkup, createMemoRenderer } from "../shared/markup.js";
+import { escapeHtml, renderMeaningMarkup, renderWordListMarkup, parseWordListItems, createMemoRenderer } from "../shared/markup.js";
 import { renderWordIllustration } from "../shared/illustrations.js";
 
 // Wrap balanced parentheses after preposition markup so the context outside them is retained.
@@ -24,6 +25,35 @@ function renderIdiomHeading(phrase) {
   return html;
 }
 
+const RELATION_STYLE = Object.freeze({
+  synonym:["類","選定類義語"], antonym:["反","選定反義語"], alternate:["別形","選定別形"]
+});
+function renderSelectionRelations(relations, resolve) {
+  return Object.entries(RELATION_STYLE).map(([kind,[label,full]])=>{
+    const items=relations.filter(r=>r.kind===kind);
+    if (!items.length) return "";
+    const list=items.map(r=>{
+      const name=escapeHtml(r.relatedPhrase);
+      const hit=kind==="antonym" ? resolve?.("idiom:"+r.relatedId) : null;
+      const body=hit?.found && !hit.archived && hit.id===r.relatedId && hit.no!=null
+        ? `<a href="#idiom-${escapeHtml(encodeURIComponent(hit.id))}" class="ref idiom-selection-ref" data-idiom-id="${escapeHtml(hit.id)}">${name}<span class="ref-no"> (熟 ${escapeHtml(hit.no)})</span></a>`
+        : name;
+      const note=typeof r.note==="string" && r.note.trim() ? `<span class="idiom-selection-note"> (${escapeHtml(r.note.trim())})</span>` : "";
+      return `<span class="idiom-selection-item" data-related-id="${escapeHtml(r.relatedId)}">${body}${note}</span>`;
+    }).join('<span class="idiom-selection-separator">；</span>');
+    return `<div class="notes-block notes-selection-relation notes-selection-${kind}" data-relation-kind="${kind}"><span class="notes-label selection-relation-badge" aria-label="${full}" title="${full}">${label}</span><span class="notes-content">${list}</span></div>`;
+  }).join("");
+}
+function rawDetailForDisplay(item, field, relations) {
+  const kind=field==="synonyms"?"synonym":field==="antonyms"?"antonym":null;
+  const duplicates=relations.filter(r=>r.kind===kind).flatMap(r=>[idiomRelationKey(r.relatedId),idiomRelationKey(r.relatedPhrase)]);
+  if (!duplicates.length || !item[field]) return item[field];
+  const list=parseWordListItems(item[field]);
+  const kept=list.filter(part=>part.gloss || !duplicates.includes(idiomRelationKey(part.target.replace(/^idiom:/i,""))));
+  if (kept.length===list.length) return item[field];
+  return kept.map(part=>part.markup+(part.gloss?" ("+part.gloss+")":"")).join("; ");
+}
+
 // Share the word card's structure, typography and registered illustration placement.
 // No placeholder is shown until an illustration is supplied.
 // edit（編集ページのみ）: 各欄にdata-edit属性を付け、選択中は空欄の入力位置も表示する。
@@ -31,17 +61,18 @@ export function renderIdiomEntry(item, origin, {resolve, renderNotes, edit = nul
   const selected = !!edit?.selected;
   const showFields = edit?.showFields || new Set();
   const ed = path => edit ? ` data-edit="${escapeHtml(path)}"` : "";
+  const relations = edit ? [] : idiomSelectionRelations(item);
   const details = [
     ["synonyms", "synonym", "同義語"], ["antonyms", "antonym", "対義語"], ["notes", "memo", "メモ"],
-  ].filter(([field]) => item[field] || (edit && showFields.has(field))).map(([field, type, label]) => {
-    const html = !item[field] ? "" : field === "notes"
-      ? (renderNotes || createMemoRenderer({resolve}))(item[field]).replace(/\n/g,"<br>")
-      : renderWordListMarkup(item[field], {resolve});
-    const content = item[field] ? `<span class="notes-content"${ed(field)}>${html}</span>` : `<span class="notes-content edit-empty" data-edit="${field}">${label}を入力</span>`;
+  ].map(([field,type,label])=>[field,type,label,edit?item[field]:rawDetailForDisplay(item,field,relations)]).filter(([field,,,value]) => value || (edit && showFields.has(field))).map(([field,type,label,value]) => {
+    const html = !value ? "" : field === "notes"
+      ? (renderNotes || createMemoRenderer({resolve}))(value).replace(/\n/g,"<br>")
+      : renderWordListMarkup(value, {resolve});
+    const content = value ? `<span class="notes-content"${ed(field)}>${html}</span>` : `<span class="notes-content edit-empty" data-edit="${field}">${label}を入力</span>`;
     return `<div class="notes-block notes-${type}"${edit ? ` data-field="${field}"` : ""}><span class="notes-label ${type}-badge"${edit ? ` data-edit-field-badge="${field}"` : ""}><span class="notes-label-text">${label}</span></span>${content}</div>`;
   }).join("");
   const illustration = renderWordIllustration({ spelling: item.phrase, illustration: item.illustration }, origin);
-  const forms = idiomAlternateForms(item);
+  const forms = idiomAlternateForms(item).filter(form=>edit || !relations.some(r=>r.kind==="alternate"&&idiomRelationKey(r.relatedPhrase)===idiomRelationKey(form)));
   const formsHtml = edit
     ? (forms.length || selected ? `<span class="idiom-alternate-forms" data-edit="alternateForms">${forms.length ? forms.map(form => `<span class="idiom-alternate-form"> / ${escapeHtml(form)}</span>`).join("") : '<span class="idiom-alternate-form edit-empty"> / 別形</span>'}</span>` : "")
     : forms.map(form => `<span class="idiom-alternate-form"> / ${escapeHtml(form)}</span>`).join("");
@@ -60,7 +91,7 @@ export function renderIdiomEntry(item, origin, {resolve, renderNotes, edit = nul
         ${item.meanings.map((sense, index) => `<div class="idiom-sense"${edit ? ` data-meaning-index="${index}"` : ""}>
           <div class="sense-line${(sense.no || index + 1) === 1 ? " sense-primary" : ""}"><span class="sense-item${(sense.no || index + 1) === 1 ? " sense-item-primary" : ""}">${(item.senseCount || item.meanings.length) > 1 || sense.no > 1 ? `<span class="sense-number">${(sense.no || index + 1) <= 20 ? String.fromCodePoint(0x245f + (sense.no || index + 1)) : `(${sense.no || index + 1})`}</span>` : ""}${meaningHtml(sense, index)}</span></div>
         </div>`).join("")}
-        <div class="entry-notes">${details}</div>
+        <div class="entry-notes">${renderSelectionRelations(relations,resolve)}${details}</div>
       </div></div>
     </div>
   </article>`;

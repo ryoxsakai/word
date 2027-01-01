@@ -40,7 +40,7 @@ const badgeSource = await readFile(new URL("../../public/shared/vector-badges.js
 const noteBadgeMapping = badgeSource.match(/const NOTE_LABELS = Object\.freeze\((\{[^\n]+\})\);/);
 assert.ok(noteBadgeMapping);
 const badgeLabels = Function(`return (${noteBadgeMapping[1]});`)();
-assert.deepEqual(badgeLabels, {派生語:'派',不規則:'活',語源:'源',類義語:'類',同義語:'類',対義語:'対',関連語:'関',メモ:'メ'});
+assert.deepEqual(badgeLabels, {派生語:'派',不規則:'活',語源:'源',類義語:'類',同義語:'類',対義語:'対',関連語:'関',メモ:'メ',選定類義語:'類',選定反義語:'反',選定別形:'別形'});
 assert.match(badgeSource, /badge\.setAttribute\('aria-label',\s*full\)/);
 assert.match(appSource, /import \{ vectorizeBadges \} from "\.\.\/shared\/vector-badges\.js"/);
 const styleSource = await readFile(new URL("../../public/viewer/style.css", import.meta.url), "utf8");

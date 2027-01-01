@@ -1,3 +1,4 @@
+import {idiomSelectionSearchText} from "../../public/shared/idiom-selection-relations.js";
 import {createIdiomReferenceResolver} from "../../public/shared/idiom-references.js";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -20,7 +21,7 @@ const context = vm.createContext({ PRINT_UI_MODE: true, staticIdiomSections: new
     assert.equal(attrs.has("aria-busy"), false, "body is readable before navigation");
   },
   api: () => { fetches++; return new Promise(resolve => { resolveFetch = resolve; }); },
-  createIdiomReferenceResolver, buildIndex() {}, resolveRef: () => ({found:false}), buildIdiomEntries, groupIdiomEntries, resolveIdiomReferences, renderIdiomEntry, VIEWER_API_BASE: "https://vocab.lrnr.jp/mcp-viewer", escapeHtml, matchesEikenLevel: () => true, hierarchyIcon: () => "",
+  createIdiomReferenceResolver, idiomSelectionSearchText, buildIndex() {}, resolveRef: () => ({found:false}), buildIdiomEntries, groupIdiomEntries, resolveIdiomReferences, renderIdiomEntry, VIEWER_API_BASE: "https://vocab.lrnr.jp/mcp-viewer", escapeHtml, matchesEikenLevel: () => true, hierarchyIcon: () => "",
 });
 vm.runInContext(code, context);
 const first = context.ensureIdioms();
