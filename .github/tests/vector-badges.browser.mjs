@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {eikenExGrade,eikenExBadgeLabel,matchLearningLevel} from '../../public/shared/learning-tags.js';
+import {eikenExGrade,eikenEstimateGrade,eikenExBadgeLabel,matchLearningLevel} from '../../public/shared/learning-tags.js';
 import {renderWordEntry} from '../../public/viewer/word-entry.js';
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const read = p => readFile(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -32,10 +32,20 @@ assert.equal(matchLearningLevel({eiken:'準1級',oxford5000:'A1'},'ex:2級'),fal
 assert.equal(matchLearningLevel({oxford5000:'A1'},'ex:準1級'),false);
 assert.equal(matchLearningLevel({eiken:'準1級',cefr_provisional:'A2'},'B1'),true);
 assert.equal(matchLearningLevel({eiken:'準2級',oxford5000:'C1'},'B1'),false);
+const estWord={...awlWord,tags:{eiken_estimate:'1級'}};
+const estHtml=renderWordEntry(estWord,exContext);
+assert.match(estHtml,/data-eiken-estimate="1級"/);
+assert.match(estHtml,/data-grade-source="estimate" title="英検学習目安（EX実収録ではない）：1級">英1<\/span>/);
+assert.match(renderWordEntry({...estWord,tags:{...estWord.tags,eiken:'2級'}},exContext),/data-grade-source="actual" title="英検EX実収録：2級">英2<\/span>/);
+assert.equal(eikenEstimateGrade(estWord.tags),'1級');
+assert.equal(matchLearningLevel(estWord.tags,'learn:1級'),true);
+assert.equal(matchLearningLevel(estWord.tags,'ex:準1級'),false);
+assert.equal(matchLearningLevel(estWord.tags,'learn:準1級'),false);
+assert.equal(matchLearningLevel({eiken_estimate:'準2級'},'learn:2級'),true);
 const [frontHtml,editorSrc]=await Promise.all([read('public/index.html'),read('public/setting/edit/words.js')]);
 assert.match(frontHtml,/class="caution-badge caution-accent">強勢<\/span>/);
 assert.match(editorSrc,/\["accentCaution", "強勢", "caution-accent"\]/);
-const markup = `<section class="word-list"><article class="entry"><div class="entry-no">1</div><div class="entry-body"><div class="entry-head"><span class="headword">sample</span>${['A1','A2','B1','B2','C1','C2'].map(s=>`<span class="learning-badge badge-cefr cefr-${s.toLowerCase()}">${s}</span>`).join('')}<span class="learning-badge badge-awl">AWL 10</span>${['英凖2','英2','英凖1'].map(l=>`<span class="learning-badge badge-eiken">${l}</span>`).join('')}${caution.map(([k,l])=>`<span class="caution-badge caution-${k}">${l}</span>`).join('')}</div>${pos.map(s=>`<div class="sense-line sense-primary"><span class="pos-badge${s==='品詞'?' edit-empty-badge':''}" data-edit-pos="${s}">${s}</span><span class="sense-meaning">意味・用法</span></div>`).join('')}${notes.map(([k,l])=>`<div class="notes-block notes-${k}"><span class="notes-label ${k}-badge" data-edit-field-badge="${k}"><span class="notes-label-text">${l}</span></span><span class="notes-content">説明内容が長くなってもバッジの縦の位置を保つ。</span></div>`).join('')}<div class="example-line"><span class="bullet hollow">□</span>Phrase one</div><div class="example-line"><span class="bullet hollow">□</span>Phrase two</div></div></article></section><div class="edit-tiles"><button class="edit-tile"><span class="caution-badge caution-accent">アクセント</span></button></div><div><span class="pos-badge custom">未知</span></div><div id="pill-row" class="entry-head"><span class="learning-badge badge-cefr cefr-b1">B1</span><span class="caution-badge caution-polysemous">多義</span><span class="caution-badge caution-usage">語法</span></div><div class="sense-line sense-primary" id="number-row">${['①','⑨','⑩','⑳','(21)'].map(n=>`<span class="sense-item"><span class="sense-number">${n}</span><span class="sense-meaning">意味</span></span>`).join('')}</div>`;
+const markup = `<section class="word-list"><article class="entry"><div class="entry-no">1</div><div class="entry-body"><div class="entry-head"><span class="headword">sample</span>${['A1','A2','B1','B2','C1','C2'].map(s=>`<span class="learning-badge badge-cefr cefr-${s.toLowerCase()}">${s}</span>`).join('')}<span class="learning-badge badge-awl">AWL 10</span>${['英凖2','英2','英凖1','英1'].map(l=>`<span class="learning-badge badge-eiken">${l}</span>`).join('')}${caution.map(([k,l])=>`<span class="caution-badge caution-${k}">${l}</span>`).join('')}</div>${pos.map(s=>`<div class="sense-line sense-primary"><span class="pos-badge${s==='品詞'?' edit-empty-badge':''}" data-edit-pos="${s}">${s}</span><span class="sense-meaning">意味・用法</span></div>`).join('')}${notes.map(([k,l])=>`<div class="notes-block notes-${k}"><span class="notes-label ${k}-badge" data-edit-field-badge="${k}"><span class="notes-label-text">${l}</span></span><span class="notes-content">説明内容が長くなってもバッジの縦の位置を保つ。</span></div>`).join('')}<div class="example-line"><span class="bullet hollow">□</span>Phrase one</div><div class="example-line"><span class="bullet hollow">□</span>Phrase two</div></div></article></section><div class="edit-tiles"><button class="edit-tile"><span class="caution-badge caution-accent">アクセント</span></button></div><div><span class="pos-badge custom">未知</span></div><div id="pill-row" class="entry-head"><span class="learning-badge badge-cefr cefr-b1">B1</span><span class="caution-badge caution-polysemous">多義</span><span class="caution-badge caution-usage">語法</span></div><div class="sense-line sense-primary" id="number-row">${['①','⑨','⑩','⑳','(21)'].map(n=>`<span class="sense-item"><span class="sense-number">${n}</span><span class="sense-meaning">意味</span></span>`).join('')}</div>`;
 const browser = await chromium.launch(process.env.BROWSER_EXECUTABLE ? {executablePath:process.env.BROWSER_EXECUTABLE} : {});
 try {
   for(const {width,theme,scale} of [{width:390,theme:'light',scale:1},{width:390,theme:'dark',scale:1.4},{width:1100,theme:'light',scale:0.85}]) {
@@ -61,6 +71,8 @@ try {
       const after=oldPill.querySelector('svg');
       vectorizeBadges(document.body);
       const idempotent=after===oldPill.querySelector('svg');
+      const est=document.querySelectorAll('.badge-eiken');
+      const uniformEiken=est.length===4&&[...est].every(e=>!e.querySelector('svg rect').hasAttribute('stroke-dasharray'));
       const awl=document.querySelector('.badge-awl');
       const awlCompact=awl.getAttribute('aria-label')==='AWL10' && awl.querySelectorAll('g path').length===5 &&
         badgeSvg('AWL 10',{pill:true}).outerHTML===badgeSvg('AWL10',{pill:true}).outerHTML;
@@ -91,10 +103,10 @@ try {
         return stroke!==.35 || (box.x-pad)*matrix.a+matrix.e<3.9 || (box.x+box.width+pad)*matrix.a+matrix.e>view.width-3.9 || (box.y-pad)*matrix.d+matrix.f<3.9 || (box.y+box.height+pad)*matrix.d+matrix.f>view.height-3.9;
       }).map(b=>b.getAttribute('aria-label'));
       const alike=[...document.querySelectorAll('.notes-label.synonym-badge svg')].map(n=>n.innerHTML);
-      return {upgraded,idempotent,awlCompact,awlUpgraded,accentUpgraded,count:badges.length,bad,phrase:document.querySelectorAll('.bullet.hollow svg rect').length,alike:alike[0]===alike[1],fallback:document.querySelector('.custom').textContent,attrs:[...document.querySelectorAll('[data-edit-pos]')].map(n=>n.dataset.editPos)};
+      return {uniformEiken,upgraded,idempotent,awlCompact,awlUpgraded,accentUpgraded,count:badges.length,bad,phrase:document.querySelectorAll('.bullet.hollow svg rect').length,alike:alike[0]===alike[1],fallback:document.querySelector('.custom').textContent,attrs:[...document.querySelectorAll('[data-edit-pos]')].map(n=>n.dataset.editPos)};
     });
-    assert.equal(summary.count,pos.length+caution.length+notes.length+14); // AWL+6 CEFR+3 EX+one tile+three comparison badges
-    assert.equal(summary.upgraded,true,'legacy cached glyphs upgraded');assert.equal(summary.idempotent,true);assert.equal(summary.awlCompact,true,'AWL visible glyphs compact');assert.equal(summary.awlUpgraded,true,'cached AWL label normalized');assert.equal(summary.accentUpgraded,true,'old cached accent and fallback labels upgraded to two SVG glyphs');assert.deepEqual(summary.bad,[]);assert.equal(summary.phrase,2);assert.equal(summary.alike,true);assert.equal(summary.fallback,'未知');assert.deepEqual(summary.attrs,pos);
+    assert.equal(summary.count,pos.length+caution.length+notes.length+15); // AWL+6 CEFR+3 EX+one tile+three comparison badges
+    assert.equal(summary.uniformEiken,true,"confirmed and estimated eiken use solid outlines");assert.equal(summary.upgraded,true,'legacy cached glyphs upgraded');assert.equal(summary.idempotent,true);assert.equal(summary.awlCompact,true,'AWL visible glyphs compact');assert.equal(summary.awlUpgraded,true,'cached AWL label normalized');assert.equal(summary.accentUpgraded,true,'old cached accent and fallback labels upgraded to two SVG glyphs');assert.deepEqual(summary.bad,[]);assert.equal(summary.phrase,2);assert.equal(summary.alike,true);assert.equal(summary.fallback,'未知');assert.deepEqual(summary.attrs,pos);
     assert.equal(await page.getByRole('button',{name:'強勢'}).count(),1);
     const geometry = async () => page.evaluate(() => {
       const pills = [...document.querySelectorAll('.vector-pill-badge svg')].map(svg => {

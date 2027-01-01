@@ -43,8 +43,8 @@ try {
       });
       const fixture=[
         word(999,'short'),
-        word(1000,'supercalifragilisticexpialidocious',{examples:Array.from({length:12},(_,i)=>({type:'phrase',sentence:'long phrase number '+i+' in a complex sample using a long sentence',translation:'長いフレーズの訳文です '+i}))}),
-        word(2999,'empty',{senses:[],examples:[],derivatives:[],notes:null,pronunciation:null}),
+        word(1000,'supercalifragilisticexpialidocious',{tags:{oxford5000:'C1',eiken_estimate:'1級'},examples:Array.from({length:12},(_,i)=>({type:'phrase',sentence:'long phrase number '+i+' in a complex sample using a long sentence',translation:'長いフレーズの訳文です '+i}))}),
+        word(2999,'empty',{tags:{oxford5000:'B2',eiken_estimate:'準1級'},senses:[],examples:[],derivatives:[],notes:null,pronunciation:null}),
         word(3000,'final',{illustration:{url:'/mcp-viewer/api/illustrations/final/00000000-0000-0000-0000-000000000000.png',meaning:'fixture'}})
       ];
       const root=document.getElementById('wordList');
@@ -89,7 +89,7 @@ try {
     },{size,fontSize,lineHeight});
     assert.deepEqual(result.controlProof,{options:['three','vertical'],idempotent:true,labels:1});
     assert.deepEqual(result.after,result.before,'all fields, explicit ref, illustration and labels are preserved');
-    assert.ok(result.after.every(e=>e.labels.includes('強勢')&&e.labels.includes('英凖1')&&!e.labels.includes('アクセント')),'print retains the two-character strong-stress label');
+    assert.ok(result.after.every(e=>e.labels.includes('強勢')&&(e.labels.includes('英凖1')||e.labels.includes('英1'))&&!e.labels.includes('アクセント')),'print retains the two-character strong-stress label');
     assert.equal(result.beforeMarkup,result.afterMarkup);
     assert.equal(result.duplicateIds,4);
     assert.equal(result.figureCount,1);

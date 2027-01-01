@@ -68,7 +68,7 @@ try {
     INSERT INTO tags(word_id,tag_key,tag_value) VALUES('a','oxford5000','B1'),('b','awl','4'),('b','custom:fixture','keep');
   `));
   const rows=async sql=>(await db.prepare(sql).all()).results;
-  const getUnchanged=async()=>({words:await rows("SELECT * FROM words ORDER BY id"),senses:await rows("SELECT * FROM senses ORDER BY id"),phrases:await rows("SELECT * FROM examples ORDER BY id"),derivatives:await rows("SELECT * FROM derivatives ORDER BY id"),memberships:await rows("SELECT * FROM list_items ORDER BY word_id,list_id"),other_tags:await rows("SELECT * FROM tags WHERE tag_key<>'eiken' ORDER BY word_id,tag_key")});
+  const getUnchanged=async()=>({words:await rows("SELECT * FROM words ORDER BY id"),senses:await rows("SELECT * FROM senses ORDER BY id"),phrases:await rows("SELECT * FROM examples ORDER BY id"),derivatives:await rows("SELECT * FROM derivatives ORDER BY id"),memberships:await rows("SELECT * FROM list_items ORDER BY word_id,list_id"),other_tags:await rows("SELECT * FROM tags WHERE tag_key NOT IN('eiken','eiken_estimate') ORDER BY word_id,tag_key")});
   const original=await getUnchanged();
   const itemA={word_id:"a",spelling:"alpha",no:1,grade:"準2級",source_numbers:[11]}, itemB={word_id:"b",spelling:"beta",no:2,grade:"準1級",source_numbers:[803,2256]};
   const args={eiken_assignment:{phase:"preview",source_digest:"a".repeat(64),items:[itemA,itemB]}};
@@ -99,11 +99,31 @@ try {
   await fail("update_word",{eiken_assignment:{...args.eiken_assignment,items:[{...itemA,grade:"2級"}]}},/Existing eiken tag conflicts/);
   assert.equal((await rows("SELECT * FROM mcp_audit_log WHERE action='assign_crossover_eiken_ex_tags'")).length,1);
   assert.ok((await rows("SELECT * FROM viewer_snapshot_dirty WHERE list_id='crossover-v3'")).some(r=>r.kind==="viewer-index"));
+  await db.exec(normalizeSql(`
+    INSERT INTO words(id,spelling,notes) VALUES ('c','gamma','keep gamma'),('d','delta','keep delta'),('e','epsilon','basic');
+    INSERT INTO list_items(list_id,word_id,no,branch,section_id,label_id) VALUES('crossover-v3','c',3,0,3,null),('crossover-v3','d',4,0,3,null),('crossover-v3','e',5,0,3,null);
+    INSERT INTO tags(word_id,tag_key,tag_value) VALUES('c','cefr_provisional','C1'),('d','oxford5000','B2'),('e','oxford5000','A1');
+  `));
+  const beforeEstimate=await getUnchanged();
+  const c={word_id:"c",spelling:"gamma",no:3,grade:"1級",cefr:"C1",cefr_source:"cefr_provisional"};
+  const d={word_id:"d",spelling:"delta",no:4,grade:"準1級",cefr:"B2",cefr_source:"oxford5000"};
+  const es={eiken_assignment:{kind:"estimate",phase:"preview",source_digest:"b".repeat(64),items:[c,d]}};
+  const epr=ok(await rpc("update_word",es,write));
+  assert.equal(epr.tag_key,"eiken_estimate");assert.equal(epr.changed_count,2);
+  await fail("update_word",{eiken_assignment:{...es.eiken_assignment,items:[{...c,grade:"準1級"}]}},/must match supported CEFR/);
+  await fail("update_word",{eiken_assignment:{...es.eiken_assignment,items:[{...d,cefr_source:"cefr_provisional"}]}},/CEFR source or level changed/);
+  await fail("update_word",{eiken_assignment:{...es.eiken_assignment,items:[{word_id:"a",spelling:"alpha",no:1,grade:"2級",cefr:"B1",cefr_source:"oxford5000"}]}},/Actual EX tag exists/);
+  await fail("update_word",{eiken_assignment:{...es.eiken_assignment,items:[{...c,word_id:"e",spelling:"epsilon",no:5,cefr:"A1",grade:"準2級",cefr_source:"oxford5000"}]}},/must match supported CEFR/);
+  await fail("update_word",{eiken_assignment:{...args.eiken_assignment,items:[{...itemA,grade:"1級"}]}},/Invalid or duplicate/);
+  assert.equal(ok(await rpc("update_word",makeApply(es,epr),write)).updated,2);
+  assert.deepEqual(await getUnchanged(),beforeEstimate);
+  assert.deepEqual((await rows("SELECT word_id,tag_value FROM tags WHERE tag_key='eiken_estimate' ORDER BY word_id")).map(x=>[x.word_id,x.tag_value]),[["c","1級"],["d","準1級"]]);
+  assert.equal((await rows("SELECT * FROM mcp_audit_log WHERE action='assign_crossover_eiken_estimate_tags'")).length,1);
   const ixBundle=await build({stdin:{contents:"export {getViewerIndex} from './src/index.js';",resolveDir:new URL("../",import.meta.url).pathname},bundle:true,write:false,format:"esm",platform:"browser"});
   const {getViewerIndex}=await import("data:text/javascript;base64,"+Buffer.from(ixBundle.outputFiles[0].contents).toString("base64"));
   const current=await (await getViewerIndex(db,"crossover-v3",new Request(origin+"/"))).json();
-  assert.deepEqual(current.words.map(w=>[w.id,w.tags.eiken]),[["a","準2級"],["b","準1級"]]);
+  assert.deepEqual(current.words.map(w=>[w.id,w.tags.eiken??null,w.tags.eiken_estimate??null]),[["a","準2級",null],["b","準1級",null],["c",null,"1級"],["d",null,"準1級"],["e",null,null]]);
   const legacy=await (await getViewerIndex(db,"legacy",new Request(origin+"/"))).json();
-  assert.ok(legacy.words.every(w=>!Object.hasOwn(w.tags,"eiken")));
+  assert.ok(legacy.words.every(w=>!Object.hasOwn(w.tags,"eiken")&&!Object.hasOwn(w.tags,"eiken_estimate")));
   console.log("Eiken tag-only batch preview/apply, strict scope, conflicts, replay, history and unchanged rows passed");
 } finally { await mf.dispose(); }

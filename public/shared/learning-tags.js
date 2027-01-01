@@ -23,14 +23,27 @@ export function eikenExGrade(tags = {}) {
   const grade = String(tags?.eiken || "").trim();
   return EIKEN_EX_GRADES.includes(grade) ? grade : "";
 }
+export const EIKEN_LEARNING_GRADES = Object.freeze([...EIKEN_EX_GRADES, "1級"]);
+export function eikenEstimateGrade(tags = {}) {
+  const grade = String(tags?.eiken_estimate || "").trim();
+  return EIKEN_LEARNING_GRADES.includes(grade) ? grade : "";
+}
+export function effectiveEikenLearningGrade(tags = {}) {
+  return eikenExGrade(tags) || eikenEstimateGrade(tags);
+}
 export function eikenExBadgeLabel(grade) {
-  return EIKEN_EX_GRADES.includes(grade) ? "英" + grade.replace("準","凖").replace("級","") : "";
+  return EIKEN_LEARNING_GRADES.includes(grade) ? "英" + grade.replace("準","凖").replace("級","") : "";
 }
 export function matchLearningLevel(tags, selection) {
   if (!selection || selection === "all") return true;
   if (selection.startsWith("ex:")) {
     const level = EIKEN_EX_GRADES.indexOf(eikenExGrade(tags));
     const maximum = EIKEN_EX_GRADES.indexOf(selection.slice(3));
+    return level >= 0 && maximum >= 0 && level <= maximum;
+  }
+  if (selection.startsWith("learn:")) {
+    const level = EIKEN_LEARNING_GRADES.indexOf(effectiveEikenLearningGrade(tags));
+    const maximum = EIKEN_LEARNING_GRADES.indexOf(selection.slice(6));
     return level >= 0 && maximum >= 0 && level <= maximum;
   }
   const level = CEFR_LEVELS.indexOf(effectiveCefrLevel(tags));

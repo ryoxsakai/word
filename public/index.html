@@ -53,6 +53,12 @@
       <label for="eikenFilter">英検</label>
       <select id="eikenFilter">
         <option value="all">すべて表示</option>
+        <optgroup label="実収録＋学習目安" data-eiken-ex>
+          <option value="learn:準2級">準2級</option>
+          <option value="learn:2級">2級まで</option>
+          <option value="learn:準1級">準1級まで</option>
+          <option value="learn:1級">1級まで</option>
+        </optgroup>
         <optgroup label="EX収録（実データ）" data-eiken-ex>
           <option value="ex:準2級">準2級</option>
           <option value="ex:2級">2級まで</option>
@@ -225,7 +231,7 @@
   <h2>学習レベル</h2>
   <div class="badge-detail-list">
     <article><span class="learning-badge badge-cefr cefr-b1">B1</span><div><h3>CEFR（A1〜C2）</h3><p><strong>意味：</strong>語彙レベルの目安です。A1からC2へ進むほど高度になります。Oxford 5000の値を優先し、対象外の語には暫定値を示す場合があります。</p><p><strong>学び方：</strong>未習レベルでも飛ばす必要はありません。例文を読めるか、実際に使えるかを判断する参考にしてください。入試での難易度と完全には一致しません。</p><p><strong>例：</strong><i lang="en">issue</i>はB1、<i lang="en">accommodate</i>はB2です。</p></div></article>
-    <article><span class="learning-badge badge-eiken">英凖2</span><div><h3>英検EX収録（準2級〜準1級）</h3><p><strong>意味：</strong>EXシリーズの準2級・2級・準1級のうち、実際に見出し語が収録されている最も低い級を示します。</p><p><strong>学び方：</strong>CEFRとは別の収録情報です。未付与は範囲内での完全一致なしを示し、英検に出ないという意味ではありません。</p></div></article>
+    <article><span class="learning-badge badge-eiken">英凖2</span><div><h3>英検学習級（準2級〜1級）</h3><p><strong>意味：</strong>準2級・2級・準1級EXの実収録を優先し、未収録語のうち基本語を除く語にはCEFRに基づく学習目安を示します。1級は目安のみです。</p><p><strong>学び方：</strong>実収録と目安は同じ形のバッジで、閲覧時の説明で区別できます。英検の公式な単語級分類ではありません。</p></div></article>
     <article><span class="learning-badge badge-awl">AWL1</span><div><h3>AWL（Sublist 1〜10）</h3><p><strong>意味：</strong>Academic Word Listに含まれる学術語です。数字が小さいSublistほど、学術文書で広く頻繁に現れる語群です。</p><p><strong>学び方：</strong>評論・科学・医学系英文で繰り返し出会う語として、中心義だけでなくコロケーションも確認しましょう。</p><p><strong>例：</strong><i lang="en">issue</i>はSublist 1、<i lang="en">accommodate</i>はSublist 9です。</p></div></article>
   </div>
   <h2>注意ポイント</h2>
