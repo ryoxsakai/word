@@ -2618,6 +2618,7 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     top: auto;
     left: auto;
     align-self: first baseline;
+    transform: translateY(var(--cv-print-number-center-y, 0px));
     width: 10mm;
     min-height: 6.5mm;
     padding: 0 0.1mm;
