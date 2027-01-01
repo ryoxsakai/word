@@ -158,6 +158,11 @@ for(let offset=0;offset<500;offset+=100){
  normalIds.push(...listing.entries.map(e=>e.id));
 }
 assert.equal(new Set(normalIds).size,500);
+const structure=await callIdiomRead('get_idiom_structure',{list_id:LIST},db);
+assert.deepEqual(structure.chapters.filter(c=>c.display).map(c=>c.display),Array.from({length:7},(_,i)=>'Chapter '+(i+1)));
+assert.equal(structure.sections.filter(s=>s.display).length,44);
+assert(structure.chapters.some(c=>c.display===null),'archived chapter metadata survives without a display number');
+assert.equal(applied.verification.visible_chapter_numbers_match,true);
 const explicitHidden=await callIdiomRead('list_idioms',{list_id:LIST,include_hidden:true,limit:1},db);
 assert.equal(explicitHidden.pagination.totalCount,1657);
 
