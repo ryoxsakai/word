@@ -170,11 +170,6 @@ def insert_clipped_image(page, rect, png, m):
 
 def decorate(doc, slots, manifest, clips=None):
     art = {a["anchorWordId"]:a for a in manifest["illustrations"]}
-    if clips is None:
-        clip_doc = json.loads((ASSETS/"floor-clips.json").read_text())
-        if clip_doc.get("schemaVersion") != 1:
-            raise ValueError("Unknown MEMO clip schema")
-        clips = clip_doc["assets"]
     used = set()
     # Preflight all selected art before modifying a page. Unassigned pages
     # remain label-only; assigned but unreviewed/changed art is an explicit hold.
@@ -184,6 +179,11 @@ def decorate(doc, slots, manifest, clips=None):
         a = art.get(slot["anchorWordId"])
         if (f.y0-slot["bottom"] > ART_GAP+GAP_EPSILON and a
                 and a["file"] not in used):
+            if clips is None:
+                clip_doc = json.loads((ASSETS/"floor-clips.json").read_text())
+                if clip_doc.get("schemaVersion") != 1:
+                    raise ValueError("Unknown MEMO clip schema")
+                clips = clip_doc["assets"]
             prepared[slot["page"]] = (a, *reviewed_asset(a, clips))
             used.add(a["file"])
     for slot in slots:
