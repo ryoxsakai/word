@@ -60,7 +60,8 @@ def scale_a4_to_b5(source, target):
                 "title", "author", "subject", "keywords", "creator", "producer",
                 "creationDate", "modDate", "trapped"} and v is not None}
             result.set_metadata(metadata)
-            result.save(target, garbage=4, deflate=True)
+            # Avoid duplicate-stream merging: distinct Type3 font subsets can lose glyphs.
+            result.save(target, garbage=1, deflate=True)
         return len(original)
 
 
