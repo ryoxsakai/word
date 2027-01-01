@@ -1402,7 +1402,27 @@ body.is-printing-book > .loading-msg { display: none !important; }
 .learning-badge.cefr-c1 { background: #f3e5f5; color: #7b1fa2; }
 .learning-badge.cefr-c2 { background: #fce4ec; color: #ad1457; }
 .learning-badge.badge-awl { background: #fff3cd; color: #7a4f00; }
-.learning-badge.badge-eiken { background: #e6eef1; color: #315f70; }
+/* Eiken uses a distinct palette per grade, shared by EX matches and estimates. */
+.learning-badge.badge-eiken {
+  background: var(--eiken-tint, #e6eef1);
+  color: var(--eiken-ink, #315f70);
+}
+.learning-badge.badge-eiken[data-eiken-grade="準2級"] {
+  --eiken-ink: #526b2d; --eiken-tint: #edf3df;
+  --eiken-dark-ink: #c0d481; --eiken-dark-tint: #354326;
+}
+.learning-badge.badge-eiken[data-eiken-grade="2級"] {
+  --eiken-ink: #246780; --eiken-tint: #e2f1f6;
+  --eiken-dark-ink: #8dd4ea; --eiken-dark-tint: #153b4a;
+}
+.learning-badge.badge-eiken[data-eiken-grade="準1級"] {
+  --eiken-ink: #9b4b24; --eiken-tint: #f8e9df;
+  --eiken-dark-ink: #ffbc91; --eiken-dark-tint: #4d2b1d;
+}
+.learning-badge.badge-eiken[data-eiken-grade="1級"] {
+  --eiken-ink: #7c3f68; --eiken-tint: #f5e6ef;
+  --eiken-dark-ink: #eab3d6; --eiken-dark-tint: #49263e;
+}
 :root[data-theme="dark"] .learning-badge.cefr-a1 { background: #123f3b; color: #7ddbd0; }
 :root[data-theme="dark"] .learning-badge.cefr-a2 { background: #193b25; color: #9ad69f; }
 :root[data-theme="dark"] .learning-badge.cefr-b1 { background: #17324a; color: #90caf9; }
@@ -1410,7 +1430,10 @@ body.is-printing-book > .loading-msg { display: none !important; }
 :root[data-theme="dark"] .learning-badge.cefr-c1 { background: #41244d; color: #e1a6ef; }
 :root[data-theme="dark"] .learning-badge.cefr-c2 { background: #4a1f38; color: #f48fb1; }
 :root[data-theme="dark"] .learning-badge.badge-awl { background: #4a3500; color: #ffd166; }
-:root[data-theme="dark"] .learning-badge.badge-eiken { background: #163845; color: #a5d5e5; }
+:root[data-theme="dark"] .learning-badge.badge-eiken { background: var(--eiken-dark-tint, #163845); color: var(--eiken-dark-ink, #a5d5e5); }
+@media print {
+  :root .learning-badge.badge-eiken { color: var(--eiken-ink, #315f70) !important; }
+}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .learning-badge.cefr-a1 { background: #123f3b; color: #7ddbd0; }
   :root:not([data-theme="light"]) .learning-badge.cefr-a2 { background: #193b25; color: #9ad69f; }
@@ -1419,7 +1442,7 @@ body.is-printing-book > .loading-msg { display: none !important; }
   :root:not([data-theme="light"]) .learning-badge.cefr-c1 { background: #41244d; color: #e1a6ef; }
   :root:not([data-theme="light"]) .learning-badge.cefr-c2 { background: #4a1f38; color: #f48fb1; }
   :root:not([data-theme="light"]) .learning-badge.badge-awl { background: #4a3500; color: #ffd166; }
-  :root:not([data-theme="light"]) .learning-badge.badge-eiken { background: #163845; color: #a5d5e5; }
+  :root:not([data-theme="light"]) .learning-badge.badge-eiken { background: var(--eiken-dark-tint, #163845); color: var(--eiken-dark-ink, #a5d5e5); }
 }
 
 .caution-badge {

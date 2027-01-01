@@ -5,7 +5,7 @@ import { BADGE_GLYPHS } from './vector-badge-glyphs.js';
 const NS = 'http://www.w3.org/2000/svg';
 const NOTE_LABELS = Object.freeze({ 派生語:'派', 不規則:'活', 語源:'源', 類義語:'類', 同義語:'類', 対義語:'対', 関連語:'関', メモ:'メ' });
 const ATTR = 'data-vector-badge-version';
-const BADGE_VERSION = '6';
+const BADGE_VERSION = '7';
 const SENSE_VERSION_ATTR = 'data-vector-sense-number-version';
 const SENSE_VERSION = '3';
 // Kosugi has no bold font face. An even, modest stroke thickens the original
@@ -15,6 +15,12 @@ const boldInk = {fill:'currentColor',stroke:'currentColor','stroke-width':GLYPH_
 const round = n => Number(n.toFixed(3));
 // AWL sublists are compact labels even when an older cached HTML has a space.
 const compactBadgeLabel = label => label.replace(/^AWL\s+(\d+)$/u, 'AWL$1');
+// Normalize both prebuilt and older cached Eiken badges without changing tags.
+const eikenGradeFromLabel = label => {
+  const m = label.match(/^(?:英)?([凖準]?[12])(?:級)?$/u);
+  if (!m || !/^(?:[凖準][12]|[12])$/u.test(m[1])) return '';
+  return m[1].replace('凖', '準') + '級';
+};
 function node(doc, name, attrs = {}) {
   const el = doc.createElementNS(NS, name);
   for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, String(value));
@@ -73,11 +79,14 @@ export function badgeSvg(label, { square = false, outline = false, memo = false,
 export function vectorizeBadges(root) {
   if (!root) return;
   const needsUpgrade = `:not([${ATTR}="${BADGE_VERSION}"]):not([${ATTR}="fallback"])`;
-  root.querySelectorAll([".pos-badge", ".notes-label", ".learning-badge", ".caution-badge"].map(s => s + needsUpgrade).concat('.caution-accent[data-vector-badge-version="fallback"]').join(", ")).forEach(badge => {
+  root.querySelectorAll([".pos-badge", ".notes-label", ".learning-badge", ".caution-badge"].map(s => s + needsUpgrade).concat('.caution-accent[data-vector-badge-version="fallback"]', '.badge-eiken[data-vector-badge-version="fallback"]').join(", ")).forEach(badge => {
     const source = compactBadgeLabel(badge.getAttribute('aria-label') || badge.textContent.trim());
     // Older cached HTML/SVG uses the five-character label under the same caution flag.
     const accent = badge.classList.contains('caution-accent');
-    const full = accent && source === 'アクセント' ? '強勢' : source;
+    const eiken = badge.classList.contains('badge-eiken');
+    const grade = eiken ? eikenGradeFromLabel(badge.getAttribute('data-eiken-grade') || source) : '';
+    if (grade) badge.setAttribute('data-eiken-grade', grade);
+    const full = accent && source === 'アクセント' ? '強勢' : grade ? grade.replace('準','凖') : source;
     if (!full) return;
     const note = badge.classList.contains('notes-label');
     const label = note ? NOTE_LABELS[full] || full : full;
@@ -97,7 +106,7 @@ export function vectorizeBadges(root) {
     badge.setAttribute('aria-label', full);
     badge.setAttribute('role', 'img');
     if (accent && /^アクセント(?:位置に注意|注意)?$/u.test(badge.title)) badge.title = '強勢位置に注意';
-    if (!badge.title || /^AWL\s+\d+$/u.test(badge.title)) badge.title = full;
+    if (!badge.title || /^AWL\s+\d+$/u.test(badge.title) || (grade && eikenGradeFromLabel(badge.title))) badge.title = full;
     badge.setAttribute(ATTR, BADGE_VERSION);
     badge.classList.add('vector-badge');
     badge.classList.remove('vector-badge-fallback');

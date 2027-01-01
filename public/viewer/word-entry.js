@@ -212,7 +212,7 @@ function renderExampleHtml(ex) {
   const eikenEstimate = context.listId === "crossover-v3" ? eikenEstimateGrade(w.tags) : "";
   const eikenGrade = eikenActual || eikenEstimate;
   const eikenTitle = eikenActual ? "英検EX実収録：" + eikenActual : "英検学習目安（EX実収録ではない）：" + eikenEstimate;
-  const eikenBadge = eikenGrade ? `<span class="learning-badge badge-eiken" data-grade-source="${eikenActual ? 'actual' : 'estimate'}" title="${escapeHtml(eikenTitle)}">${escapeHtml(eikenExBadgeLabel(eikenGrade))}</span>` : "";
+  const eikenBadge = eikenGrade ? `<span class="learning-badge badge-eiken" data-eiken-grade="${escapeHtml(eikenGrade)}" data-grade-source="${eikenActual ? 'actual' : 'estimate'}" title="${escapeHtml(eikenTitle)}">${escapeHtml(eikenExBadgeLabel(eikenGrade))}</span>` : "";
   const generatedAudioUrl = w.generatedAudio?.url || "";
   const illustrationHtml = renderWordIllustration(w, origin);
 
