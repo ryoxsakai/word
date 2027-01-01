@@ -2905,8 +2905,19 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     width: 100%; max-height: 12mm; object-fit: contain; aspect-ratio: auto;
   }
   #idiomList.print-idioms-compact .entry-notes { margin: .4mm 0 0; }
-  #idiomList.print-idioms-compact .entry-notes:empty { margin: 0; }
-  #idiomList.print-idioms-compact .entry-notes > * + * { margin-top: .45mm; }
+  #idiomList.print-idioms-compact .entry-notes:not(:has(> .notes-block:not(.notes-synonym))) { margin: 0; }
+  #idiomList.print-idioms-compact .entry-notes > .notes-block:not(.notes-synonym) ~ .notes-block:not(.notes-synonym) { margin-top: .45mm; }
+  #idiomList.print-idioms-compact .entry-notes > .notes-synonym + .notes-block:not(.notes-synonym) { margin-top: 0; }
+  /* The user approved omitting synonymous data from the printed edition only.
+     Keep every node and stored field intact; antonyms remain visible. */
+  #idiomList.print-idioms-compact .notes-block.notes-synonym { display: none !important; }
+  #idiomList.print-idioms-compact .notes-block.notes-memo {
+    display: block; padding-inline-start: 0; text-indent: 0;
+    color: var(--chapter-color-deep, #123b63) !important;
+  }
+  #idiomList.print-idioms-compact .notes-block.notes-memo > .notes-label { display: none; }
+  #idiomList.print-idioms-compact .notes-block.notes-memo .notes-content { display: inline; }
+  #idiomList.print-idioms-compact .notes-block.notes-memo :is(.memo-current-headword,em) { color: inherit; }
   #idiomList.print-idioms-compact .notes-block {
     font-size: .84rem; line-height: 1.37; min-width: 0; overflow-wrap: anywhere;
   }
