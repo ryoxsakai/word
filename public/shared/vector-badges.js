@@ -8,6 +8,10 @@ const ATTR = 'data-vector-badge-version';
 const BADGE_VERSION = '5';
 const SENSE_VERSION_ATTR = 'data-vector-sense-number-version';
 const SENSE_VERSION = '3';
+// Kosugi has no bold font face. An even, modest stroke thickens the original
+// filled outlines without relying on synthetic text bold or a device font.
+const GLYPH_STROKE = .65;
+const boldInk = {fill:'currentColor',stroke:'currentColor','stroke-width':GLYPH_STROKE,'stroke-linejoin':'round','stroke-linecap':'round'};
 const round = n => Number(n.toFixed(3));
 // AWL sublists are compact labels even when an older cached HTML has a space.
 const compactBadgeLabel = label => label.replace(/^AWL\s+(\d+)$/u, 'AWL$1');
@@ -38,8 +42,8 @@ export function badgeSvg(label, { square = false, outline = false, memo = false,
   if (!outline && !memo && !glyphs) return null;
   // Header badges share identical outer height; width follows the actual ink
   // plus generous space at both rounded ends, not the number of characters.
-  const inkScale = pill ? Math.min(1.2, 13.5 / (glyphs.yMax - glyphs.yMin)) : 1;
-  const width = pill ? Math.max(48, Math.ceil((glyphs.xMax - glyphs.xMin) * inkScale + 24))
+  const inkScale = pill ? Math.min(1.2, 13.5 / (glyphs.yMax - glyphs.yMin + GLYPH_STROKE)) : 1;
+  const width = pill ? Math.max(48, Math.ceil((glyphs.xMax - glyphs.xMin + GLYPH_STROKE) * inkScale + 24))
     : square ? 24 : Math.max(24, [...label].length * 16 + 10);
   const svg = node(doc, 'svg', { viewBox: `0 0 ${width} 24`, 'aria-hidden': 'true', focusable: 'false' });
   svg.style.width = `${width / 16}em`; svg.style.height = '1.5em';
@@ -56,10 +60,10 @@ export function badgeSvg(label, { square = false, outline = false, memo = false,
     const { paths, xMin, yMin, xMax, yMax } = glyphs;
     // Optical centre by the actual ink bounds; guarantee at least 4 viewBox
     // units horizontally and vertically between outlines and the border.
-    const scale = pill ? inkScale : Math.min(1, (width - 8) / (xMax - xMin), 16 / (yMax - yMin));
+    const scale = pill ? inkScale : Math.min(1, (width - 8) / (xMax - xMin + GLYPH_STROKE), 16 / (yMax - yMin + GLYPH_STROKE));
     const offsetX = width / 2 - scale * (xMin + xMax) / 2;
     const offsetY = 12 - scale * (yMin + yMax) / 2;
-    const g = node(doc, 'g', { fill: 'currentColor', 'data-badge-outlines': '', transform: `translate(${round(offsetX)} ${round(offsetY)}) scale(${round(scale)})` });
+    const g = node(doc, 'g', { ...boldInk, 'data-badge-outlines': '', transform: `translate(${round(offsetX)} ${round(offsetY)}) scale(${round(scale)})` });
     for (const { d, pen } of paths) g.append(node(doc, 'path', { d, transform: `translate(${round(pen)} 0)` }));
     svg.append(g);
   }
@@ -129,9 +133,9 @@ function vectorizeSenseNumbers(root) {
     const title = node(doc, 'title'); title.textContent = label; svg.append(title);
     svg.append(node(doc, 'circle', {cx:12, cy:12, r:10.6, fill:'none', stroke:'currentColor', 'stroke-width':1.5}));
     const {paths,xMin,yMin,xMax,yMax} = glyphs;
-    const scale = Math.min(1.12, 13.4 / (xMax-xMin), 13.4 / (yMax-yMin));
+    const scale = Math.min(1.12, 13.4 / (xMax-xMin+GLYPH_STROKE), 13.4 / (yMax-yMin+GLYPH_STROKE));
     const x = 12 - scale*(xMin+xMax)/2, y = 12 - scale*(yMin+yMax)/2;
-    const g = node(doc, 'g', {fill:'currentColor','data-sense-outlines':'',transform:`translate(${round(x)} ${round(y)}) scale(${round(scale)})`});
+    const g = node(doc, 'g', {...boldInk,'data-sense-outlines':'',transform:`translate(${round(x)} ${round(y)}) scale(${round(scale)})`});
     for (const {d,pen} of paths) g.append(node(doc,'path',{d,transform:`translate(${round(pen)} 0)`}));
     svg.append(g);
     span.setAttribute('aria-label', label); span.setAttribute('role','img');
