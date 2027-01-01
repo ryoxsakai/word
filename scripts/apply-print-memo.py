@@ -151,7 +151,8 @@ def main():
         if not args.scan:
             manifest=json.loads((ASSETS/"manifest.json").read_text())
             decorate(doc,slots,manifest)
-            doc.save(args.output,garbage=4,deflate=True)
+            # Avoid duplicate-stream merging: distinct Type3 font subsets can lose glyphs.
+            doc.save(args.output,garbage=1,deflate=True)
         print(json.dumps(slots,ensure_ascii=False,indent=2))
 
 
