@@ -90,7 +90,7 @@ async function load({reapply=false,discard=false}={}){
     retryPaused=false;
     if(discard)pending.clear();
     else if(!state){const saved=readLocal();if(saved){pending=new Map(saved.changes);blocked=!!saved.blocked||saved.revision!==data.revision||saved.source!==data.source_revision;}}
-    else if(reapply)blocked=false;
+    else if(reapply||!pending.size)blocked=false;
     setState(data);
     const unknown=[...pending.keys()].filter(id=>!entriesById.has(id));
     // Never silently discard no-longer-visible decisions.
