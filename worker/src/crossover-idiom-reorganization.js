@@ -1,5 +1,6 @@
 import { readIdioms } from './idioms.js';
 import { catalogueFromIdioms } from './idiom-selection.js';
+import { groupIdiomEntries } from '../../public/shared/idioms.js';
 import { MCP_READ_SCOPE, MCP_WRITE_SCOPE } from './mcp-oauth.js';
 
 const LIST='crossover-v3', OWNER='crossover-owner';
@@ -62,9 +63,11 @@ async function snapshot(db,{includeShare=false,visibleOrder=false}={}){
   const illustrations=await rows(db,'SELECT a.* FROM idiom_illustrations a JOIN idioms i ON i.id=a.idiom_id WHERE i.list_id=? ORDER BY a.idiom_id',LIST);
   const relations=await rows(db,'SELECT list_id,source_id,target_id,kind,note,sort_order FROM crossover_idiom_relations WHERE list_id=? ORDER BY source_id,target_id,kind',LIST);
   const share=includeShare?await first(db,'SELECT revision,shared_revision,shared_json FROM crossover_idiom_selection_draft WHERE owner_key=?',OWNER):null;
-  const visibleIds=visibleOrder?catalogueFromIdioms(await readIdioms(db,LIST)).map(e=>e.id):null;
+  const managed=visibleOrder?await readIdioms(db,LIST):null;
+  const visibleIds=managed?catalogueFromIdioms(managed).map(e=>e.id):null;
+  const visibleChapters=managed?groupIdiomEntries(managed.entries,managed.chapters).map(c=>({key:c.key,name:c.name,tone:c.tone})):null;
   if(revision!==await rev(db))fail('Idiom revision changed during read; retry');
-  return {revision,sections,entries,relations,share,visibleIds,
+  return {revision,sections,entries,relations,share,visibleIds,visibleChapters,
     contentHash:await hash({entries:entries.map(originalContent),senses,refs,illustrations}),
     contentCounts:{idioms:entries.length,senses:senses.length,references:refs.length,illustrations:illustrations.length}};
 }
@@ -238,6 +241,7 @@ async function apply(db,args,auth){
   const after=await snapshot(db,{visibleOrder:true});
   const verification=verifyApplied(after,plan,p.beforeJson,p.sections);
   verification.visible_order_matches=same(after.visibleIds,plan.placements.map(x=>x.id));
+  verification.visible_chapter_numbers_match=same(after.visibleChapters.map(c=>c.name),Array.from({length:CHAPTERS},(_,i)=>'Chapter '+(i+1)));
   return {ok:allVerified(verification),applied:true,history_id:id,plan_hash:p.planHash,preview_hash:p.previewHash,
     prior_revision:p.s.revision,applied_revision:after.revision,summary:p.summary,verification};
 }
