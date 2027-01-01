@@ -158,6 +158,13 @@ export function renderMarkup(raw, opts = {}) {
   return prepared.restore(renderLegacyMarkup(prepared.text, opts));
 }
 
+// Etymology display only: convert the visible full-width parentheses after
+// rendering so explicit reference targets and escaped HTML attributes stay intact.
+export function renderEtymologyMarkup(raw, opts = {}) {
+  return renderMarkup(raw, opts).replace(/<[^>]*>|[（）]/g, token =>
+    token === "（" ? "(" : token === "）" ? ")" : token);
+}
+
 function renderLegacyMarkup(raw, opts = {}) {
   if (!raw) return "";
   const { resolve, boldRefs = false, uniqueRefs = false } = opts;

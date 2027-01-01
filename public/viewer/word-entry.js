@@ -1,4 +1,4 @@
-import {renderMarkup,escapeHtml,renderWordListMarkup,renderDerivativeWordMarkup} from '../shared/markup.js';
+import {renderMarkup,renderEtymologyMarkup,escapeHtml,renderWordListMarkup,renderDerivativeWordMarkup} from '../shared/markup.js';
 import {renderStressedSpelling} from '../shared/spelling-stress.js';
 import {formatPronunciationWithAccents} from '../shared/pronunciation.js';
 import {effectiveCefrLevel,cefrLevelClass} from '../shared/learning-tags.js';
@@ -169,7 +169,7 @@ function renderExampleHtml(ex) {
     return `<div class="notes-block notes-${type}"${edit ? ` data-field="${field}"` : ""}><span class="notes-label ${type}-badge"${edit ? ` data-edit-field-badge="${field}"` : ""}><span class="notes-label-text">${label}</span></span>${content}</div>`;
   }
   const irregularFormsHtml = noteBlock("irregularForms", "irregular", "不規則", () => renderMarkup(w.irregularForms, { resolve: resolveRef }));
-  const etymologyHtml = noteBlock("etymology", "etymology", "語源", () => renderMarkup(w.etymology, { resolve: resolveRef }));
+  const etymologyHtml = noteBlock("etymology", "etymology", "語源", () => renderEtymologyMarkup(w.etymology, { resolve: resolveRef }));
   const synonymsHtml = noteBlock("synonyms", "synonym", "類義語", () => renderWordListMarkup(w.synonyms, { resolve: resolveRef }));
   const antonymsHtml = noteBlock("antonyms", "antonym", "対義語", () => renderWordListMarkup(w.antonyms, { resolve: resolveRef }));
   const relatedWordsHtml = noteBlock("relatedWords", "related", "関連語", () => renderWordListMarkup(w.relatedWords, { resolve: resolveRef }));

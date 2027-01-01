@@ -7,6 +7,7 @@ import {
   createPhraseCrossReferenceResolver,
   createMemoRenderer,
   renderMarkup,
+  renderEtymologyMarkup,
   renderWordListMarkup,
 } from "../shared/markup.js";
 import { EDITOR_API_BASE } from "../shared/config.js";
@@ -342,6 +343,8 @@ function updatePreview(textarea, previewEl) {
   let html;
   if (textarea === el.fieldSynonyms || textarea === el.fieldAntonyms || textarea === el.fieldRelatedWords) {
     html = renderWordListMarkup(textarea.value, { resolve: resolveRef });
+  } else if (textarea === el.fieldEtymology) {
+    html = renderEtymologyMarkup(textarea.value, { resolve: resolveRef });
   } else if (textarea === el.fieldNotes) {
     html = (state.renderNotesMarkup || createMemoRenderer({ resolve: resolveRef }))(textarea.value);
   } else {
