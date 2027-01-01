@@ -15,6 +15,8 @@
 
 意味ごとの発音記号は、閲覧ページ・編集ページともに、その意味の直後に 0.4em 空けて「導く /liːd/」のように表示する。半角スラッシュと中の発音記号には Charis SIL を使う。同じ品詞に複数の意味がある場合も、それぞれの意味に対応させる。未入力なら余白とスラッシュを省き、入力済みのスラッシュは重ねない。
 
+見出し語の主強勢は登録済み主発音のIPAから対応する綴りの母音（母音字群）だけを既存の赤系色 `#c43b4d` で強調する。閲覧・編集・冊子印刷で共通の `renderStressedSpelling` を使用し、単音節の既存の母音色付けも維持する。一般整合が一意に決まらない場合には、その語と確認済みIPAが完全一致する例外のみを表示専用で適用する。2027-01-02の原資料確認では business・bury の u、DNA・RNA の A を補足（[business](https://dictionary.cambridge.org/pronunciation/english/business)、[bury](https://dictionary.cambridge.org/pronunciation/english/bury)、[DNA](https://dictionary.cambridge.org/pronunciation/english/dna)、[RNA](https://dictionary.cambridge.org/pronunciation/english/rna)）。未知・不確実なIPAには推測で色を付けず従来の安全なフォールバックへ戻す。IPA、音源、強勢注意バッジ、語義等の保存データは変更しない。
+
 不規則活用欄の閲覧・冊子印刷向けの1文字バッジは「活」とする。編集用の欄名「不規則」や活用注意フラグ・アクセシビリティ用の名称、色・形状は変更しない。
 
 品詞、CEFR、AWL、英検EX、注意、補足欄のバッジは、閲覧・閲覧型編集・バッジ選択・冊子印刷（前付けを含む）で `public/shared/vector-badges.js` を共用する。文字もSVGの輪郭パスにし、フォントの読込やベースライン・端末差に依存させない。既存の色・枠・サイズを維持し、文字の実際の輪郭を中央に配置する。熟語の「同義語」も「類」に統一する。閲覧型編集のメモの三角とフレーズの四角も同じ描画を使う。現行Crossover単語の閲覧・印刷ではメモの三角を表示しない。アクセシビリティ用の正式なラベル、編集用属性・操作は保持する。旧キャッシュのHTMLにも適用し、未定義の文字は無理に非表示にせず平文表示する。輪郭は和文・欧文・数字とも Kosugi Regular（Apache 2.0）のアウトラインに均等な0.35のSVGストロークで通常と太字の中間の太さに整え、和欧文共通の字形に統一し、`scripts/generate-vector-badge-glyphs.py` で生成した固定データとする。本文の欧文フォントは変えない。
