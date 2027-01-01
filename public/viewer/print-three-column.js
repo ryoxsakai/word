@@ -75,6 +75,120 @@ export function prepareCrossoverThreeColumn(wordList) {
   }
 }
 
+// Measure the dedicated print DOM at its paper width, not the screen width.
+// The browser's beforeprint event fires before print media applies; temporarily
+// activate the existing same-origin print rules synchronously in their original
+// cascade order, then restore every rule and inline style before returning.
+function withCrossoverPrintGeometry(wordList, pageSize, measure) {
+  const doc = wordList.ownerDocument;
+  const view = doc.defaultView;
+  if (!view) return;
+  const size = ["a4", "b5", "a5"].includes(pageSize) ? pageSize : "a4";
+  const width = {a4: 210, b5: 182, a5: 148}[size] - 24;
+  const height = ({a4: 297, b5: 257, a5: 210}[size] - 26) * 96 / 25.4;
+  const changed = [];
+  const oldStyle = wordList.getAttribute("style");
+  const activate = rules => {
+    for (const rule of rules) {
+      if (rule.media) {
+        const media = rule.media.mediaText;
+        if (media === "print") {
+          rule.media.mediaText = "all";
+          changed.push([rule, media]);
+        } else if (/^screen(?:\s|$)/i.test(media)) {
+          rule.media.mediaText = "not all";
+          changed.push([rule, media]);
+        }
+      }
+      if (rule.cssRules) activate(rule.cssRules);
+    }
+  };
+  try {
+    if (!view.matchMedia("print").matches) {
+      for (const sheet of doc.styleSheets) {
+        // Cross-origin font stylesheets may be inaccessible; the app's print
+        // stylesheet is same-origin. Skip inaccessible sheets, not print rules.
+        try { activate(sheet.cssRules); } catch (error) {
+          if (error.name !== "SecurityError") throw error;
+        }
+      }
+    }
+    wordList.setAttribute("style", `${oldStyle || ""};width:${width}mm !important;max-width:none !important`);
+    const first = wordList.querySelector(".entry[data-word-id]");
+    if (!first || view.getComputedStyle(first).display !== "grid") return;
+    measure(height);
+  } finally {
+    if (oldStyle === null) wordList.removeAttribute("style");
+    else wordList.setAttribute("style", oldStyle);
+    for (const [rule, media] of changed.reverse()) rule.media.mediaText = media;
+  }
+}
+
+// Keep the initial phrase order. Only move a suffix where actual print
+// wrapping yields a shorter row; ties keep more items in the middle.
+export function distributeCrossoverPrintPhrases(wordList, pageSize) {
+  if (!wordList?.classList.contains("print-three-column")) return;
+  const doc = wordList.ownerDocument;
+  const entries = [...wordList.querySelectorAll(".entry[data-word-id]")];
+  const reset = ({middle, right}) => {
+    const continuation = right?.querySelector(":scope > .cv-print-phrase-continuation");
+    if (!continuation) return;
+    middle.append(...continuation.childNodes);
+    continuation.remove();
+    const content = right.querySelector(":scope > .cv-print-detail-content");
+    if (content) {
+      right.append(...content.childNodes);
+      content.remove();
+    }
+  };
+  const candidates = [];
+  for (const entry of entries) {
+    const middle = entry.querySelector(":scope > .cv-print-phrases > .example-list");
+    const right = entry.querySelector(":scope > .cv-print-detail");
+    if (!middle || !right) continue;
+    const target = {entry, middle, right};
+    reset(target);
+    const lines = [...middle.querySelectorAll(":scope > .example-line")];
+    // Do not assume that six phrases are long: test their actual wrapping.
+    if (lines.length >= 6) candidates.push({...target, lines, max: Math.floor(lines.length / 2), best: 0});
+  }
+  const distribute = (target, count) => {
+    if (!count) return;
+    const continuation = doc.createElement("div");
+    continuation.className = "cv-print-phrase-continuation";
+    continuation.append(...target.lines.slice(-count));
+    const content = doc.createElement("div");
+    content.className = "cv-print-detail-content";
+    content.append(...target.right.childNodes);
+    target.right.append(continuation, content);
+  };
+  withCrossoverPrintGeometry(wordList, pageSize, bodyHeight => {
+    const height = target => target.entry.getBoundingClientRect().height;
+    const fits = target => [...target.entry.children].every(column => column.scrollWidth <= column.clientWidth + 2);
+    for (const target of candidates) target.minHeight = height(target);
+    const max = candidates.reduce((n, target) => Math.max(n, target.max), 0);
+    // Batch across the entire chapter/book to avoid a layout per entry.
+    for (let count = 1; count <= max; count++) {
+      const active = candidates.filter(target => target.max >= count);
+      for (const target of active) distribute(target, count);
+      for (const target of active) {
+        const h = height(target);
+        if (h < target.minHeight - 1 && fits(target)) {
+          target.minHeight = h;
+          target.best = count;
+        }
+      }
+      for (const target of active) reset(target);
+    }
+    for (const target of candidates) distribute(target, target.best);
+    // CSS keep is best effort; rows too tall for an empty page can fragment
+    // without shrinking or deleting any content.
+    for (const entry of entries) {
+      entry.classList.toggle("cv-print-entry-oversize", entry.getBoundingClientRect().height > bodyHeight - 1);
+    }
+  });
+}
+
 // The number and spelling share their first baseline through the print grid.
 // Their font sizes and the actual ink heights differ, so shift the entire number
 // box by the difference between the ink centers. Measure with the selected print
