@@ -93,10 +93,14 @@ GitHub Pagesで配信しているWeb画面を維持するため、ドメイン�
 
 現行版を基準とした教材最適化は別の `mode:"shared_editorial"`、
 `evidence:{kind:"editorial_review",source,finding}`、`confirm_shared:true` を指定します。
-メモ・語源・類対関連語・バッジ等の許可欄と、独立した `phrase_changes` の追加/削除/置換のみを
+メモ・語源・類対関連語・バッジ等の許可欄と、独立した `phrase_changes` の追加/削除/置換を
 計5操作以内でプレビューします。別見出し・独立熟語との同文言やメモ内の平文は許容し、実際の既存参照の解決先が変わる場合・調査上限超過・競合を拒否します。同一見出し内の重複、既存IDの変更、所属変更は不可です。
 IPA/音声・見出し語の削除・所属変更・配列置換・別見出しへのフレーズ移設は含みません。
-新しい引数が認証済み接続に公開されない間は共有編集を保留してください。
+純粋なフレーズ順変更には `phrase_order`（全既存 `type=phrase` 行IDの順列、2〜40件）を使います。
+`mode:"shared_editorial"` と `patches:[]`、根拠、最新版の `expected_revision` を指定し、同時に他の変更は指定しません。
+プレビューの `phrase_order.before_ids/after_ids/before_rows/after_rows` を確認し、同一引数・hash・両確認で適用します。
+ID・英文・訳・type・answer・非フレーズ行を保持し、競合、重複ID、欠落/別語ID、曖昧な混在順位、再送は拒否します。
+新しい引数が認証済み接続に公開されない間は該当操作を保留してください。
 主見出しIPA訂正は自動音声生成を保留し、外部APIや音源削除は行いません。
 詳細な制限・保留解除の扱いは [AUDIT.md](../AUDIT.md) を参照してください。
 
