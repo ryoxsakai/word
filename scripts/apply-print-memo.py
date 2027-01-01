@@ -115,7 +115,6 @@ def decorate(doc, slots, manifest):
                     if width>=8*PT:
                         y=f.y0-width*ratio*baseline
                         art_rect=fitz.Rect(f.x1-width,y,f.x1,y+width*ratio)
-        end=art_rect.x0-3*PT if art_rect else f.x1
         # Two lines minimum, 7 mm spacing; don't occupy the footer itself.
         ys=[]
         y=top+12*PT
@@ -125,6 +124,7 @@ def decorate(doc, slots, manifest):
         if len(ys)<2:
             ys=[top+(f.y0-top)*.62,top+(f.y0-top)*.87]
         for y in ys:
+            end=art_rect.x0-3*PT if art_rect and y>=art_rect.y0-1*PT else f.x1
             page.draw_line((f.x0,y),(end,y),color=(.73,.77,.80),width=.5,overlay=True)
         if art_rect and img:
             page.draw_rect(fitz.Rect(art_rect.x0,f.y0-.4,f.x1,f.y1+.4),color=None,fill=(1,1,1),overlay=True)
