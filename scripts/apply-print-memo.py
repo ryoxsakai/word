@@ -16,7 +16,10 @@ from PIL import Image
 from io import BytesIO
 
 PT = 72 / 25.4
-MIN_GAP = 25 * PT
+MIN_GAP = 15 * PT
+ART_GAP = 25 * PT
+# Allow only floating-point arithmetic noise at the exact physical boundaries.
+GAP_EPSILON = 1e-7
 ASSETS = Path(__file__).resolve().parents[1] / "public/assets/print-memo"
 
 
@@ -91,7 +94,7 @@ def candidates(doc, anchors):
         if no is None or no not in anchors:
             continue
         bottom = last_ink(page,rect)
-        if bottom is None or rect.y0-bottom < MIN_GAP:
+        if bottom is None or rect.y0-bottom < MIN_GAP-GAP_EPSILON:
             continue
         yield {"page":i+1,"anchorWordId":anchors[no],"number":no,
                "gapMm":round((rect.y0-bottom)/PT,2),"bottom":bottom,
@@ -110,7 +113,8 @@ def decorate(doc, slots, manifest):
         a = art.get(slot["anchorWordId"])
         art_rect=None
         img=None
-        if a and a["file"] not in used and re.fullmatch(r"[a-z0-9-]+\.webp",a["file"]):
+        if (f.y0-slot["bottom"] > ART_GAP+GAP_EPSILON and a
+                and a["file"] not in used and re.fullmatch(r"[a-z0-9-]+\.webp",a["file"])):
             file=ASSETS/a["file"]
             if file.is_file():
                 with Image.open(file) as image:
@@ -125,17 +129,6 @@ def decorate(doc, slots, manifest):
                     if width>=8*PT:
                         y=f.y0-width*ratio*baseline
                         art_rect=fitz.Rect(f.x1-width,y,f.x1,y+width*ratio)
-        # Two lines minimum, 7 mm spacing; don't occupy the footer itself.
-        ys=[]
-        y=top+12*PT
-        while y < f.y0-2*PT:
-            ys.append(y)
-            y+=7*PT
-        if len(ys)<2:
-            ys=[top+(f.y0-top)*.62,top+(f.y0-top)*.87]
-        for y in ys:
-            end=art_rect.x0-3*PT if art_rect and y>=art_rect.y0-1*PT else f.x1
-            page.draw_line((f.x0,y),(end,y),color=(.73,.77,.80),width=.5,overlay=True)
         if art_rect and img:
             page.draw_rect(fitz.Rect(art_rect.x0,f.y0-.4,f.x1,f.y1+.4),color=None,fill=(1,1,1),overlay=True)
             page.insert_image(art_rect,stream=img,overlay=True)
