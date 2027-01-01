@@ -1,4 +1,5 @@
 import { idiomAlternateForms } from "./idiom-forms.js";
+import { idiomSelectionRelations, idiomRelationKey } from "./idiom-selection-relations.js";
 import { parseWordListItems, stripMarkup } from "./markup.js";
 
 export function getAlphabeticalIndexKey(spelling) {
@@ -45,15 +46,33 @@ export function buildAlphabeticalIndexEntries(words, idioms = []) {
     });
   }
 
-  for (const idiom of idioms) {
-    if (idiom.hidden || !idiom.phrase) continue;
+  // First reserve all genuine visible phrases. Curated reverse aliases may
+  // not replace or duplicate another independent item's own number.
+  const displayedIdioms = idioms.filter(i=>!i.hidden && i.phrase);
+  const independent = new Set(displayedIdioms.map(i=>idiomRelationKey(i.phrase)));
+  const independentWords = new Set(sourceWords.map(w=>idiomRelationKey(w.spelling)));
+  const relationRows = new Map();
+  for (const idiom of displayedIdioms) {
     entries.push({ spelling: idiom.phrase, loc: `熟 ${idiom.no}`, targetId: idiom.key, isRef: false, kind: "idiom" });
     headwordKeys.add(idiom.phrase.toLowerCase());
-    for (const spelling of idiomAlternateForms(idiom)) {
-      entries.push({spelling, loc: `熟 ${idiom.no}`, targetId: idiom.key, isRef: false, kind: "idiom"});
-      headwordKeys.add(spelling.toLowerCase());
-    }
   }
+  for (const idiom of displayedIdioms) {
+    const addForm = (spelling, relationKind) => {
+      const key=idiomRelationKey(spelling);
+      if (!key || independent.has(key) || (relationKind && independentWords.has(key))) return;
+      const unique=key+"\0"+idiom.key;
+      if (relationRows.has(unique)) return;
+      const entry={spelling,loc:`熟 ${idiom.no}`,targetId:idiom.key,isRef:false,kind:"idiom"};
+      if (relationKind) entry.relationKind=relationKind;
+      relationRows.set(unique,entry);
+      headwordKeys.add(spelling.toLowerCase());
+    };
+    // An explicit typed relationship takes precedence over an identical raw
+    // alternate form. Antonyms that are independent retain their own row.
+    for (const r of idiomSelectionRelations(idiom)) addForm(r.relatedPhrase,r.kind);
+    for (const spelling of idiomAlternateForms(idiom)) addForm(spelling);
+  }
+  entries.push(...relationRows.values());
 
   const referencePriority = {
     derivative: 0,

@@ -3,7 +3,7 @@ import { BADGE_GLYPHS } from './vector-badge-glyphs.js';
 // Render badge shapes and glyph outlines, not SVG <text>. The label remains on
 // the wrapper for assistive technology and editor event delegation.
 const NS = 'http://www.w3.org/2000/svg';
-const NOTE_LABELS = Object.freeze({ 派生語:'派', 不規則:'活', 語源:'源', 類義語:'類', 同義語:'類', 対義語:'対', 関連語:'関', メモ:'メ' });
+const NOTE_LABELS = Object.freeze({ 派生語:'派', 不規則:'活', 語源:'源', 類義語:'類', 同義語:'類', 対義語:'対', 関連語:'関', メモ:'メ', 選定類義語:'類', 選定反義語:'反', 選定別形:'別形' });
 const ATTR = 'data-vector-badge-version';
 const BADGE_VERSION = '8';
 const SENSE_VERSION_ATTR = 'data-vector-sense-number-version';

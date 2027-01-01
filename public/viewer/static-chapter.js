@@ -35,7 +35,7 @@ export function chapterContext(index, idiomIndex, content=null) {
  const phraseReferences=collectPhraseCrossReferences(index.words);
  const phraseTargets=new Map(phraseReferences.map(ref=>[ref.phrase.toLowerCase(),ref.target]));
  state.phraseResolver=createPhraseCrossReferenceResolver(state.headwordIndex,phraseReferences);
- if(idiomIndex)state.idiomResolver=createIdiomReferenceResolver(groupIdiomEntries(resolveIdiomReferences(idiomIndex.entries,index.words),idiomIndex.chapters),resolveHeadwordRef);
+ if(idiomIndex)state.idiomResolver=createIdiomReferenceResolver(groupIdiomEntries(resolveIdiomReferences(idiomIndex.entries,index.words),idiomIndex.chapters),resolveHeadwordRef,idiomIndex.entries);
  // Explicit memo references resolve against the complete index. Plain memo text is
  // never searched for candidate links; keep the resolver for structural fields.
  const renderNotesMarkup=createMemoRenderer({resolve:resolveRef});

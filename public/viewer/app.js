@@ -19,6 +19,7 @@ import {
 } from "../shared/markup.js";
 import { renderWordIllustration, prepareIllustrationsForPrint, setupIllustrationLoading } from "../shared/illustrations.js";
 import { VIEWER_API_BASE } from "../shared/config.js";
+import { idiomRelationLabel, idiomSelectionSearchText } from "../shared/idiom-selection-relations.js";
 import { buildAlphabeticalIndexEntries, getAlphabeticalIndexKey } from "../shared/word-index.js";
 import { renderStressedSpelling } from "../shared/spelling-stress.js";
 import { formatPronunciationWithAccents } from "../shared/pronunciation.js";
@@ -957,10 +958,14 @@ function buildAlphabeticalIndex() {
 
 function renderIndexEntryHtml(e) {
   const locTitle = e.isRef ? ` title="${escapeHtml(e.loc)}"` : "";
+  const compactLoc=e.isRef ? String(e.loc).replace(/^→ .+ (\d+(?:-\d+)?)$/,"→ $1") : e.loc;
+  const locHtml=e.isRef ? `<span class="index-loc-full">${escapeHtml(e.loc)}</span><span class="index-loc-print" hidden>${escapeHtml(compactLoc)}</span>` : escapeHtml(e.loc);
+  const relationLabel=idiomRelationLabel(e.relationKind);
+  const relationBadge=relationLabel ? `<span class="notes-label index-relation-badge selection-relation-badge notes-selection-${escapeHtml(e.relationKind)}">${relationLabel}</span>` : "";
   return `
     <div class="index-entry index-kind-${e.kind}${e.isRef ? " is-ref" : ""}" data-action="index-jump" data-kind="${e.kind}" data-word-id="${escapeHtml(e.targetId)}">
-      <span class="index-word">${escapeHtml(e.spelling)}</span>
-      <span class="index-loc"${locTitle}>${escapeHtml(e.loc)}</span>
+      <span class="index-word">${relationBadge}${escapeHtml(e.spelling)}</span>
+      <span class="index-loc"${locTitle}>${locHtml}</span>
     </div>`;
 }
 
@@ -999,6 +1004,7 @@ function renderAlphabeticalIndex() {
     </div>`
       )
       .join("");
+  vectorizeBadges(el.indexList);
   state.indexRendered = true;
 }
 
@@ -1034,7 +1040,7 @@ async function ensureIdioms() {
       state.idiomResolver = createIdiomReferenceResolver(state.idiomGroups, headword => {
         const hit = state.wordIndex.get(headword.toLowerCase());
         return hit ? {found:true, id:hit.id, no:hit.no} : {found:false};
-      });
+      }, state.idiomEntries);
       buildIndex();
       state.indexRendered = false;
       if (state.activeView === "index") {
@@ -1100,7 +1106,7 @@ function visibleIdiomGroups() {
         meanings: item.meanings.map(sense => ({ ...sense,
           refs: sense.refs.filter(ref => matchesEikenLevel(ref)),
         })).filter(sense => (sense.refs.length || state.eikenLevel === "all") && (!query ||
-          `${item.phrase} ${(item.alternateForms || []).join(" ")} ${item.synonyms || ""} ${item.antonyms || ""} ${item.notes || ""} ${sense.meaning} ${sense.refs.map(ref => `${ref.spelling} ${ref.no}`).join(" ")}`.toLowerCase().includes(query))),
+          `${item.phrase} ${idiomSelectionSearchText(item)} ${(item.alternateForms || []).join(" ")} ${item.synonyms || ""} ${item.antonyms || ""} ${item.notes || ""} ${sense.meaning} ${sense.refs.map(ref => `${ref.spelling} ${ref.no}`).join(" ")}`.toLowerCase().includes(query))),
       })).filter(item => !idiomSectionIsLoaded(section.key) || item.meanings.length),
     })).filter(section => !idiomSectionIsLoaded(section.key) || section.items.length),
   })).filter(chapter => chapter.sections.length);
@@ -1205,11 +1211,50 @@ el.idiomList.addEventListener("click", async event => {
   } catch (error) { showToast(`読み込みに失敗しました: ${error.message}`); }
 });
 
+// An explicitly referenced excluded item remains a read-only archived record.
+ // It is never counted, numbered, added to the list or printed as an entry.
+async function showArchivedIdiom(hit) {
+  const listId=state.currentListId, generation=listLoadGeneration;
+  const entry=state.idiomEntries.find(item=>item.key===hit.id && item.hidden);
+  if(!entry) { showToast("保存熟語が見つかりません。"); return; }
+  const section=String(entry.sectionKey);
+  const cached=state.idiomSectionEntries.get(section)?.find(item=>item.key===hit.id);
+  const data=cached?.meanings?.length ? cached : resolveIdiomReferences((await api(`/lists/${encodeURIComponent(listId)}/idioms/sections/${encodeURIComponent(section)}`)).entries || [],state.indexWords).find(item=>item.key===hit.id);
+  if(listId!==state.currentListId || generation!==listLoadGeneration) return;
+  if(!data || !data.hidden) { showToast("保存熟語の読み込みができませんでした。"); return; }
+  const dialog=document.createElement("dialog");
+  dialog.className="archived-idiom-dialog";
+  dialog.setAttribute("aria-label","収録外の保存熟語");
+  dialog.innerHTML=`<div class="archived-idiom-heading"><strong>収録外の保存熟語</strong><button type="button" data-action="close-archived-idiom">閉じる</button></div><p>参照用の原記録です。熟語編の番号はありません。</p>${renderIdiomEntry({...data,no:"",selectionRelations:[]},VIEWER_API_BASE,{resolve:resolveRef,renderNotes:state.renderNotesMarkup})}`;
+  // The hidden illustration's publication is not guaranteed; don't imply a
+  // missing current plate. Its stored record and all learning text are intact.
+  dialog.querySelector(".entry-no")?.remove();
+  dialog.querySelector(".entry-illustration")?.remove();
+  const previous=document.querySelector(".archived-idiom-dialog");
+  if(previous) previous.remove();
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  dialog.addEventListener("click",event=>{
+    const close=event.target.closest('[data-action="close-archived-idiom"]');
+    const link=event.target.closest("a[data-idiom-id],a[data-word-id]");
+    if(!close&&!link)return;
+    event.preventDefault();
+    if(dialog.open&&typeof dialog.close==="function")dialog.close();else dialog.remove();
+    if(link) (link.dataset.idiomId?openIdiomReference(link.dataset.idiomId):navigateToWord(link.dataset.wordId)).catch(error=>showToast(`読み込みに失敗しました: ${error.message}`));
+  });
+  document.body.append(dialog);
+  vectorizeBadges(dialog);
+  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");
+}
+
 async function openIdiomReference(id, {historyMode = "push"} = {}) {
   await ensureIdioms();
   const hit = state.idiomResolver?.id(id);
   if (!hit) { showToast("この熟語は非表示、または見つかりません。"); return; }
-  const entry=state.idiomEntries.find(item=>item.key===id);
+  if(hit.archived) {
+    await showArchivedIdiom(hit);
+    return;
+  }
+  const entry=state.idiomEntries.find(item=>item.key===hit.id);
   if(entry)await loadIdiomSection(entry.sectionKey);
   state.search = "";
   el.searchInput.value = "";

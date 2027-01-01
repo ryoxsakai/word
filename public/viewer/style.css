@@ -2924,3 +2924,42 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   #idiomList.print-idioms-compact .notes-content { overflow-wrap: anywhere; min-width: 0; }
   #idiomList.print-idioms-compact .idiom-ref { overflow-wrap: anywhere; max-width: 100%; }
 }
+
+/* Approved selection relationships: separate from historical raw note fields. */
+.notes-selection-relation { display:flex; align-items:flex-start; gap:.45rem; }
+.notes-selection-synonym { color:#1565c0; }
+.notes-selection-antonym { color:#e65100; }
+.notes-selection-alternate { color:#53677a; }
+.notes-selection-relation .selection-relation-badge { width:auto; flex:none; white-space:nowrap; }
+.notes-selection-relation .notes-content { min-width:0; overflow-wrap:anywhere; }
+.idiom-selection-note { color:var(--text-muted); font-weight:400; }
+.idiom-selection-ref { color:inherit; }
+.index-entry .index-relation-badge { display:inline-flex; align-items:center; width:auto; margin-inline-end:.25em; padding:0; vertical-align:middle; font-size:.72em; }
+.index-entry .index-relation-badge.vector-badge { min-width:0; }
+.ref-archived { text-decoration-style:dotted; }
+.archived-idiom-dialog {
+  max-width:min(92vw,660px); width:100%; max-height:85vh; overflow:auto;
+  border:1px solid var(--border); border-radius:12px; padding:1rem;
+  background:var(--surface); color:var(--text); box-shadow:var(--card-shadow);
+}
+.archived-idiom-dialog::backdrop { background:rgba(23,32,51,.35); }
+.archived-idiom-heading { display:flex; align-items:center; justify-content:space-between; gap:.8rem; }
+.archived-idiom-heading button { min-height:44px; padding:.4rem .7rem; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:6px; }
+.archived-idiom-dialog > p { color:var(--text-muted); font-size:.84rem; }
+.archived-idiom-dialog .entry { display:block; padding:0; border:0; }
+.archived-idiom-dialog .entry::before { display:none; }
+@media screen {
+  :root[data-theme="dark"] .notes-selection-synonym { color:#90caf9; }
+  :root[data-theme="dark"] .notes-selection-antonym { color:#ffb74d; }
+  :root[data-theme="dark"] .notes-selection-alternate { color:#b0bec5; }
+}
+@media print {
+  .archived-idiom-dialog { display:none !important; }
+  .ref-archived { text-decoration:none; color:inherit; }
+  #idiomList.print-idioms-compact .notes-selection-relation { display:flex; gap:.35em; min-width:0; align-items:flex-start; }
+  #idiomList.print-idioms-compact .notes-selection-relation .notes-content { min-width:0; overflow-wrap:anywhere; }
+  #idiomList.print-idioms-compact .notes-selection-relation .selection-relation-badge { margin-top:0; }
+  #idiomList.print-idioms-compact .notes-selection-synonym { color:#1565c0 !important; }
+  #idiomList.print-idioms-compact .notes-selection-antonym { color:#e65100 !important; }
+  #idiomList.print-idioms-compact .notes-selection-alternate { color:#53677a !important; }
+}
