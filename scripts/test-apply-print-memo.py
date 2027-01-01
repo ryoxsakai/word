@@ -101,7 +101,7 @@ class MemoBadge(unittest.TestCase):
             self.assertEqual(len(list(memo.candidates(doc,{"111":"known"}))),1)
 
     def test_memo_gap_boundaries_and_no_writing_lines(self):
-        manifest = json.loads((memo.ASSETS / "manifest.json").read_text())
+        manifest = {"illustrations":[{"anchorWordId":"last","file":"theater-mask.webp","baseline":json.loads((memo.ASSETS/"floor-clips.json").read_text())["assets"]["theater-mask.webp"]["baseline"],"widthMm":19}]}
         for gap, label, image in [(11.99, False, False), (12, True, False), (12.01, True, False), (14.99, True, False), (15, True, False),
                                   (15.01, True, False), (24.99, True, False),
                                   (25, True, False), (25.001, True, True),
@@ -120,20 +120,19 @@ class MemoBadge(unittest.TestCase):
                 self.assertEqual(page.get_text().replace("M E M O\n",""),original_text)
                 self.assertEqual(bool(page.get_images()),image)
                 # Existing footer survives; decoration adds no horizontal lines.
-                self.assertEqual(page.get_drawings()[:len(drawings_before)],drawings_before)
-                for draw in page.get_drawings()[len(drawings_before):]:
-                    self.assertFalse(any(item[0]=="l" for item in draw["items"]))
+                self.assertEqual(page.get_drawings(),drawings_before)
+                
                 if label:
                     label_rect = page.search_for("M E M O")[0]
                     self.assertGreater(label_rect.y0,slots[0]["bottom"])
                     self.assertLess(label_rect.y1,actual_footer.y0)
                     if image:
-                        self.assertEqual(slots[0]["illustration"],"helmet-shovel.webp")
+                        self.assertEqual(slots[0]["illustration"],"theater-mask.webp")
                     else:
                         self.assertNotIn("illustration",slots[0])
 
     def test_registered_illustration_is_unique_and_unknown_gets_label(self):
-        manifest = json.loads((memo.ASSETS / "manifest.json").read_text())
+        manifest = {"illustrations":[{"anchorWordId":"last","file":"theater-mask.webp","baseline":json.loads((memo.ASSETS/"floor-clips.json").read_text())["assets"]["theater-mask.webp"]["baseline"],"widthMm":19}]}
         with fitz.open() as doc:
             for _ in range(3):
                 self.make_page(doc,legacy=True)
@@ -144,6 +143,44 @@ class MemoBadge(unittest.TestCase):
             self.assertEqual([bool(p.get_images()) for p in doc],[True,False,False])
             self.assertTrue(all("M E M O" in p.get_text() for p in doc))
 
+    def test_assigned_unreviewed_or_changed_asset_stops_before_decorating(self):
+        clips=json.loads((memo.ASSETS/"floor-clips.json").read_text())["assets"]
+        a={"anchorWordId":"last","file":"theater-mask.webp","baseline":clips["theater-mask.webp"]["baseline"],"widthMm":19}
+        for bad in ({}, {a["file"]:{**clips[a["file"]],"sourceSha256":"0"*64}}):
+            with fitz.open() as doc:
+                page,footer=self.make_page(doc,legacy=True)
+                slots=list(memo.candidates(doc,{"111":"last"}))
+                before=page.get_text()
+                with self.assertRaises(ValueError):
+                    memo.decorate(doc,slots,{"illustrations":[a]},bad)
+                self.assertEqual(page.get_text(),before)
+                self.assertFalse(page.get_images())
+
+    def test_every_current_manifest_asset_has_valid_individual_review(self):
+        manifest=json.loads((memo.ASSETS/"manifest.json").read_text())
+        clips=json.loads((memo.ASSETS/"floor-clips.json").read_text())["assets"]
+        for a in manifest["illustrations"]:
+            with self.subTest(asset=a["file"]):
+                m,png=memo.reviewed_asset(a,clips)
+                self.assertTrue(png.startswith(b"\x89PNG"))
+
+    def test_reviewed_head_target_and_original_footer_vector(self):
+        clips=json.loads((memo.ASSETS/"floor-clips.json").read_text())["assets"]
+        for name in ("theater-mask.webp","jump-rope.webp"):
+            with self.subTest(name=name),fitz.open() as doc:
+                page,footer=self.make_page(doc,legacy=True)
+                m=clips[name]
+                a={"anchorWordId":"last","file":name,"baseline":m["baseline"],"widthMm":19}
+                original=page.get_drawings()
+                slots=list(memo.candidates(doc,{"111":"last"}))
+                memo.decorate(doc,slots,{"illustrations":[a]},clips)
+                self.assertEqual(page.get_drawings(),original)
+                self.assertLessEqual(slots[0]["illustrationWidthMm"],19)
+                self.assertAlmostEqual(slots[0]["headDiameterMm"],min(4.3,19*m["headDiameterPx"]/m["pixelWidth"]))
+                r=fitz.Rect(slots[0]["illustrationRect"])
+                self.assertAlmostEqual(r.y0+r.height*m["baseline"],(footer.y0+footer.y1)/2,places=4)
+
 
 if __name__ == "__main__":
     unittest.main()
+

@@ -8,6 +8,8 @@ The source PDF remains unchanged. Requires PyMuPDF and Pillow.
 """
 import argparse
 import json
+import hashlib
+import math
 from pathlib import Path
 import re
 
@@ -101,39 +103,115 @@ def candidates(doc, anchors):
                "footer":list(rect),"color":list(color)}
 
 
-def decorate(doc, slots, manifest):
+HEAD_MM = 4.3
+MAX_WIDTH_MM = 19
+
+
+def reviewed_asset(a, clips):
+    """Fail closed for assigned artwork with unreviewed or changed geometry."""
+    name = a["file"]
+    if not re.fullmatch(r"[a-z0-9-]+\.webp", name):
+        raise ValueError(f"Invalid MEMO asset: {name}")
+    m = clips.get(name)
+    if not m or not m.get("review"):
+        raise ValueError(f"MEMO asset requires individual floor review: {name}")
+    file = ASSETS / name
+    data = file.read_bytes()
+    if hashlib.sha256(data).hexdigest() != m["sourceSha256"]:
+        raise ValueError(f"MEMO asset SHA-256 mismatch: {name}")
+    with Image.open(BytesIO(data)) as image:
+        w, h = image.size
+        if (w, h) != (m["pixelWidth"], m["pixelHeight"]):
+            raise ValueError(f"MEMO asset dimensions mismatch: {name}")
+        buffer = BytesIO()
+        image.convert("RGBA").save(buffer, format="PNG", optimize=True)
+    b, diameter = m["baseline"], m["headDiameterPx"]
+    lo, hi = m["floorBandPx"]
+    if not (0 < b < 1 and 0 < diameter <= w and 0 <= lo < hi <= h
+            and lo <= b*h <= hi and abs(b-a["baseline"]) < 1e-7
+            and 0 < a["widthMm"] <= MAX_WIDTH_MM):
+        raise ValueError(f"MEMO asset geometry mismatch: {name}")
+    contacts = m["keepRectsPx"]
+    if len(contacts) > 4096 or not all(
+            len(r) == 4 and all(math.isfinite(v) for v in r)
+            and 0 <= r[0] < r[2] <= w and lo <= r[1] < r[3] <= hi
+            for r in contacts):
+        raise ValueError(f"Invalid reviewed contact rectangles: {name}")
+    return m, buffer.getvalue()
+
+
+def insert_clipped_image(page, rect, png, m):
+    """Clip only the original raster floor lane, retaining reviewed contacts."""
+    w, h = m["pixelWidth"], m["pixelHeight"]
+    lo, hi = m["floorBandPx"]
+    rects = [[0, 0, w, lo], [0, hi, w, h], *m["keepRectsPx"]]
+    inv = ~page.transformation_matrix
+    def xy(x, y):
+        p = fitz.Point(rect.x0 + rect.width*x/w, rect.y0 + rect.height*y/h)*inv
+        return f"{p.x:.5f} {p.y:.5f}"
+    path = []
+    for x0, y0, x1, y1 in rects:
+        if x0 == x1 or y0 == y1:
+            continue
+        path.extend([xy(x0,y0)+" m", xy(x1,y0)+" l", xy(x1,y1)+" l",
+                     xy(x0,y1)+" l", "h"])
+    before = set(page.get_contents())
+    page.insert_image(rect, stream=png, overlay=True)
+    added = [x for x in page.get_contents() if x not in before]
+    if len(added) != 1:
+        raise ValueError("MEMO image must have an independent content stream")
+    doc = page.parent
+    original = doc.xref_stream(added[0])
+    if b" Do" not in original:
+        raise ValueError("Unexpected MEMO image stream")
+    doc.update_stream(added[0], ("q\n"+"\n".join(path)+"\nW n\n").encode()
+                      + original + b"\nQ\n")
+
+
+def decorate(doc, slots, manifest, clips=None):
     art = {a["anchorWordId"]:a for a in manifest["illustrations"]}
     used = set()
+    # Preflight all selected art before modifying a page. Unassigned pages
+    # remain label-only; assigned but unreviewed/changed art is an explicit hold.
+    prepared = {}
+    for slot in slots:
+        f = fitz.Rect(slot["footer"])
+        a = art.get(slot["anchorWordId"])
+        if (f.y0-slot["bottom"] > ART_GAP+GAP_EPSILON and a
+                and a["file"] not in used):
+            if clips is None:
+                clip_doc = json.loads((ASSETS/"floor-clips.json").read_text())
+                if clip_doc.get("schemaVersion") != 1:
+                    raise ValueError("Unknown MEMO clip schema")
+                clips = clip_doc["assets"]
+            prepared[slot["page"]] = (a, *reviewed_asset(a, clips))
+            used.add(a["file"])
     for slot in slots:
         page = doc[slot["page"]-1]
         f = fitz.Rect(slot["footer"])
-        top = slot["bottom"] + 3 * PT
-        color = tuple(slot["color"])
-        page.insert_text((f.x0,top+8),"M E M O",fontname="hebo",fontsize=8,color=color,overlay=True)
-        a = art.get(slot["anchorWordId"])
-        art_rect=None
-        img=None
-        if (f.y0-slot["bottom"] > ART_GAP+GAP_EPSILON and a
-                and a["file"] not in used and re.fullmatch(r"[a-z0-9-]+\.webp",a["file"])):
-            file=ASSETS/a["file"]
-            if file.is_file():
-                with Image.open(file) as image:
-                    buffer=BytesIO()
-                    image.convert("RGBA").save(buffer,format="PNG",optimize=True)
-                    img=buffer.getvalue()
-                    ratio=image.height/image.width
-                baseline=a["baseline"]
-                if 0<baseline<1 and 0<a["widthMm"]<=19:
-                    width=min(a["widthMm"]*PT,(f.y0-top-1.5*PT)/(ratio*baseline),
-                              (page.rect.height-f.y0-2*PT)/(ratio*(1-baseline)))
-                    if width>=8*PT:
-                        y=f.y0-width*ratio*baseline
-                        art_rect=fitz.Rect(f.x1-width,y,f.x1,y+width*ratio)
-        if art_rect and img:
-            page.draw_rect(fitz.Rect(art_rect.x0,f.y0-.4,f.x1,f.y1+.4),color=None,fill=(1,1,1),overlay=True)
-            page.insert_image(art_rect,stream=img,overlay=True)
-            used.add(a["file"])
-            slot["illustration"]=a["file"]
+        top = slot["bottom"] + 3*PT
+        page.insert_text((f.x0,top+8),"M E M O",fontname="hebo",fontsize=8,
+                         color=tuple(slot["color"]),overlay=True)
+        if slot["page"] not in prepared:
+            continue
+        a,m,png = prepared[slot["page"]]
+        ratio = m["pixelHeight"]/m["pixelWidth"]
+        baseline = m["baseline"]
+        center = (f.y0+f.y1)/2
+        requested = min(a["widthMm"], MAX_WIDTH_MM,
+                        HEAD_MM*m["pixelWidth"]/m["headDiameterPx"])
+        width = min(requested*PT,(center-top-1.5*PT)/(ratio*baseline),
+                    (page.rect.height-center-2*PT)/(ratio*(1-baseline)))
+        if width < 8*PT:
+            slot["illustrationHold"] = "cannot fit reviewed art at minimum width"
+            continue
+        y = center-width*ratio*baseline
+        rect = fitz.Rect(f.x1-width,y,f.x1,y+width*ratio)
+        insert_clipped_image(page, rect, png, m)
+        slot["illustration"] = a["file"]
+        slot["illustrationWidthMm"] = width/PT
+        slot["headDiameterMm"] = width/PT*m["headDiameterPx"]/m["pixelWidth"]
+        slot["illustrationRect"] = list(rect)
     return slots
 
 
@@ -161,3 +239,4 @@ def main():
 
 if __name__=="__main__":
     main()
+
