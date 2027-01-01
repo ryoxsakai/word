@@ -3,6 +3,7 @@ import { CROSSOVER_SLOT_READ_TOOLS, CROSSOVER_SLOT_WRITE_TOOLS, isSlotAuditTool,
 import { CROSSOVER_AUDIT_READ_TOOLS, CROSSOVER_AUDIT_WRITE_TOOLS, isCrossoverAuditTool, callCrossoverAudit } from "./crossover-audit.js";
 import { IDIOM_WRITE_TOOLS, callIdiomWrite } from './idiom-mcp.js';
 import { MCP_READ_SCOPE, MCP_WRITE_SCOPE } from "./mcp-oauth.js";
+import { preparationSchema, prepareCrossoverMasterWord } from "./crossover-master-preparation.js";
 import { normalizeSenseMeaning } from "./sense-normalization.js";
 import { generateAudioAfterSpellingChange } from "./audio-auto-generation.js";
 import { moveCrossoverSectionWords } from "./crossover-section-move.js";
@@ -429,12 +430,13 @@ export const WRITE_TOOLS = [
     name: "update_word",
     title: "単語情報を更新",
     description:
-      "単語IDまたは完全一致スペルで1語を特定し、指定項目だけを更新します。senses・examples・derivativesを指定した場合、その配列だけを置き換えます。",
+      "単語IDまたは完全一致スペルで1語を特定し、指定項目だけを更新します。senses・examples・derivativesを指定した場合、その配列だけを置き換えます。現行Crossoverへ追加予定の共有マスター語は preparation の preview/apply で既存語義IDを保持した追加・空IPA補完・音声保留ができます。",
     inputSchema: {
       type: "object",
       properties: {
         word_id: { type: "string" },
         lookup_spelling: { type: "string", description: "単語IDが不明なときの完全一致スペル" },
+        preparation: preparationSchema,
         ...wordFields,
       },
       anyOf: [{ required: ["word_id"] }, { required: ["lookup_spelling"] }],
@@ -1605,7 +1607,7 @@ export async function callProtectedTool(name, args, env, auth) {
   if (name === "create_label") return createLabel(env.DB, args, auth);
   if (name === "update_label") return updateLabel(env.DB, args, auth);
   if (name === "create_words") return createWords(env.DB, args, auth);
-  if (name === "update_word") return updateWord(env, args, auth);
+  if (name === "update_word") return args.preparation ? prepareCrossoverMasterWord(env.DB, args, auth) : updateWord(env, args, auth);
   if (name === "add_words_to_notebook") return addWordsToNotebook(env.DB, args, auth);
   if (name === "move_words") return moveWords(env.DB, args, auth);
   if (name === "remove_words_from_notebook") return removeWordsFromNotebook(env.DB, args, auth);
