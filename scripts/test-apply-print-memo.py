@@ -5,7 +5,6 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 import json
-import copy
 
 import fitz
 
@@ -156,6 +155,14 @@ class MemoBadge(unittest.TestCase):
                     memo.decorate(doc,slots,{"illustrations":[a]},bad)
                 self.assertEqual(page.get_text(),before)
                 self.assertFalse(page.get_images())
+
+    def test_every_current_manifest_asset_has_valid_individual_review(self):
+        manifest=json.loads((memo.ASSETS/"manifest.json").read_text())
+        clips=json.loads((memo.ASSETS/"floor-clips.json").read_text())["assets"]
+        for a in manifest["illustrations"]:
+            with self.subTest(asset=a["file"]):
+                m,png=memo.reviewed_asset(a,clips)
+                self.assertTrue(png.startswith(b"\x89PNG"))
 
     def test_reviewed_head_target_and_original_footer_vector(self):
         clips=json.loads((memo.ASSETS/"floor-clips.json").read_text())["assets"]
