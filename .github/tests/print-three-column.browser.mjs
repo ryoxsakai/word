@@ -60,6 +60,43 @@ try {
     assert.equal(await memoPage.locator('#word-memo-legacy .notes-label.memo-badge').count(),1);
     assert.equal(await memoPage.locator('#word-memo-editor .notes-label.memo-badge').count(),1);
   }
+  await memoPage.evaluate(async()=>{
+    const {renderWordEntry}=await import('/viewer/word-entry.js');
+    const {createMemoRenderer}=await import('/shared/markup.js');
+    const {vectorizeBadges}=await import('/shared/vector-badges.js');
+    const {prepareCrossoverThreeColumn}=await import('/viewer/print-three-column.js');
+    const resolve=()=>({found:false});
+    const ctx={resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:createMemoRenderer({resolve}),origin:location.origin,listId:'crossover-v3'};
+    const word={id:'aux-only',seqNo:'7',spelling:'sample',tags:{oxford5000:'B2',awl:'10'},senses:[{pos:'名',meaning:'標本'}]};
+    document.getElementById('wordList').innerHTML='<section class="section-group"><div class="section-entries">'+renderWordEntry(word,ctx)+renderWordEntry({...word,id:'with-eiken',tags:{...word.tags,eiken_estimate:'1級'},accentCaution:true},ctx)+'</div></section>';
+    const editor=document.createElement('div');
+    editor.className='word-list edit-root';editor.dataset.viewPanel='list';
+    editor.innerHTML=renderWordEntry({...word,id:'edit-aux'},{...ctx,edit:{selected:false}});
+    document.body.append(editor);
+    vectorizeBadges(document.body);
+    window.prepareAuxPrint=()=>prepareCrossoverThreeColumn(document.getElementById('wordList'));
+  });
+  for(const [media,theme] of [['screen','light'],['screen','dark'],['print','dark']]){
+    await memoPage.emulateMedia({media,colorScheme:theme});
+    await memoPage.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+    if(media==='print')await memoPage.evaluate(()=>window.prepareAuxPrint());
+    const q=await memoPage.evaluate(()=>{
+      const visible=e=>!!e&&e.getClientRects().length>0;
+      const target=document.getElementById('word-aux-only'),withEiken=document.getElementById('word-with-eiken'),edit=document.getElementById('word-edit-aux');
+      const auxCount=e=>[...e.querySelectorAll('.badge-cefr,.badge-awl')].filter(visible).length;
+      return {target:auxCount(target),withEiken:auxCount(withEiken),editor:auxCount(edit),
+        raw:target.querySelectorAll('.badge-cefr,.badge-awl').length,cefr:target.dataset.cefr,
+        eiken:visible(withEiken.querySelector('.badge-eiken')),accent:visible(withEiken.querySelector('.caution-accent')),
+        estimated:withEiken.dataset.eikenEstimate,blank:visible(target.querySelector('.cv-print-badges'))};
+    });
+    assert.deepEqual(q,{target:0,withEiken:0,editor:2,raw:2,cefr:'B2',eiken:true,accent:true,estimated:'1級',blank:false},'only auxiliary badges hidden, data/editor/other badges retained, no empty print row');
+  }
+  // CSS must also hide the two old cached legend cards, not their Eiken sibling.
+  const legend=await memoPage.evaluate(()=>{
+    const book=document.createElement('section');book.id='bookBadges';book.innerHTML='<div class="badge-detail-list"><article><span class="badge-cefr">B1</span></article><article><span class="badge-awl">AWL10</span></article><article><span class="badge-eiken">凖1級</span></article></div>';document.body.append(book);
+    return [...book.querySelectorAll('article')].map(a=>getComputedStyle(a).display);
+  });
+  assert.deepEqual(legend.slice(0,2),['none','none']);assert.notEqual(legend[2],'none');
   await memoPage.close();
   console.log('Crossover memo marker, indentation, six number colors, dark contrast, explicit markup, and non-target variants verified.');
   for (const [size,fontSize,lineHeight] of [['a4',10,1.5],['b5',10,1.5],['a5',12,1.65]]) {
@@ -89,7 +126,7 @@ try {
       const context={resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:createMemoRenderer({resolve}),origin:location.origin,listId:"crossover-v3"};
       const word=(no,spelling,extra={})=>({
         id:'fixture-'+no,seqNo:String(no),spelling,pronunciation:'/teɪk/',
-        tags:{oxford5000:'B1',eiken:'準1級'},usageCaution:true,polysemousCaution:true,accentCaution:true,
+        tags:{oxford5000:'B1',awl:'2',eiken:'準1級'},usageCaution:true,polysemousCaution:true,accentCaution:true,
         senses:[{pos:'他',meaning:'語義'+no,isPrimary:true},{pos:'他',meaning:'第二の意味'+no},{pos:'名',meaning:'名詞の意味'+no}],
         examples:[{type:'phrase',sentence:'phrase '+no,translation:'和訳 '+no},{type:'phrase',sentence:'long example '+no+' with a particularly long expression',translation:'長い和訳 '+no}],
         derivatives:[{word:'derived'+no,pos:'名',meaning:'派生語'+no}],notes:'通常語 target は自動リンクしない。[bold]明示[/bold] [ref headword="target" /] [ipa]teɪk[/ipa]',
@@ -97,8 +134,8 @@ try {
       });
       const fixture=[
         word(999,'short'),
-        word(1000,'supercalifragilisticexpialidocious',{tags:{oxford5000:'C1',eiken_estimate:'1級'},examples:Array.from({length:12},(_,i)=>({type:'phrase',sentence:'long phrase number '+i+' in a complex sample using a long sentence',translation:'長いフレーズの訳文です '+i}))}),
-        word(2999,'empty',{tags:{oxford5000:'B2',eiken_estimate:'準1級'},senses:[],examples:[],derivatives:[],notes:null,pronunciation:null}),
+        word(1000,'supercalifragilisticexpialidocious',{tags:{oxford5000:'C1',awl:'10',eiken_estimate:'1級'},examples:Array.from({length:12},(_,i)=>({type:'phrase',sentence:'long phrase number '+i+' in a complex sample using a long sentence',translation:'長いフレーズの訳文です '+i}))}),
+        word(2999,'empty',{tags:{oxford5000:'B2',awl:'1',eiken_estimate:'準1級'},senses:[],examples:[],derivatives:[],notes:null,pronunciation:null}),
         word(3000,'final',{illustration:{url:'/mcp-viewer/api/illustrations/final/00000000-0000-0000-0000-000000000000.png',meaning:'fixture'}})
       ];
       const root=document.getElementById('wordList');
@@ -137,7 +174,7 @@ try {
         const cols=[...e.querySelectorAll(':scope > div')];
         const width=e.getBoundingClientRect().width;
         const number=e.querySelector('.entry-no');
-        return {no:e.dataset.no,ratios:cols.map(c=>c.getBoundingClientRect().width/width),overflow:cols.some(c=>c.scrollWidth>c.clientWidth+2),numberOverflow:number.scrollWidth>number.clientWidth+1,parity:e.dataset.printParity,badgeCount:e.querySelectorAll('.cv-print-badges .vector-pill-badge').length};
+        return {no:e.dataset.no,ratios:cols.map(c=>c.getBoundingClientRect().width/width),overflow:cols.some(c=>c.scrollWidth>c.clientWidth+2),numberOverflow:number.scrollWidth>number.clientWidth+1,parity:e.dataset.printParity,badgeCount:[...e.querySelectorAll('.cv-print-badges .vector-pill-badge')].filter(b=>b.getClientRects().length).length,auxCount:e.querySelectorAll('.cv-print-badges :is(.badge-cefr,.badge-awl)').length};
       });
       return {controlProof,before,after,rows,memos,beforeMarkup,afterMarkup:root.querySelector('.notes-memo .notes-content')?.innerHTML,
         badges:root.querySelectorAll('.vector-badge svg [data-badge-outlines]').length,
@@ -161,7 +198,8 @@ try {
       assert.equal(row.overflow,false,'no column overflow '+row.no);
       assert.equal(row.numberOverflow,false,'no number clipping '+row.no);
       assert.equal(row.parity,Number(row.no)%2?'odd':'even');
-      assert.equal(row.badgeCount,5);
+      assert.equal(row.badgeCount,4);
+      assert.equal(row.auxCount,2,'underlying hidden CEFR/AWL labels preserved');
     }
     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
     assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
