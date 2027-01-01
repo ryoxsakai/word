@@ -102,7 +102,7 @@ class MemoBadge(unittest.TestCase):
 
     def test_memo_gap_boundaries_and_no_writing_lines(self):
         manifest = json.loads((memo.ASSETS / "manifest.json").read_text())
-        for gap, label, image in [(14.99, False, False), (15, True, False),
+        for gap, label, image in [(11.99, False, False), (12, True, False), (12.01, True, False), (14.99, True, False), (15, True, False),
                                   (15.01, True, False), (24.99, True, False),
                                   (25, True, False), (25.001, True, True),
                                   (25.5, True, True), (50, True, True)]:
