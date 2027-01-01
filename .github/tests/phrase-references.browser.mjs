@@ -5,7 +5,7 @@ import {collectPhraseCrossReferences,createPhraseCrossReferenceResolver,createMe
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const words=[{id:'talk',spelling:'talk',seqNo:'123-2',phrases:['talk about','talk to']}];
 const resolveRef=createPhraseCrossReferenceResolver(new Map([['talk',{id:'talk',no:'123-2'}]]),collectPhraseCrossReferences(words));
-const html=renderWordEntry({id:'discuss',spelling:'discuss',seqNo:1,senses:[],synonyms:'talk about, ==talk about==, ::talk about::',antonyms:'talk to',relatedWords:'talk about',notes:'talk about [ref]talk about[/ref]'}, {resolveRef,resolveHeadwordRef:()=>({found:false}),renderNotesMarkup:createMemoRenderer({resolve:resolveRef}),origin:'https://vocab.lrnr.jp'});
+const html=renderWordEntry({id:'discuss',spelling:'discuss',seqNo:1,senses:[],synonyms:'talk about, ==talk about==, ::talk about::',antonyms:'talk to',relatedWords:'talk about',etymology:'[italic]port[/italic]（運ぶ）',notes:'talk about [ref]talk about[/ref]（原文）'}, {resolveRef,resolveHeadwordRef:()=>({found:false}),renderNotesMarkup:createMemoRenderer({resolve:resolveRef}),origin:'https://vocab.lrnr.jp'});
 const css=await readFile(new URL('../../public/viewer/style.css',import.meta.url),'utf8');
 const app=await readFile(new URL('../../public/viewer/app.js',import.meta.url),'utf8');
 const flow=app.slice(app.indexOf('function preparePrintIllustrationWrapping('),app.indexOf('function prepareLightweightPrintDom('));
@@ -25,6 +25,8 @@ try {
   assert.match(await memo.evaluate(e=>e.firstChild.textContent),/^talk about /,mode);
   assert.ok(links.every(n=>n.href==='#word-talk'&&n.text.endsWith('(no.123-2)')&&n.visible),mode);
   assert.equal(await page.locator('mark').textContent(),'talk about');
+  assert.equal(await page.locator('.notes-etymology .notes-content').textContent(),'port(運ぶ)',mode);
+  assert.match(await memo.textContent(),/（原文）/,mode);
   await page.close();
  }
  console.log('Phrase link DOM: mobile viewing and standard/compact/section print preparation passed');

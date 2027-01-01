@@ -6,6 +6,7 @@ import {
   collectPhraseCrossReferences,
   createAutoCrossRefRenderer,
   renderMarkup,
+  renderEtymologyMarkup,
   renderDerivativeWordMarkup,
   renderWordListMarkup,
   stripMarkup,
@@ -371,3 +372,19 @@ assert.equal(explicitMemo('https://example.com/**word**'),'https://example.com/*
 assert.equal(explicitMemo('[ref]record'), '[ref]record');
 assert.doesNotMatch(explicitMemo('<script>alert(1)</script>'),/<script>/);
 console.log('Explicit-only memo policy: literal English/grammar/URL, references/styles/IPA and legacy compatibility passed');
+
+// Etymology normalizes only visible parentheses, including rendered labels.
+const etymologyRaw = '[italic]port[/italic]（運ぶ） [ref headword="root（原形）"]語根（例）[/ref] <b>（文字）</b> (既存)';
+const etymologyResolve = headword => {
+  assert.equal(headword, 'root（原形）');
+  return {found:true,id:'root（id）',no:2};
+};
+const etymologyHtml = renderEtymologyMarkup(etymologyRaw,{resolve:etymologyResolve});
+assert.match(etymologyHtml, /<em>port<\/em>\(運ぶ\)/);
+assert.match(etymologyHtml, /data-headword="root（原形）" data-word-id="root（id）">語根\(例\)/);
+assert.match(etymologyHtml, /&lt;b&gt;\(文字\)&lt;\/b&gt; \(既存\)/);
+assert.match(renderMarkup(etymologyRaw,{resolve:etymologyResolve}), /（運ぶ）/);
+assert.equal(renderEtymologyMarkup('（a (b)） [bold]（c）[/bold]'), '(a (b)) <strong>(c)</strong>');
+assert.equal(renderEtymologyMarkup(''), '');
+assert.equal(renderEtymologyMarkup('[italic]（未閉）'), '[italic](未閉)');
+console.log('Etymology display: half-width parentheses, preserved references, source and escaping passed');

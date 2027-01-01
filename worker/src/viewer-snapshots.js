@@ -8,7 +8,7 @@ const enabled = env => !!env.VIEWER_SNAPSHOTS && !!env.VIEWER_PUBLISHER;
 const publisher = env => env.VIEWER_PUBLISHER.get(env.VIEWER_PUBLISHER.idFromName('viewer'));
 // Bump only when a renderer-only release changes prebuilt Chapter HTML.
 // Data shards and the previous published manifest are kept until the rebuild completes.
-export const VIEWER_RENDERER_VERSION = 'explicit-memo-v1';
+export const VIEWER_RENDERER_VERSION = 'etymology-ascii-parentheses-v1';
 async function digest(text) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b=>b.toString(16).padStart(2,'0')).join(''); }
 async function putJson(bucket, data) {
   const body = JSON.stringify(data), hash = await digest(body), key = `objects/${hash}.json`;

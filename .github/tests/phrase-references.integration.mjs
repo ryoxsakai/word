@@ -38,6 +38,12 @@ for (const mode of ['viewer', 'setting']) {
     vm.runInContext(extract(source,'function updatePreview(', 'function rebuildAutoCrossRefRenderer('),context);
     context.updatePreview(input,preview);
     assert.match(preview.innerHTML,/word-talk/,'actual editor preview');
+    const etymologyInput={value:'[italic]port[/italic]（運ぶ）'};
+    context.el.fieldEtymology=etymologyInput;
+    context.updatePreview(etymologyInput,preview);
+    assert.equal(preview.innerHTML,'<em>port</em>(運ぶ)');
+    assert.equal(etymologyInput.value,'[italic]port[/italic]（運ぶ）','editor input stays original');
+
   }
   const card = renderWordEntry({id:'discuss',spelling:'discuss',seqNo:8,senses:[],synonyms:'talk about',antonyms:'talk to',relatedWords:'root phrase'}, {resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:state.renderNotesMarkup,origin:'https://vocab.lrnr.jp'});
   assert.equal((card.match(/href="#word-talk"/g)||[]).length,2,'word renderer used in viewing and printing');
@@ -90,3 +96,14 @@ assert.equal(staticContext.resolveRef('shared phrase').found,false);
 const staticCard=renderWordEntry({id:'discuss',spelling:'discuss',senses:[],synonyms:'talk about'},staticContext);
 assert.match(staticCard,/word-talk.*talk about.*no\.123-2/);
 console.log('Prebuilt chapter phrase links and parent dependencies passed');
+
+const etymologyWord={id:'portable',spelling:'portable',senses:[{pos:'形',meaning:'（携帯）'}],etymology:'[italic]port[/italic]（運ぶ）',notes:'メモ（そのまま）'};
+const originalEtymology=JSON.stringify(etymologyWord);
+for(const edit of [null,{selected:true}]) {
+  const card=renderWordEntry(etymologyWord,{...staticContext,edit});
+  assert.match(card,/class="notes-block notes-etymology"[^>]*>.*?<em>port<\/em>\(運ぶ\)/s);
+  assert.match(card,/メモ（そのまま）/);
+  assert.match(card,/（携帯）/);
+}
+assert.equal(JSON.stringify(etymologyWord),originalEtymology);
+console.log('Static chapter and interactive editor etymology displays preserve original data and other fields');
