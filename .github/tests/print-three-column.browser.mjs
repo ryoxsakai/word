@@ -32,10 +32,10 @@ try {
       const controlProof={options:[...control.options].map(x=>x.value),idempotent:ensurePrintLayoutControl(document)===control,labels:controls.querySelectorAll('label[for="printLayout"]').length};
       controls.remove();
       const resolve=(head)=>head==='target'?{found:true,id:'target',no:42}:{found:false};
-      const context={resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:createMemoRenderer({resolve}),origin:location.origin};
+      const context={resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:createMemoRenderer({resolve}),origin:location.origin,listId:"crossover-v3"};
       const word=(no,spelling,extra={})=>({
         id:'fixture-'+no,seqNo:String(no),spelling,pronunciation:'/teɪk/',
-        tags:{oxford5000:'B1'},usageCaution:true,polysemousCaution:true,
+        tags:{oxford5000:'B1',eiken:'準1級'},usageCaution:true,polysemousCaution:true,accentCaution:true,
         senses:[{pos:'他',meaning:'語義'+no,isPrimary:true},{pos:'他',meaning:'第二の意味'+no},{pos:'名',meaning:'名詞の意味'+no}],
         examples:[{type:'phrase',sentence:'phrase '+no,translation:'和訳 '+no},{type:'phrase',sentence:'long example '+no+' with a particularly long expression',translation:'長い和訳 '+no}],
         derivatives:[{word:'derived'+no,pos:'名',meaning:'派生語'+no}],notes:'通常語 target は自動リンクしない。[bold]明示[/bold] [ref headword="target" /] [ipa]teɪk[/ipa]',
@@ -89,6 +89,7 @@ try {
     },{size,fontSize,lineHeight});
     assert.deepEqual(result.controlProof,{options:['three','vertical'],idempotent:true,labels:1});
     assert.deepEqual(result.after,result.before,'all fields, explicit ref, illustration and labels are preserved');
+    assert.ok(result.after.every(e=>e.labels.includes('強勢')&&e.labels.includes('英凖1')&&!e.labels.includes('アクセント')),'print retains the two-character strong-stress label');
     assert.equal(result.beforeMarkup,result.afterMarkup);
     assert.equal(result.duplicateIds,4);
     assert.equal(result.figureCount,1);
@@ -99,7 +100,7 @@ try {
       assert.equal(row.overflow,false,'no column overflow '+row.no);
       assert.equal(row.numberOverflow,false,'no number clipping '+row.no);
       assert.equal(row.parity,Number(row.no)%2?'odd':'even');
-      assert.equal(row.badgeCount,3);
+      assert.equal(row.badgeCount,5);
     }
     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
     assert.equal(pdf.subarray(0,5).toString(),'%PDF-');

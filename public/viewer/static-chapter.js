@@ -39,7 +39,7 @@ export function chapterContext(index, idiomIndex, content=null) {
  // Explicit memo references resolve against the complete index. Plain memo text is
  // never searched for candidate links; keep the resolver for structural fields.
  const renderNotesMarkup=createMemoRenderer({resolve:resolveRef});
- return {resolveRef,resolveHeadwordRef,renderNotesMarkup,origin:'https://vocab.lrnr.jp',dependencies};
+ return {resolveRef,resolveHeadwordRef,renderNotesMarkup,origin:'https://vocab.lrnr.jp',listId:index.list?.id,dependencies};
 }
 export function renderWordChapter(index,idiomIndex,chapterId,shards,onlySections=null) {
  const context=chapterContext(index,idiomIndex,shards);

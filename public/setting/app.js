@@ -443,7 +443,7 @@ function formatCautionBadgeCell(w, type) {
   }
   if (type === "accent") {
     return w.accentCaution
-      ? '<span class="caution-icon caution-accent" title="アクセント注意"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>'
+      ? '<span class="caution-icon caution-accent" title="強勢注意"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>'
       : "";
   }
   if (type === "poly") {
@@ -1110,7 +1110,7 @@ async function saveListSettings() {
 const LEVEL_COLUMNS_HEAD =
   '<th class="col-awl">AWL</th><th class="col-cefr">CEFR</th><th class="col-eiken">英検</th><th class="col-target1900">1900</th><th class="col-target1400">1400</th>';
 const PRON_COLUMNS_HEAD =
-  '<th class="col-pron">発音</th><th class="col-caution-ergative">能格</th><th class="col-caution-spelling">スペル注意</th><th class="col-caution-pron">発音注意</th><th class="col-caution-accent">アクセント注意</th><th class="col-caution-poly">多義語</th><th class="col-caution-conjugation">活用注意</th><th class="col-caution-usage">語法注意</th>';
+  '<th class="col-pron">発音</th><th class="col-caution-ergative">能格</th><th class="col-caution-spelling">スペル注意</th><th class="col-caution-pron">発音注意</th><th class="col-caution-accent">強勢注意</th><th class="col-caution-poly">多義語</th><th class="col-caution-conjugation">活用注意</th><th class="col-caution-usage">語法注意</th>';
 
 // 折りたたみ・検索フィルタを反映した「現在テーブルに表示されている単語」のIDだけを返す。
 // (renderWordTableと同じ絞り込み条件を独立に計算する。呼び出し順によってはDOMがまだ

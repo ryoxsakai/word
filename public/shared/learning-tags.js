@@ -16,3 +16,24 @@ export function cefrLevelClass(level) {
   const normalized = normalizeCefrLevel(level);
   return normalized ? `cefr-${normalized.toLowerCase()}` : "";
 }
+
+// Confirmed membership in the Works EX series, not an inference from CEFR.
+export const EIKEN_EX_GRADES = Object.freeze(["準2級", "2級", "準1級"]);
+export function eikenExGrade(tags = {}) {
+  const grade = String(tags?.eiken || "").trim();
+  return EIKEN_EX_GRADES.includes(grade) ? grade : "";
+}
+export function eikenExBadgeLabel(grade) {
+  return EIKEN_EX_GRADES.includes(grade) ? "英" + grade.replace("準","凖").replace("級","") : "";
+}
+export function matchLearningLevel(tags, selection) {
+  if (!selection || selection === "all") return true;
+  if (selection.startsWith("ex:")) {
+    const level = EIKEN_EX_GRADES.indexOf(eikenExGrade(tags));
+    const maximum = EIKEN_EX_GRADES.indexOf(selection.slice(3));
+    return level >= 0 && maximum >= 0 && level <= maximum;
+  }
+  const level = CEFR_LEVELS.indexOf(effectiveCefrLevel(tags));
+  const maximum = CEFR_LEVELS.indexOf(selection);
+  return level >= 0 && maximum >= 0 && level <= maximum;
+}

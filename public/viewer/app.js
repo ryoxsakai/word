@@ -20,7 +20,7 @@ import { VIEWER_API_BASE } from "../shared/config.js";
 import { buildAlphabeticalIndexEntries, getAlphabeticalIndexKey } from "../shared/word-index.js";
 import { renderStressedSpelling } from "../shared/spelling-stress.js";
 import { formatPronunciationWithAccents } from "../shared/pronunciation.js";
-import { CEFR_LEVELS, cefrLevelClass, effectiveCefrLevel } from "../shared/learning-tags.js";
+import { CEFR_LEVELS, cefrLevelClass, effectiveCefrLevel, matchLearningLevel } from "../shared/learning-tags.js";
 import { groupDerivativeSenses } from "../shared/derivatives.js";
 import { attachPullToRefresh } from "../shared/pull-to-refresh.js";
 import { playPronunciation } from "../shared/speech.js";
@@ -539,6 +539,11 @@ async function selectList(listId, { forceRefresh = false, resume = null, skipHas
   lazyLoadGeneration += 1;
   clearNavigationAnchors();
   state.currentListId = listId;
+  const exOptions=el.eikenFilter?.querySelector('optgroup[data-eiken-ex]');
+  if(exOptions) exOptions.disabled=listId!==CROSSOVER_LIST_ID;
+  if(listId!==CROSSOVER_LIST_ID&&state.eikenLevel.startsWith('ex:')){
+    state.eikenLevel='all'; if(el.eikenFilter)el.eikenFilter.value='all';
+  }
   state.forceChapterRefresh = forceRefresh;
   localStorage.setItem(LAST_LIST_KEY, listId);
   el.emptyMsg.hidden = true;
@@ -703,10 +708,7 @@ function wordHaystack(w) {
 }
 
 function matchesEikenLevel(word) {
-  if (state.eikenLevel === "all") return true;
-  const wordLevelIndex = CEFR_LEVELS.indexOf(effectiveCefrLevel(word.tags));
-  const selectedLevelIndex = CEFR_LEVELS.indexOf(state.eikenLevel);
-  return wordLevelIndex >= 0 && selectedLevelIndex >= 0 && wordLevelIndex <= selectedLevelIndex;
+  return matchLearningLevel(word.tags, state.eikenLevel);
 }
 
 function sectionMatchesEikenLevel(sectionKey) {
@@ -716,7 +718,7 @@ function sectionMatchesEikenLevel(sectionKey) {
 }
 
 function renderEntry(w) {
-  return renderWordEntry(w, {resolveRef,resolveHeadwordRef,renderNotesMarkup:state.renderNotesMarkup,origin:VIEWER_API_BASE || location.origin});
+  return renderWordEntry(w, {resolveRef,resolveHeadwordRef,renderNotesMarkup:state.renderNotesMarkup,origin:VIEWER_API_BASE || location.origin,listId:state.currentListId});
 }
 
 function hasAnySection() {
@@ -1591,13 +1593,14 @@ function applyFilters() {
   vectorizeBadges(el.idiomList);
   vectorizeBadges(document.getElementById("bookBadges"));
   const q = state.search.trim().toLowerCase();
-  const selectedLevelIndex = CEFR_LEVELS.indexOf(state.eikenLevel);
   const entries = el.wordList.querySelectorAll(".entry");
+  const indexedById = new Map(state.indexWords.map(w=>[w.id,w]));
   entries.forEach((entry) => {
     const haystack = entry.dataset.haystack || "";
     const matchesSearch = !q || (state.searchMatches ? state.searchMatches.has(entry.dataset.wordId) : haystack.includes(q));
-    const wordLevelIndex = CEFR_LEVELS.indexOf(entry.dataset.cefr || "");
-    const matchesEiken = state.eikenLevel === "all" || (wordLevelIndex >= 0 && wordLevelIndex <= selectedLevelIndex);
+    // Older cached HTML may not carry data-eiken: use the pinned index row.
+    const indexed = indexedById.get(entry.dataset.wordId);
+    const matchesEiken = matchLearningLevel(indexed?.tags || {oxford5000:entry.dataset.cefr,eiken:entry.dataset.eiken}, state.eikenLevel);
     entry.hidden = !(matchesSearch && matchesEiken);
   });
 
