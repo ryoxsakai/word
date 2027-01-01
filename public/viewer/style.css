@@ -2601,10 +2601,23 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     width: 1px;
     background: var(--cv-print-rule);
   }
+  /* Baseline sharing accounts for the actual font metrics and number size
+     (including four-digit numbers and A5), rather than a fixed top offset. */
+  .word-list.print-three-column .cv-print-heading {
+    display: grid;
+    grid-template-columns: var(--cv-print-number-inset) minmax(0, 1fr);
+    align-items: first baseline;
+    margin-left: calc(-1 * var(--cv-print-number-inset));
+    break-inside: avoid;
+    page-break-inside: avoid;
+    break-after: avoid-page;
+    page-break-after: avoid;
+  }
   .word-list.print-three-column .entry-no {
-    position: absolute;
-    top: 2mm;
-    left: 0;
+    position: static;
+    top: auto;
+    left: auto;
+    align-self: first baseline;
     width: 10mm;
     min-height: 6.5mm;
     padding: 0 0.1mm;
@@ -2623,6 +2636,9 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   body[data-print-page-size="a5"] .word-list.print-three-column .entry-no[data-digits="6"] { font-size: .55rem; }
   .word-list.print-three-column .entry-head {
     position: static;
+    grid-column: 2;
+    min-width: 0;
+    align-self: first baseline;
     flex-flow: row wrap;
     align-items: center;
     gap: 0 1.5mm;

@@ -46,7 +46,15 @@ export function prepareCrossoverThreeColumn(wordList) {
     const badges = make("cv-print-badges");
     badges.append(...head.querySelectorAll(":scope > .learning-badge, :scope > .caution-badge"));
     if (badges.childElementCount) head.append(badges);
-    left.append(number, head);
+    // Keep the actual number and first headword line on the same CSS baseline.
+    // Move the original text into an inline box (no regenerated data).
+    const heading = make("cv-print-heading");
+    const numberText = doc.createElement("span");
+    numberText.className = "cv-print-number-text";
+    numberText.append(...number.childNodes);
+    number.append(numberText);
+    heading.append(number, head);
+    left.append(heading);
     // Keep optional family/extra nodes, even when a word is missing senses,
     // phrases, supplemental fields or an illustration. No HTML regeneration.
     for (const node of [...body.children]) {
