@@ -94,6 +94,7 @@ async function load({reapply=false,discard=false}={}){
     if(discard)pending.clear();
     else if(!state){const saved=readLocal();if(saved){pending=new Map(saved.changes);blocked=!!saved.blocked||saved.revision!==data.revision||saved.source!==data.source_revision;}}
     else if(reapply||!pending.size)blocked=false;
+    else if(data.revision!==state.revision||data.source_revision!==state.source_revision)blocked=true;
     setState(data);
     const unknown=[...pending.keys()].filter(id=>!entriesById.has(id));
     // Never silently discard no-longer-visible decisions.
@@ -144,6 +145,13 @@ $('save').addEventListener('click',()=>flush().catch(()=>{}));
 $('reload').addEventListener('click',()=>load());
 async function loginFromSelection(){const buttons=[$('login'),$('loginTop')];if(buttons.some(b=>b.disabled))return;buttons.forEach(b=>b.disabled=true);toast('認証ページを開いています…');try{await startEditorLogin();}catch(e){buttons.forEach(b=>b.disabled=false);showLogin(e.message||'ログインを開始できませんでした。');}}
 $('login').addEventListener('click',loginFromSelection);$('loginTop').addEventListener('click',loginFromSelection);
+// OAuth navigation never resolves on the departing page. Back/forward-cache
+// can restore that exact page (including disabled controls).
+window.addEventListener('pageshow',event=>{
+  if(!event.persisted)return;
+  $('login').disabled=false;$('loginTop').disabled=false;
+  if(needsLogin)load();
+});
 $('recover').addEventListener('click',async()=>{if(confirm('他端末の最新の版へ、保留中の選定変更を再適用しますか？同じ熟語の変更はこの端末の判定が優先されます。'))await load({reapply:true});});
 $('discard').addEventListener('click',async()=>{if(confirm('この端末に残っている保留変更を破棄しますか？保存済みの他端末の判定は維持されます。')){blocked=false;await load({discard:true});}});
 function exportRows(){return [...entriesById.values()].map(e=>({id:e.id,no:e.no,phrase:e.phrase,meanings:e.meanings,alternate_forms:e.alternate_forms,memo:e.memo,state:effective(e.id)}));}
