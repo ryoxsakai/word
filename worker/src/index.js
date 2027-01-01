@@ -1,3 +1,4 @@
+import { handleIdiomSelection } from './idiom-selection.js';
 import { serveEditorSnapshot, editorSnapshotsEnabled, viewerPublicationRoute } from './editor-snapshots.js';
 import { handleIdiomIllustrationRoute } from './idiom-illustrations.js';
 import { renderMarkup } from "../../public/shared/markup.js";
@@ -2941,8 +2942,9 @@ export default {
         request.method === "GET"
           ? [MCP_READ_SCOPE]
           : [MCP_READ_SCOPE, MCP_WRITE_SCOPE];
+      let editorAuth;
       try {
-        await verifyMcpAccess(request, env, requiredScopes);
+        editorAuth = await verifyMcpAccess(request, env, requiredScopes);
       } catch (error) {
         return withCors(oauthErrorResponse(request, error, requiredScopes), allowedOrigin);
       }
@@ -2950,6 +2952,11 @@ export default {
       const apiPath = pathname.slice("/mcp-editor".length);
       const parts = apiPath.split("/").filter(Boolean).map(decodeURIComponent);
       try {
+        if (pathname === "/mcp-editor/api/idiom-selection") {
+          const response = json(await handleIdiomSelection(request, env, editorAuth));
+          response.headers.set("Cache-Control", "no-store, private");
+          return withCors(response, allowedOrigin);
+        }
         // 閲覧ページへの反映（公開処理）の状態。GETは状態と未処理の件数、POSTはやり直し。
         if (pathname === "/mcp-editor/api/viewer-publication") {
           return withCors(await viewerPublicationRoute(request, env), allowedOrigin);

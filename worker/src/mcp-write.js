@@ -1,3 +1,4 @@
+import { IDIOM_SELECTION_READ_TOOL, readIdiomSelection } from './idiom-selection.js';
 import { CROSSOVER_CONTENT_READ_TOOLS, CROSSOVER_CONTENT_WRITE_TOOLS, isCrossoverContentTool, callCrossoverContent } from "./crossover-content-audit.js";
 import { CROSSOVER_SLOT_READ_TOOLS, CROSSOVER_SLOT_WRITE_TOOLS, isSlotAuditTool, callCrossoverSlotAudit } from "./crossover-membership-audit.js";
 import { CROSSOVER_AUDIT_READ_TOOLS, CROSSOVER_AUDIT_WRITE_TOOLS, isCrossoverAuditTool, callCrossoverAudit } from "./crossover-audit.js";
@@ -88,6 +89,7 @@ function writeTool(tool, destructive = false) {
 }
 
 export const PROTECTED_READ_TOOLS = [
+  IDIOM_SELECTION_READ_TOOL,
   ...CROSSOVER_AUDIT_READ_TOOLS,
   ...CROSSOVER_CONTENT_READ_TOOLS,
   ...CROSSOVER_SLOT_READ_TOOLS,
@@ -1587,6 +1589,10 @@ async function listRecentChanges(db, args) {
 }
 
 export async function callProtectedTool(name, args, env, auth) {
+  if (name === IDIOM_SELECTION_READ_TOOL.name) {
+    if (Object.keys(args || {}).length) throw new Error("No arguments are accepted");
+    return readIdiomSelection(env.DB, auth, {includeEntries:false});
+  }
   if (isCrossoverContentTool(name)) return callCrossoverContent(name,args,env.DB,auth);
   if (isSlotAuditTool(name)) return callCrossoverSlotAudit(name, args, env.DB, auth);
   if (isCrossoverAuditTool(name)) return callCrossoverAudit(name, args, env.DB, auth);

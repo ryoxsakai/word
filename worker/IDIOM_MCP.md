@@ -54,3 +54,10 @@
 取得APIはSectionの`labels`と熟語の`labelKey`（MCPでは`label_key`）を返す。Label順・内部登録順で表示し、遅延取得、検索、索引参照番号、編集画面、印刷で共通の順序を使用する。
 
 0055は保存欄と整合性トリガーを追加する。0056はGroup 2を前置詞ごとのSectionへまとめ、元の細分類をLabelへ移す。元Section・熟語行は`idiom_group2_sections_backup`・`idiom_group2_entries_backup`に保存する。語義、単語参照、別形、画像、非表示設定には変更を加えない。
+
+## Crossover 熟語編の一時選定下書き（2027-01-02）
+
+- 本人用の画面: `/setting/idiom-selection.html`。既存OAuthの認証済み編集経路のみにAPIを追加する。既存サービスは単一所有者のAPIキーで認可し、OAuth `sub` / client_id は端末・接続ごとに異なるため、下書きは固定単一所有者名前空間（`crossover-owner`）に置く。未認証や公開閲覧APIからの取得は不可。別ユーザーアカウントを持つ将来の多人数環境では、安定した所有者IDに分離するまでこの機能を共有しない。
+- `GET /mcp-editor/api/idiom-selection` （`vocab:read`）: `crossover-v3` の現行可視熟語を、Chapter/Section/Label順の番号・安定ID・英語・和訳・別形・短いメモとともに返す。既存の熟語版 `source_revision`、下書き `revision`（未作成0）、各状態の全件ID・集計も返す。隠し・別単語帳を除外。no-store/private。
+- `PUT /mcp-editor/api/idiom-selection` （`vocab:read vocab:write`）：`{expected_revision,source_revision,changes:[{id,state:"include"|"exclude"|"pending"}],share:boolean}`。両revisionを条件付きSQL更新で検証し、競合は409、非可視ID・他リスト・重複・不正状態は400。元熟語のテーブル・リビジョン・所属・表示設定・公開スナップショットを変更しない。migration 0065 の独立行のみ更新し、`share:true` 時はその時点の選定を独立の共有スナップショットとして保持する。後から他端末で変更しても共有済み版は上書きしない（次の明示共有まで）。
+- 読み取り専用認証MCP `get_crossover_idiom_selection_draft`（引数なし、`vocab:read`）: 現行可視対象について `included_ids`・`excluded_ids` 全件、`decisions`、`counts`、`revision` と、明示共有済みの `shared_revision`・`shared_at`・`shared` を返す。掲載から外れた過去判定は集計対象外とし、その件数を `no_longer_visible_count` に示す。教材への適用は別の本人承認・監査が必要。MCPツール更新時は接続側のツール一覧を再読み込みする。
