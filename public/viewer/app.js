@@ -1,4 +1,4 @@
-import { prepareCrossoverThreeColumn, installCrossoverChapterMarginRule, ensurePrintLayoutControl } from "./print-three-column.js";
+import { prepareCrossoverThreeColumn, alignCrossoverHeadwordNumbers, installCrossoverChapterMarginRule, ensurePrintLayoutControl } from "./print-three-column.js";
 import { readingPosition, alignReadingWord } from "../shared/reading-position.js";
 import {hasEmbeddedChapter,staticBootstrap,staticChapterHtml,staticChapterDescriptor,applyStaticWordChapter,clearStaticChapterCache,activeStaticBootstrap,restoreStaticBootstrap,staticVersion,sameListVersion,adoptStaticVersion,revisionPath,staticSectionCacheToken} from './static-client.js';
 import { renderWordEntry } from './word-entry.js';
@@ -2521,6 +2521,7 @@ async function printWholeBook() {
     }
     setPrintProgress(45, "印刷レイアウトを準備中");
     if (document.fonts?.ready) await document.fonts.ready;
+    if (three) alignCrossoverHeadwordNumbers(el.wordList, normalizedPrintPageSize(el.printPageSize.value), boundedPrintSetting(el.printFontSize.value, 10, 8, 14));
     await prepareIllustrationsForPrint(document);
     await waitForPrintLayout();
     if (!native) {

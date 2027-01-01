@@ -75,6 +75,64 @@ export function prepareCrossoverThreeColumn(wordList) {
   }
 }
 
+// The number and spelling share their first baseline through the print grid.
+// Their font sizes and the actual ink heights differ, so shift the entire number
+// box by the difference between the ink centers. Measure with the selected print
+// geometry (also when the dedicated view is still using screen media).
+export function alignCrossoverHeadwordNumbers(wordList, pageSize, fontSizePt) {
+  if (!wordList?.classList.contains("print-three-column")) return;
+  const doc = wordList.ownerDocument;
+  const view = doc.defaultView;
+  const canvas = doc.createElement("canvas");
+  const context = canvas.getContext("2d");
+  if (!context || !view) return;
+  const size = ["a4", "b5", "a5"].includes(pageSize) ? pageSize : "a4";
+  const raw = Number(fontSizePt);
+  const remPx = (Number.isFinite(raw) && raw >= 8 && raw <= 14 ? raw : 10) * 4 / 3;
+  const mm = 96 / 25.4;
+  const pageWidth = {a4: 210, b5: 182, a5: 148}[size];
+  // Same as the 30% left column, 12mm page margins and cell/rail padding.
+  // Subtract the 1px column rule; use the first printable spelling line on
+  // narrow paper, not a screen viewport or the entire multiline word.
+  const available = ((pageWidth - 24) * .30 - (size === "a5" ? 12 : 15)) * mm - 1;
+  const measure = (element, scale, value, maxWidth = Infinity) => {
+    const style = view.getComputedStyle(element);
+    context.font = `${style.fontWeight} ${scale * remPx}px ${style.fontFamily}`;
+    if ("letterSpacing" in context) context.letterSpacing = "0px";
+    let text = value;
+    if (context.measureText(text).width > maxWidth) {
+      let line = "", breakAt = -1;
+      for (const ch of text) {
+        if (context.measureText(line + ch).width > maxWidth && line) break;
+        line += ch;
+        if (/\s|[-‐‑]/u.test(ch)) breakAt = line.length;
+      }
+      text = (breakAt > 0 && line.length < value.length ? line.slice(0, breakAt) : line).trimEnd();
+    }
+    const metrics = context.measureText(text);
+    return (metrics.actualBoundingBoxDescent - metrics.actualBoundingBoxAscent) / 2;
+  };
+  // Read measurements first, then update DOM in a batch; full-book printing
+  // can contain 3,000 entries. Use the unchanged A design's headword size.
+  const offsets = [...wordList.querySelectorAll(".cv-print-heading")].map(heading => {
+    const number = heading.querySelector(".entry-no");
+    const label = number?.querySelector(".cv-print-number-text");
+    const head = heading.querySelector(".headword");
+    if (!label || !head) return null;
+    const digits = Number(number.dataset.digits || label.textContent.trim().length);
+    const headScale = 1.5;
+    const numberScale = size === "a5" ? (digits >= 5 ? .55 : digits === 4 ? .7 : .82)
+      : (digits >= 5 ? .72 : digits === 4 ? .92 : 1);
+    const center = measure(head, headScale, head.textContent, available)
+      - measure(label, numberScale, label.textContent);
+    // Stay inside the row's 2mm top padding even at the largest print size.
+    return {number, offset: Number.isFinite(center) ? Math.max(-1.6 * mm, Math.min(1.6 * mm, center)) : 0};
+  });
+  for (const item of offsets) {
+    if (item) item.number.style.setProperty("--cv-print-number-center-y", `${item.offset}px`);
+  }
+}
+
 // CSS strings are constructed from plain data, never executable HTML.
 const cssString = (value) => JSON.stringify(String(value ?? "").replace(/[\r\n\f]/g, " "));
 export function installCrossoverChapterMarginRule(doc, pageSize, dimensions, chapter, sections, color) {

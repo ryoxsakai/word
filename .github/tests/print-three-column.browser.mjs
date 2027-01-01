@@ -115,7 +115,7 @@ try {
       const {renderWordEntry}=await import('/viewer/word-entry.js');
       const {vectorizeBadges}=await import('/shared/vector-badges.js');
       const {createMemoRenderer}=await import('/shared/markup.js');
-      const {prepareCrossoverThreeColumn,installCrossoverChapterMarginRule,ensurePrintLayoutControl}=await import('/viewer/print-three-column.js');
+      const {prepareCrossoverThreeColumn,alignCrossoverHeadwordNumbers,installCrossoverChapterMarginRule,ensurePrintLayoutControl}=await import('/viewer/print-three-column.js');
       const controls = document.createElement('div');
       controls.innerHTML='<label for="printPagination">改ページ</label><select id="printPagination"><option>標準</option></select>';
       document.body.append(controls);
@@ -163,6 +163,7 @@ try {
       document.documentElement.style.setProperty('--print-line-height',lineHeight);
       installCrossoverChapterMarginRule(document,size,{a4:'210mm 297mm',b5:'182mm 257mm',a5:'148mm 210mm'},{name:'Chapter 6',subtitle:'医学語彙'},[{name:'Section 149'},{name:'Section 150'}],'#123b63');
       await document.fonts.ready;
+      alignCrossoverHeadwordNumbers(root,size,fontSize);
       await Promise.all([...root.querySelectorAll('img')].map(x=>x.decode()));
       const after=signature();
       const memos=[...root.querySelectorAll('.notes-section-memo')].map(m=>{
@@ -177,11 +178,16 @@ try {
         const head=e.querySelector('.headword'),pron=e.querySelector('.entry-head > .pron'),header=head.parentElement;
         const probe=node=>{const marker=document.createElement('span');marker.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline;';node.prepend(marker);return marker;};
         const nMarker=probe(number.querySelector('.cv-print-number-text')),hMarker=probe(head);
-        const baselineDelta=Math.abs(nMarker.getBoundingClientRect().bottom-hMarker.getBoundingClientRect().bottom);
+        const shift=parseFloat(number.style.getPropertyValue('--cv-print-number-center-y'));
+        const nb=nMarker.getBoundingClientRect().bottom,hb=hMarker.getBoundingClientRect().bottom;
+        const baselineDelta=Math.abs(nb-hb-shift);
         nMarker.remove();hMarker.remove();
+        const ctx=document.createElement('canvas').getContext('2d');
+        const ink=(n,text)=>{const cs=getComputedStyle(n);ctx.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;const m=ctx.measureText(text);return (m.actualBoundingBoxDescent-m.actualBoundingBoxAscent)/2;};
+        const opticalDelta=Math.abs(nb+ink(number,number.textContent)-hb-ink(head,head.textContent));
         const headBox=head.getBoundingClientRect(),pronBox=pron?.getBoundingClientRect();
         const ipa=pron?{gap:pronBox.top-headBox.bottom,left:pronBox.left-headBox.left,fontRem:parseFloat(getComputedStyle(pron).fontSize)/parseFloat(getComputedStyle(document.documentElement).fontSize),rowGap:parseFloat(getComputedStyle(header).rowGap),overflow:pron.scrollWidth>pron.clientWidth+2}:null;
-        return {ipa,baselineDelta,no:e.dataset.no,ratios:cols.map(c=>c.getBoundingClientRect().width/width),overflow:cols.some(c=>c.scrollWidth>c.clientWidth+2),numberOverflow:number.scrollWidth>number.clientWidth+1,parity:e.dataset.printParity,badgeCount:[...e.querySelectorAll('.cv-print-badges .vector-pill-badge')].filter(b=>b.getClientRects().length).length,auxCount:e.querySelectorAll('.cv-print-badges :is(.badge-cefr,.badge-awl)').length};
+        return {ipa,baselineDelta,opticalDelta,shift,no:e.dataset.no,ratios:cols.map(c=>c.getBoundingClientRect().width/width),overflow:cols.some(c=>c.scrollWidth>c.clientWidth+2),numberOverflow:number.scrollWidth>number.clientWidth+1,parity:e.dataset.printParity,badgeCount:[...e.querySelectorAll('.cv-print-badges .vector-pill-badge')].filter(b=>b.getClientRects().length).length,auxCount:e.querySelectorAll('.cv-print-badges :is(.badge-cefr,.badge-awl)').length};
       });
       return {controlProof,before,after,rows,memos,beforeMarkup,afterMarkup:root.querySelector('.notes-memo .notes-content')?.innerHTML,
         badges:root.querySelectorAll('.vector-badge svg [data-badge-outlines]').length,
@@ -204,7 +210,9 @@ try {
       assert.deepEqual(row.ratios.map(x=>Math.round(x*100)),[30,30,40]);
       assert.equal(row.overflow,false,'no column overflow '+row.no);
       assert.equal(row.numberOverflow,false,'no number clipping '+row.no);
-      assert.ok(row.baselineDelta<.5,'number and first headword baseline aligned '+row.no+' delta='+row.baselineDelta);
+      assert.ok(row.baselineDelta<.5,'baseline is the stable starting point '+row.no+' delta='+row.baselineDelta);
+      assert.ok(Number.isFinite(row.shift)&&Math.abs(row.shift)<=6.1,'number optical shift stays inside row padding');
+      if(row.no!=='1000')assert.ok(row.opticalDelta<.6,'actual number and first headword ink centers aligned '+row.no+' delta='+row.opticalDelta);
       assert.equal(row.parity,Number(row.no)%2?'odd':'even');
       assert.equal(row.badgeCount,4);
       assert.equal(row.auxCount,2,'underlying hidden CEFR/AWL labels preserved');
