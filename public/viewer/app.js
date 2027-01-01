@@ -20,7 +20,8 @@ import {
 import { renderWordIllustration, prepareIllustrationsForPrint, setupIllustrationLoading } from "../shared/illustrations.js";
 import { VIEWER_API_BASE } from "../shared/config.js";
 import { idiomRelationLabel, idiomSelectionSearchText } from "../shared/idiom-selection-relations.js";
-import { buildAlphabeticalIndexEntries, getAlphabeticalIndexKey } from "../shared/word-index.js";
+import { buildAlphabeticalIndexEntries } from "../shared/word-index.js";
+import { groupIndexEntriesByLetter, renderIndexGroupsHtml } from "./index-layout.js";
 import { renderStressedSpelling } from "../shared/spelling-stress.js";
 import { formatPronunciationWithAccents } from "../shared/pronunciation.js";
 import { CEFR_LEVELS, cefrLevelClass, effectiveCefrLevel, matchLearningLevel } from "../shared/learning-tags.js";
@@ -969,41 +970,20 @@ function renderIndexEntryHtml(e) {
     </div>`;
 }
 
-// 印刷時にa/bなど文字ごとに独立した段組みで区切れるよう、先頭文字でグループ化する
-// (1つの巨大なcolumnsに流し込むと、同じ列内でa→bのように文字が混ざってしまうため)。
-function groupIndexEntriesByLetter(entries) {
-  const groups = [];
-  let current = null;
-  for (const e of entries) {
-    const letter = (getAlphabeticalIndexKey(e.spelling)[0] || "").toUpperCase();
-    if (!current || current.letter !== letter) {
-      current = { letter, items: [] };
-      groups.push(current);
-    }
-    current.items.push(e);
-  }
-  return groups;
-}
-
 function renderAlphabeticalIndex() {
   const entries = buildAlphabeticalIndex();
+  const balancedPrint = state.currentListId === CROSSOVER_LIST_ID && PRINT_BOOK_MODE &&
+    ["index", "all", "all-paged"].includes(PRINT_PART);
+  el.indexList.classList.toggle("print-index-balanced", balancedPrint);
   if (entries.length === 0) {
     el.indexList.innerHTML = '<p class="index-empty">単語がまだ登録されていません。</p>';
     state.indexRendered = true;
     return;
   }
-  const groups = groupIndexEntriesByLetter(entries);
+  const groups = groupIndexEntriesByLetter(entries, { collectOther: balancedPrint });
   el.indexList.innerHTML =
     '<h1 class="print-part-title">索引</h1>' +
-    groups
-      .map(
-        (g, index) => `
-    <div class="index-group" id="index-group-${index}" data-index-key="${index}">
-      <h2 class="index-letter">${escapeHtml(g.letter)}</h2>
-      <div class="index-columns">${g.items.map(renderIndexEntryHtml).join("")}</div>
-    </div>`
-      )
-      .join("");
+    renderIndexGroupsHtml(groups, renderIndexEntryHtml, escapeHtml, { balancedPrint });
   vectorizeBadges(el.indexList);
   state.indexRendered = true;
 }
