@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "illustrations": [
+    {
+      "id": "theater-mask",
+      "file": "theater-mask.webp",
+      "baseline": 0.98077,
+      "widthMm": 19,
+      "description": "仮面を持って演技する人物",
+      "shape": "medium",
+      "pixelWidth": 417,
+      "pixelHeight": 390,
+      "fullHeightMm": 17.77,
+      "aboveBaselineMm": 17.428,
+      "belowBaselineMm": 0.342,
+      "sha256": "a6904155fac7e19e53e84b9b67d528ad35e2f1750f536a9eb5d4c366532af393",
+      "status": "available"
+    },
+    {
+      "id": "fishing",
+      "file": "fishing.webp",
+      "baseline": 0.65741,
+      "widthMm": 19,
+      "description": "線の下から青い魚を釣り上げる人物",
+      "shape": "wide",
+      "pixelWidth": 480,
+      "pixelHeight": 325,
+      "fullHeightMm": 12.865,
+      "aboveBaselineMm": 8.457,
+      "belowBaselineMm": 4.407,
+      "sha256": "37b3e86977c291375cceb5d4285ac85799269718ecc0a063f527cbce95fc9adf",
+      "status": "available"
+    },
+    {
+      "id": "star-ladder",
+      "file": "star-ladder.webp",
+      "baseline": 0.97747,
+      "widthMm": 19,
+      "description": "はしごに乗り星に手を伸ばす人物",
+      "shape": "tall",
+      "pixelWidth": 418,
+      "pixelHeight": 466,
+      "fullHeightMm": 21.182,
+      "aboveBaselineMm": 20.705,
+      "belowBaselineMm": 0.477,
+      "sha256": "953ed276c098a8fa5d296db05d63f4c281d343dd8970bcb881eb7ebc0d989fb8",
+      "status": "available"
+    },
+    {
+      "id": "kick-scooter",
+      "file": "kick-scooter.webp",
+      "baseline": 0.97308,
+      "widthMm": 19,
+      "description": "線の上をキックボードで走る人物",
+      "shape": "wide",
+      "pixelWidth": 480,
+      "pixelHeight": 326,
+      "fullHeightMm": 12.904,
+      "aboveBaselineMm": 12.557,
+      "belowBaselineMm": 0.347,
+      "sha256": "aa95b659a97bf7ee4fa80098f19b440cea1af7dc6a1e993fa6d576813fd4e63c",
+      "status": "available"
+    }
+  ]
+}
