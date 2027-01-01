@@ -16,7 +16,7 @@ from PIL import Image
 from io import BytesIO
 
 PT = 72 / 25.4
-MIN_GAP = 15 * PT
+MIN_GAP = 12 * PT
 ART_GAP = 25 * PT
 # Allow only floating-point arithmetic noise at the exact physical boundaries.
 GAP_EPSILON = 1e-7
