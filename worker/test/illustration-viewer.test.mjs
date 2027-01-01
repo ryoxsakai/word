@@ -36,3 +36,8 @@ handlers.error();
 assert.equal(classes.has('is-error'), true);
 assert.equal(label.textContent, '画像を読み込めませんでした');
 console.log('Deferred illustration source, placeholder success and failure passed');
+// Crossover native C print specifically omits idiom pictures, not word or
+// ordinary reader illustrations. An omitted asset must never block printing.
+let omittedDecode=false;
+await prepareIllustrationsForPrint({querySelectorAll:()=>[{closest:s=>s==="#idiomList.print-idioms-compact"?{}:null,decode:async()=>{omittedDecode=true;throw new Error("unneeded picture")}}]});
+assert.equal(omittedDecode,false);

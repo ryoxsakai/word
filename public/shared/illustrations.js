@@ -8,7 +8,10 @@ export function renderWordIllustration(word, origin) {
 }
 
 export async function prepareIllustrationsForPrint(root) {
-  await Promise.all([...root.querySelectorAll('.entry-illustration img')].map(async img => {
+  // Dedicated native Crossover idiom printing omits these scenes. Do not
+  // fetch/decode 500 hidden pictures; other print and reader images are intact.
+  const images = [...root.querySelectorAll('.entry-illustration img')].filter(img => !img.closest?.('#idiomList.print-idioms-compact'));
+  await Promise.all(images.map(async img => {
     startIllustration(img);
     img.loading = 'eager';
     if (typeof img.decode === 'function') await img.decode();
