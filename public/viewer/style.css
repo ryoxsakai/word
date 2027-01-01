@@ -1530,24 +1530,18 @@ body.is-printing-book > .loading-msg { display: none !important; }
 .sense-line:not(.sense-primary) {
   --sense-row-height: calc(0.85rem * var(--font-scale, 1) * 1.5);
 }
-/* Align fixed badges to the first text-line box, including wrapped meanings. */
+/* Center fixed badges on the FIRST text-line box, even when a meaning
+   wraps. Avoid pixel translations that differ at each print/font size. */
 .sense-line > .pos-badge {
-  margin-top: max(0px, calc((var(--sense-row-height) - 1.5em) / 2));
-  transform: translateY(1px);
+  margin-block-start: max(0px, calc((var(--sense-row-height) - 1.5em) / 2));
+  transform: none;
 }
 .sense-line > .sense-with-pron,
 .sense-line .sense-meaning {
   min-width: 0;
   line-height: var(--sense-row-height);
 }
-/* Keep meanings and their numbers level with the optically lowered POS badge.
-   Move the whole group once so wrapped lines retain their spacing. */
-.sense-line > .sense-meaning,
-.sense-line > .sense-items,
-.sense-line > .sense-with-pron {
-  position: relative;
-  top: 1px;
-}
+/* Text and badge share a line-box center; the text must not be nudged. */
 .sense-line.sense-primary { font-weight: 700; }
 .sense-line:not(.sense-primary) { font-size: 0.85rem; }
 .sense-line:not(.sense-primary) .sense-meaning { color: var(--text-muted); font-weight: 400; }
@@ -1581,12 +1575,12 @@ body.is-printing-book > .loading-msg { display: none !important; }
   display: inline-flex;
   min-width: 0;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-start;
   gap: 0.25rem 0.7rem;
 }
 .sense-item {
   display: inline-flex;
-  align-items: baseline;
+  align-items: flex-start;
   max-width: 100%;
   min-width: 0;
   gap: 0.3rem;
@@ -1597,7 +1591,11 @@ body.is-printing-book > .loading-msg { display: none !important; }
   font-family: "Kosugi Parentheses", "M PLUS 2", system-ui, sans-serif;
   font-size: 1em;
   font-weight: 500;
-  line-height: var(--sense-row-height);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  block-size: var(--sense-row-height);
+  line-height: 1;
 }
 /* ①(見出しの意味)だけを目立たせ、同じ行内の②以降は控えめにする */
 .sense-line.sense-primary .sense-item:not(.sense-item-primary) .sense-meaning {
@@ -1655,7 +1653,7 @@ body.is-printing-book > .loading-msg { display: none !important; }
    overflow-wrapで長い単語単体でも折り返せるようにする */
 .derivative-item { margin-right: 1.1em; overflow-wrap: break-word; }
 .derivative-item:last-child { margin-right: 0; }
-.pos-badge.derivative-pos { opacity: 0.6; vertical-align: middle; transform: translateY(-1px); }
+.pos-badge.derivative-pos { opacity: 0.6; vertical-align: middle; transform: none; }
 .derivative-word { font-weight: 600; }
 .derivative-sense { margin-left: 0.35em; }
 .derivative-sense .derivative-pos { margin-right: 0.2em; }
@@ -1678,7 +1676,17 @@ body.is-printing-book > .loading-msg { display: none !important; }
 }
 
 /* バッジは左端に固定し、本文はバッジの右側で独立して折り返す(バッジに回り込まない)ようにする */
-.notes-block { display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.7rem; color: var(--text-muted); }
+.notes-block {
+  --notes-text-size: calc(.7rem * var(--font-scale, 1));
+  --notes-line-multiplier: 1.5;
+  --notes-row-height: calc(var(--notes-text-size) * var(--notes-line-multiplier));
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: var(--notes-text-size);
+  line-height: var(--notes-row-height);
+  color: var(--text-muted);
+}
 /* 「語源」「メモ」のような2文字ラベルが3文字ラベル(派生語・類義語など)より
    幅が狭く見えてしまうため、幅を揃えた上でtext-align(-last):justifyで文字を均等に散らす */
 .notes-label {
@@ -1875,7 +1883,7 @@ body.has-section-nav .back-to-top { bottom: calc(4.2rem + env(safe-area-inset-bo
 .word-list .pos-badge { font-size: calc(0.72rem * var(--font-scale)); }
 .word-list .pos-badge.derivative-pos { font-size: calc(0.6rem * var(--font-scale)); }
 .word-list .example-line, .word-list .derivative-line { font-size: calc(0.9rem * var(--font-scale)); }
-.word-list .notes-block { font-size: calc(0.7rem * var(--font-scale)); }
+.word-list .notes-block { font-size: var(--notes-text-size); }
 .word-list .notes-label { width: calc(2.52rem * var(--font-scale)); }
 .word-list .family-block { font-size: calc(0.82rem * var(--font-scale)); }
 
@@ -2487,14 +2495,15 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
 .caution-badge.vector-badge.vector-pill-badge {
   background: transparent !important;
 }
-/* A circle the size of a character, optically aligned to the text baseline. */
-.sense-number.vector-sense-number { display: inline-block; }
-.vector-sense-number > svg { display: inline-block; width: 1em; height: 1em; vertical-align: -.13em; overflow: hidden; }
+/* The number's line-box centers its one-em circle; preserve first-line
+   alignment even if the adjacent meaning extends onto another line. */
+.sense-number.vector-sense-number { display: inline-flex; align-items: center; justify-content: center; }
+.vector-sense-number > svg { display: block; width: 1em; height: 1em; overflow: hidden; }
 
 .vector-badge-fallback { width: auto; min-width: 1.5em; padding-inline: .25em; white-space: nowrap; }
 .word-list .notes-label.vector-note-badge, .notes-label.vector-note-badge { width: 1.5em; text-align: center; text-align-last: auto; }
 .example-line > .bullet.hollow:has(svg) {
-  width: .72em; height: .72em; top: .32em;
+  width: .72em; height: .72em; top: max(0px, calc((1lh - .72em) / 2));
   font-size: inherit; border: 0; text-indent: 0; overflow: visible;
   color: var(--text-muted);
 }
@@ -2506,9 +2515,11 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
 .example-line > .bullet.hollow > svg > rect { stroke-width: 1.6; }
 
 /* SVG has no text baseline: align note badges to the first line explicitly. */
-.notes-block:has(> .vector-note-badge) { align-items: flex-start; line-height: 1.5; }
-.notes-block > .vector-note-badge { margin-top: .1em; }
-.derivative-sense .pos-badge.vector-badge { vertical-align: -.2em; transform: none; }
+.notes-block > .vector-note-badge {
+  --note-badge-height: 1.5em;
+  margin-block-start: max(0px, calc((var(--notes-row-height) - var(--note-badge-height)) / 2));
+}
+.derivative-sense .pos-badge.vector-badge { vertical-align: middle; transform: none; }
 
 /* Approved 2026-09-28 Crossover three-column booklet, using current badges,
    markup, illustration URLs and print settings. Dedicated print DOM only. */
@@ -2578,7 +2589,7 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   .word-list.print-three-column .entry-head {
     position: static;
     flex-flow: row wrap;
-    align-items: baseline;
+    align-items: center;
     gap: 0.25mm 1.5mm;
     margin-bottom: 0.9mm;
     break-after: avoid-page;
@@ -2600,10 +2611,6 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   }
   .word-list.print-three-column .cv-print-main > .sense-line + .sense-line { margin-top: .55mm; }
   .word-list.print-three-column .sense-items { row-gap: .1rem; }
-  .word-list.print-three-column .sense-line > .pos-badge { margin-top: 0; transform: none; }
-  .word-list.print-three-column .sense-line > .sense-meaning,
-  .word-list.print-three-column .sense-line > .sense-items,
-  .word-list.print-three-column .sense-line > .sense-with-pron { top: 0; }
   .word-list.print-three-column .sense-line,
   .word-list.print-three-column .notes-block {
     break-inside: auto;
@@ -2633,7 +2640,7 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     grid-template-columns: 0.9em minmax(0, 1fr);
     column-gap: 0.3em;
     padding: 0;
-    align-items: baseline;
+    align-items: start;
     font-size: .9rem;
     line-height: var(--print-line-height,1.5);
     min-width: 0;
@@ -2641,7 +2648,7 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     page-break-inside: avoid;
   }
   .word-list.print-three-column .example-line + .example-line { margin-top: .65mm; }
-  .word-list.print-three-column .example-line > .bullet { position: static; grid-column: 1; grid-row: 1; align-self: baseline; }
+  .word-list.print-three-column .example-line > .bullet { position: static; grid-column: 1; grid-row: 1; align-self: start; }
   .word-list.print-three-column .example-line > .example-phrase { grid-column: 2; grid-row: 1; font-size: 1rem; }
   .word-list.print-three-column .example-line > .example-translation {
     display: block;
@@ -2654,7 +2661,8 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   /* Keep square outlines as closed vector borders even near page breaks. */
   .word-list.print-three-column .example-line > .bullet.hollow:has(svg) {
     width: .7em; height: .7em; box-sizing: border-box; border: .65pt solid var(--text-muted);
-    background: white; color: var(--text-muted); transform: translateY(-.03em);
+    background: white; color: var(--text-muted); transform: none;
+    margin-block-start: max(0px, calc((1rem * var(--print-line-height, 1.5) - .7em) / 2));
   }
   .word-list.print-three-column .example-line > .bullet.hollow.phrase-first:has(svg) {
     border-color: var(--text-muted); background: white;
@@ -2677,19 +2685,21 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     display: block;
     position: relative;
     padding-left: 2.2em;
-    font-size: var(--cv-print-detail-size);
-    line-height: var(--print-line-height,1.5);
+    --notes-text-size: var(--cv-print-detail-size);
+    --notes-line-multiplier: var(--print-line-height, 1.5);
+    font-size: var(--notes-text-size);
+    line-height: var(--notes-row-height);
   }
   .word-list.print-three-column .notes-block > .notes-label {
     position: absolute;
     left: 0;
-    top: -.1em;
+    top: max(0px, calc((var(--notes-row-height) - var(--note-badge-height, 1.5em)) / 2));
     margin: 0;
   }
   .word-list.print-three-column .notes-content { display: inline; overflow-wrap: anywhere; }
   .word-list.print-three-column .notes-label.memo-badge { background: transparent !important; }
   .word-list.print-three-column .notes-label.memo-badge > svg { height: 1em; width: 1em; }
-  .word-list.print-three-column .pos-badge.derivative-pos { display: inline-flex; transform: none; vertical-align: -.12em; }
+  .word-list.print-three-column .pos-badge.derivative-pos { display: inline-flex; transform: none; vertical-align: middle; }
   .word-list.print-three-column .chapter-divider { min-height: 16mm; margin-bottom: 3mm; padding: 3.5mm 4mm 3.5mm 0; }
   .word-list.print-three-column .section-divider { padding: 1.5mm 0; margin-top: 2mm; background: white; }
   .word-list.print-three-column .section-entries > .label-divider {
