@@ -14,6 +14,7 @@ on:
       - '.github/tests/viewer-navigation.integration.mjs'
       - '.github/tests/print-pagination.browser.mjs'
       - '.github/tests/print-three-column.browser.mjs'
+      - 'worker/test/compact-idiom-print.browser.mjs'
       - '.github/workflows/print-pagination.yml'
   workflow_dispatch: {}
 permissions:
@@ -35,3 +36,4 @@ jobs:
       - run: node .github/tests/badge-vertical-center.browser.mjs
       - run: node .github/tests/print-pagination.browser.mjs
       - run: node .github/tests/print-three-column.browser.mjs
+      - run: node worker/test/compact-idiom-print.browser.mjs

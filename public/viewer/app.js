@@ -2404,7 +2404,12 @@ function preparePrintEntryFlow() {
   }
 }
 
-function prepareLightweightPrintDom(three = false, compactIdioms = false) {
+function usesCompactIdiomPrint(listId, part) {
+  return listId === CROSSOVER_LIST_ID && ["idioms", "all"].includes(part);
+}
+
+function prepareLightweightPrintDom(three = false) {
+  const compactIdioms = usesCompactIdiomPrint(state.currentListId, PRINT_PART);
   document.body.dataset.printPart = PRINT_PART;
   if (["index", "all", "all-paged"].includes(PRINT_PART) && !state.indexRendered) renderAlphabeticalIndex();
 
@@ -2509,12 +2514,12 @@ async function printWholeBook() {
     setPrintProgress(40, "印刷用データの読み込み完了");
 
     const three = usesCrossoverThreeColumns(listId, PRINT_PART);
-    const compactIdioms = listId === CROSSOVER_LIST_ID && ["idioms", "all"].includes(PRINT_PART);
+    const compactIdioms = usesCompactIdiomPrint(listId, PRINT_PART);
     const native = compactIdioms || PRINT_PART === "all" || (three && PRINT_PART === "chapter");
     document.body.classList.add("is-printing-book");
     document.body.dataset.printEngine = native ? "native" : "paged";
     if (three || compactIdioms) document.documentElement.dataset.theme = "light";
-    prepareLightweightPrintDom(three, compactIdioms);
+    prepareLightweightPrintDom(three);
     if (three && PRINT_PART === "chapter") {
       const chapter = state.chapters.find(item => String(item.key) === String(PRINT_CHAPTER_KEY));
       const sectionKeySet = new Set(sectionKeys);
