@@ -151,8 +151,9 @@ export function distributeCrossoverPrintPhrases(wordList, pageSize) {
     const lines = [...middle.querySelectorAll(":scope > .example-line")];
     // The shared renderer marks formal type=phrase rows with .bullet.hollow.
     // Keep mixed phrase/example/blank lists intact rather than reorder or move
-    // a non-phrase. Six formal rows alone do not guarantee a shorter row.
-    if (lines.length >= 6 && lines.every(line => line.querySelector(":scope > .bullet.hollow"))) {
+    // a non-phrase. Two formal rows are the minimum for retaining the first;
+    // the actual paper row height, not the count, decides whether to move.
+    if (lines.length >= 2 && lines.every(line => line.querySelector(":scope > .bullet.hollow"))) {
       candidates.push({...target, lines, max: Math.floor(lines.length / 2), best: 0});
     }
   }

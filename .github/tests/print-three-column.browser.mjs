@@ -224,7 +224,8 @@ try {
     const long=result.distribution.find(x=>x.no==='1000');
     assert.ok(long.moved>0&&long.moved<=6,'long phrase list moved only a suffix');
     for(const row of result.distribution){
-      if(row.no!=='1000')assert.equal(row.moved,0,'short/empty lists stay in middle');
+      if(row.no==='2999')assert.equal(row.moved,0,'empty list remains in middle');
+      else if(row.no!=='1000')assert.ok(row.moved<=1,'two-phrase lists move at most one');
       assert.ok(row.above&&row.imageBelow,'right continuation above intact details');
       if(row.moved)assert.equal(row.divider,'0px','no horizontal separator');
       assert.equal(row.keep,row.oversize?'auto':'avoid','ordinary word stays together; oversized exception may fragment');
@@ -317,8 +318,43 @@ try {
       });
       assert.deepEqual(mixed.after.map(x=>x.lines),mixed.before.map(x=>x.lines));
       assert.equal(mixed.after[0].moved,0,'six formal phrases plus concrete example retain original layout');
-      assert.equal(mixed.after[1].moved,0,'five formal phrases plus blank do not reach the threshold');
+      assert.equal(mixed.after[1].moved,0,'five formal phrases plus blank retain original layout');
       assert.ok(mixed.after[2].moved>0,'pure formal list still receives adaptive layout');
+      const shortAdaptive=await page.evaluate(async()=>{
+        const {renderWordEntry}=await import('/viewer/word-entry.js');
+        const {prepareCrossoverThreeColumn,distributeCrossoverPrintPhrases}=await import('/viewer/print-three-column.js');
+        const {createMemoRenderer}=await import('/shared/markup.js');
+        const {vectorizeBadges}=await import('/shared/vector-badges.js');
+        const root=document.getElementById('wordList');
+        const resolve=()=>({found:false});
+        const context={resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:createMemoRenderer({resolve}),origin:location.origin,listId:'crossover-v3'};
+        const phrase=i=>({type:'phrase',sentence:'formal phrase '+i+' with a long expression and a further phrase',translation:'長い訳文'});
+        const sample=(id,examples,extra={})=>({id,seqNo:'1',spelling:id,senses:[{pos:'名',meaning:'例'}],examples,...extra});
+        const data=[...Array.from({length:5},(_,i)=>sample('formal-'+(i+1),Array.from({length:i+1},(_,j)=>phrase(j)))),
+          sample('two-with-memo',[phrase(0),phrase(1)],{notes:'長い補足を持つ合成例文です。'.repeat(45)}),
+          sample('two-mixed',[phrase(0),{type:'example',sentence:'This is a concrete example.',translation:'具体例'}])];
+        root.classList.remove('print-three-column');
+        root.querySelector('.section-entries').innerHTML=data.map(w=>renderWordEntry(w,context)).join('');
+        vectorizeBadges(root);prepareCrossoverThreeColumn(root);
+        const sig=()=>[...root.querySelectorAll('.entry')].map(e=>({id:e.dataset.wordId,
+          lines:[...e.querySelectorAll('.example-line')].map(n=>n.textContent),middle:[...e.querySelectorAll('.cv-print-phrases .example-line')].map(n=>n.textContent),
+          moved:e.querySelectorAll('.cv-print-phrase-continuation .example-line').length,height:e.getBoundingClientRect().height,
+          overflow:[...e.children].some(c=>c.scrollWidth>c.clientWidth+2)}));
+        const before=sig();distributeCrossoverPrintPhrases(root,'a4');const after=sig();distributeCrossoverPrintPhrases(root,'a4');
+        return {before,after,again:sig()};
+      });
+      assert.deepEqual(shortAdaptive.after,shortAdaptive.again,'short-list redistribution is idempotent');
+      assert.deepEqual(shortAdaptive.after.map(e=>e.lines),shortAdaptive.before.map(e=>e.lines),'short-list English/Japanese pairs and order preserved');
+      assert.equal(shortAdaptive.after[0].moved,0,'one important phrase remains in middle');
+      for(let i=1;i<=4;i++){
+        const a=shortAdaptive.after[i],b=shortAdaptive.before[i];
+        assert.ok(a.moved>0&&a.moved<=Math.floor((i+1)/2),'beneficial two-to-five phrase list may move at most half');
+        assert.equal(a.middle[0],b.lines[0],'first most important phrase remains in middle');
+        assert.ok(a.height<b.height-1&&!a.overflow,'actual row becomes shorter without overflow');
+      }
+      assert.equal(shortAdaptive.after[5].moved,0,'tall memo already determines height');
+      assert.equal(shortAdaptive.after[6].moved,0,'mixed short lists remain intact');
+
     }
     console.log('Crossover 3-column',size,fontSize,lineHeight,'passed');
     await page.close();
