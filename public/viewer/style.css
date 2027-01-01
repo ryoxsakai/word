@@ -40,7 +40,7 @@
   --topbar-shadow: 0 1px 2px rgba(20, 28, 50, 0.06);
   --topbar-shadow-md: 0 4px 16px rgba(20, 28, 50, 0.08);
   --card-shadow: 0 8px 24px rgba(23, 45, 75, 0.07);
-  font-family: "Roboto Condensed", "M PLUS 2", system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic", sans-serif;
+  font-family: "Kosugi Parentheses", "Roboto Condensed", "M PLUS 2", system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic", sans-serif;
 }
 
 :root[data-theme="dark"] {
@@ -674,7 +674,7 @@ body.is-loading .section-nav { display: none; }
 }
 .book-page-kicker {
   color: var(--accent);
-  font-family: "Roboto Condensed", sans-serif;
+  font-family: "Kosugi Parentheses", "Roboto Condensed", sans-serif;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.18em;
@@ -724,7 +724,7 @@ body.is-loading .section-nav { display: none; }
   border-radius: 50%;
   background: var(--accent);
   color: #fff;
-  font-family: "Roboto Condensed", sans-serif;
+  font-family: "Kosugi Parentheses", "Roboto Condensed", sans-serif;
   font-weight: 700;
 }
 .book-note {
@@ -792,7 +792,7 @@ body.is-loading .section-nav { display: none; }
 }
 .app-install-intro img { width: 184px; height: 184px; background: #fff; }
 .app-install-intro h2 { margin-top: 0; }
-.app-url { overflow-wrap: anywhere; color: var(--accent); font-family: "Roboto Condensed", sans-serif; font-size: 0.84rem; }
+.app-url { overflow-wrap: anywhere; color: var(--accent); font-family: "Kosugi Parentheses", "Roboto Condensed", sans-serif; font-size: 0.84rem; }
 .device-guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
 .device-guide-grid article { border: 1px solid var(--border); border-radius: 10px; padding: 0 0.9rem 0.8rem; }
 .device-guide-grid ol { margin: 0; padding-left: 1.3rem; font-size: 0.86rem; }
@@ -1380,7 +1380,7 @@ body.is-printing-book > .loading-msg { display: none !important; }
 .speak-btn:hover { filter: brightness(1.08); }
 .speak-btn.speaking { background: var(--accent-strong); }
 @media print { .speak-btn { display: none; } }
-.pron { font-size: 0.9rem; color: var(--text-muted); font-family: "Charis SIL", "Times New Roman", serif; display: flex; align-items: center; overflow-wrap: break-word; min-width: 0; }
+.pron { font-size: 0.9rem; color: var(--text-muted); font-family: "Kosugi Parentheses", "Charis SIL", "Times New Roman", serif; display: flex; align-items: center; overflow-wrap: break-word; min-width: 0; }
 
 .learning-badge {
   display: inline-flex;
@@ -1594,7 +1594,7 @@ body.is-printing-book > .loading-msg { display: none !important; }
 .sense-item .sense-meaning { overflow-wrap: anywhere; }
 .sense-number {
   flex: none;
-  font-family: "M PLUS 2", system-ui, sans-serif;
+  font-family: "Kosugi Parentheses", "M PLUS 2", system-ui, sans-serif;
   font-size: 1em;
   font-weight: 500;
   line-height: var(--sense-row-height);
@@ -1937,7 +1937,7 @@ body.has-section-nav .back-to-top { bottom: calc(4.2rem + env(safe-area-inset-bo
   @bottom-center {
     content: none;
     color: #666;
-    font-family: "M PLUS 2", sans-serif;
+    font-family: "Kosugi Parentheses", "M PLUS 2", sans-serif;
     font-size: 8pt;
   }
 }

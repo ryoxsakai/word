@@ -5,7 +5,10 @@ on:
     paths:
       - 'public/viewer/**'
       - 'public/shared/vector-badge*.js'
+      - 'public/shared/fonts/kosugi-parentheses*'
+      - 'public/shared/markup.js'
       - '.github/tests/vector-badges.browser.mjs'
+      - '.github/tests/parentheses-font.browser.mjs'
       - '.github/tests/viewer-navigation.integration.mjs'
       - '.github/tests/print-pagination.browser.mjs'
       - '.github/tests/print-three-column.browser.mjs'
@@ -26,5 +29,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node .github/tests/viewer-navigation.integration.mjs
       - run: node .github/tests/vector-badges.browser.mjs
+      - run: node .github/tests/parentheses-font.browser.mjs
       - run: node .github/tests/print-pagination.browser.mjs
       - run: node .github/tests/print-three-column.browser.mjs

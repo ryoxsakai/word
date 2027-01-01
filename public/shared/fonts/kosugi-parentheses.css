@@ -1,0 +1,20 @@
+/* Kosugi Regular 4.002 — ASCII parentheses only; Apache 2.0.
+   The two-glyph WOFF2 subset is generated from the original Google Fonts
+   Kosugi-Regular.ttf; license: ../badge-licenses/Kosugi-LICENSE.txt.
+   Do not let this face replace any other Japanese, Latin, or IPA glyph. */
+@font-face {
+  font-family: "Kosugi Parentheses";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./kosugi-parentheses.woff2") format("woff2");
+  unicode-range: U+0028-0029;
+}
+@font-face {
+  font-family: "Kosugi Parentheses";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./kosugi-parentheses.woff2") format("woff2");
+  unicode-range: U+0028-0029;
+}

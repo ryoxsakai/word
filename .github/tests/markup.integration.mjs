@@ -382,9 +382,24 @@ const etymologyResolve = headword => {
 const etymologyHtml = renderEtymologyMarkup(etymologyRaw,{resolve:etymologyResolve});
 assert.match(etymologyHtml, /<em>port<\/em>\(運ぶ\)/);
 assert.match(etymologyHtml, /data-headword="root（原形）" data-word-id="root（id）">語根\(例\)/);
-assert.match(etymologyHtml, /&lt;b&gt;\(文字\)&lt;\/b&gt; \(既存\)/);
+assert.match(etymologyHtml, /&lt;b&gt;\(文字\)&lt;\/b&gt;\(既存\)/);
 assert.match(renderMarkup(etymologyRaw,{resolve:etymologyResolve}), /（運ぶ）/);
-assert.equal(renderEtymologyMarkup('（a (b)） [bold]（c）[/bold]'), '(a (b)) <strong>(c)</strong>');
+assert.equal(renderEtymologyMarkup('（a (b)） [bold]（c）[/bold]'), '(a(b))<strong>(c)</strong>');
 assert.equal(renderEtymologyMarkup(''), '');
 assert.equal(renderEtymologyMarkup('[italic]（未閉）'), '[italic](未閉)');
 console.log('Etymology display: half-width parentheses, preserved references, source and escaping passed');
+
+// Formula display is compact across markup boundaries; meaningful English
+// spaces, newline, reference ID/attributes, and memo spacing are preserved.
+assert.equal(renderEtymologyMarkup('sess （座る） + ion（こと）'), 'sess(座る)+ion(こと)');
+assert.equal(renderEtymologyMarkup('[italic]sess[/italic] （座る） + [bold]ion[/bold]（こと） → 動作'), '<em>sess</em>(座る)+<strong>ion</strong>(こと)→動作');
+assert.equal(renderEtymologyMarkup('root（sit down） + suffix（a thing）\n由来'), 'root(sit down)+suffix(a thing)\n由来');
+assert.match(etymologyHtml, /class="ref-no"> \(no\.2\)<\/span>/);
+assert.equal(explicitMemo('意味（補足） A + B （例）'), '意味(補足) A + B (例)');
+assert.equal(explicitMemo('[bold]意味（補足）[/bold]'), '<strong>意味(補足)</strong>');
+const memoWithTarget='[ref headword="root（原形）"]語根（例）[/ref]';
+const memoWithLink=createMemoRenderer({resolve:etymologyResolve})(memoWithTarget);
+assert.match(memoWithLink, /data-headword="root（原形）"/);
+assert.match(memoWithLink, /語根\(例\)/);
+assert.equal(explicitMemo('https://example.com/path(a) （参照）'), 'https://example.com/path(a) (参照)');
+console.log('Compact etymology and half-width memo typography passed');

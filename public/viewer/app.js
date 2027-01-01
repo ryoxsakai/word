@@ -213,7 +213,7 @@ function applyDynamicPrintPageRule(pageSize) {
     @bottom-center {
       content: ${pageNumberContent};
       color: #666;
-      font-family: "M PLUS 2", sans-serif;
+      font-family: "Kosugi Parentheses", "M PLUS 2", sans-serif;
       font-size: 8pt;
     }
   }`;
