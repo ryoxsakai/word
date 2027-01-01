@@ -22,9 +22,17 @@ import fitz
 
 MM = 72 / 25.4
 B5 = (182*MM, 257*MM)
-BLUE=(.0706,.2314,.3882)
+# Six production chapter tones, measured in canonical B5 PDFs and cross-checked
+# against the chapter-tone CSS. Values are (dark rail/header, 12%, 3% shade).
+CHAPTER_TONES=(
+    ((.0706,.2314,.3882),(.8946,.9322,.9548),(.9736,.9831,.9887)),
+    ((.0784,.3373,.3608),(.8965,.9412,.9393),(.9741,.9853,.9848)),
+    ((.2078,.2431,.4627),(.9233,.9285,.9576),(.9808,.9821,.9894)),
+    ((.3647,.2118,.3725),(.9435,.9219,.9435),(.9859,.9805,.9859)),
+    ((.4431,.2431,.1882),(.9591,.9233,.9115),(.9898,.9808,.9779)),
+    ((.1922,.3373,.2471),(.9233,.9412,.9275),(.9808,.9853,.9819)),
+)
 RULE=(.5294,.6431,.7059)
-SHADES=((.8946,.9322,.9548),(.9736,.9831,.9887))
 WHITE=(1.,1.,1.)
 
 def close(a,b,tol=.20): return abs(a-b)<=tol
@@ -40,8 +48,13 @@ def detect(p):
     """Return exactly the vector pieces to extend, or None. Never infer from text alone."""
     if p.number == 0 or p.rotation != 0 or not all(close(a,b,.10) for a,b in zip((p.rect.width,p.rect.height),B5)): return None
     ds = p.get_drawings()
-    header=sorted([d for d in ds if rect_fill(d) and rgb(d.get('fill'),BLUE) and close(d['rect'].y0,22.713) and close(d['rect'].y1,24.011) and d['rect'].width>30],key=lambda d:d['rect'].x0)
+    header=sorted([d for d in ds if rect_fill(d) and any(rgb(d.get('fill'),t[0],.002) for t in CHAPTER_TONES) and close(d['rect'].y0,22.713) and close(d['rect'].y1,24.011) and d['rect'].width>30],key=lambda d:d['rect'].x0)
     if not 1<=len(header)<=3: return None
+    color=header[0]['fill']
+    if not all(rgb(d['fill'],color,.0002) for d in header): return None
+    tones=[t for t in CHAPTER_TONES if rgb(color,t[0],.002)]
+    if len(tones)!=1: return None
+    shades_for_tone=tones[0][1:]
     h=fitz.Rect(header[0]['rect']);
     for d in header[1:]:
         if not close(d['rect'].x0,h.x1,.03): return None
@@ -55,11 +68,11 @@ def detect(p):
         lines.append(choices[0])
     y=lines[0]['rect'].y0; bottom=lines[0]['rect'].y1
     if not all(close(d['rect'].y0,y,.04) and close(d['rect'].y1,bottom,.12) for d in lines): return None
-    shades=[d for d in ds if rect_fill(d) and any(rgb(d.get('fill'),c) for c in SHADES) and close(d['rect'].x0,166.682,.12) and close(d['rect'].x1,303.614,.12) and close(d['rect'].y0,y,.04) and close(d['rect'].y1,bottom,.12)]
+    shades=[d for d in ds if rect_fill(d) and any(rgb(d.get('fill'),c,.002) for c in shades_for_tone) and close(d['rect'].x0,166.682,.12) and close(d['rect'].x1,303.614,.12) and close(d['rect'].y0,y,.04) and close(d['rect'].y1,bottom,.12)]
     if len(shades)!=1 or not close((y-h.y1)/MM,1.832,.10): return None
     # A page continuing an earlier word may begin with shade and rule but lacks
     # the dark number rail and numeric text. Require both plus headword text.
-    badges=[d for d in ds if rgb(d.get('fill'),BLUE) and inside(d['rect'],28,y+1,57,y+22) and 19<d['rect'].width<30 and 12<d['rect'].height<19 and d.get('fill_opacity',1)==1]
+    badges=[d for d in ds if rgb(d.get('fill'),color,.0002) and inside(d['rect'],28,y+1,57,y+22) and 19<d['rect'].width<30 and 12<d['rect'].height<19 and d.get('fill_opacity',1)==1]
     if len(badges)!=1: return None
     b=badges[0]['rect']; words=p.get_text('words')
     digits=[w for w in words if fitz.Rect(w[:4]) in b and re.fullmatch(r'\d{1,4}(?:[-.]\d+)?',w[4])]
