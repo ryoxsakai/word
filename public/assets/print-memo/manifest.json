@@ -40,6 +40,174 @@
       "baseline": 0.8043,
       "widthMm": 19,
       "description": "線に腰掛けて双眼鏡をのぞく人物"
+    },
+    {
+      "id": "star-ladder",
+      "anchorWordId": "unfortunate",
+      "file": "star-ladder.webp",
+      "baseline": 0.97747,
+      "widthMm": 19,
+      "description": "はしごに乗り星に手を伸ばす人物"
+    },
+    {
+      "id": "teacup-balance",
+      "anchorWordId": "tempt",
+      "file": "teacup-balance.webp",
+      "baseline": 0.97575,
+      "widthMm": 19,
+      "description": "頭上のティーカップを落とさないよう歩く人物"
+    },
+    {
+      "id": "accordion",
+      "anchorWordId": "regret",
+      "file": "accordion.webp",
+      "baseline": 0.98421,
+      "widthMm": 19,
+      "description": "アコーディオンを弾く人物"
+    },
+    {
+      "id": "shoelace",
+      "anchorWordId": "hate",
+      "file": "shoelace.webp",
+      "baseline": 0.94715,
+      "widthMm": 19,
+      "description": "座って靴ひもを結ぶ人物"
+    },
+    {
+      "id": "kick-scooter",
+      "anchorWordId": "postpone",
+      "file": "kick-scooter.webp",
+      "baseline": 0.97308,
+      "widthMm": 19,
+      "description": "線の上をキックボードで走る人物"
+    },
+    {
+      "id": "balloon-pump",
+      "anchorWordId": "delight",
+      "file": "balloon-pump.webp",
+      "baseline": 0.97862,
+      "widthMm": 19,
+      "description": "ポンプで青い風船を膨らませる人物"
+    },
+    {
+      "id": "rainy-umbrella",
+      "anchorWordId": "utter",
+      "file": "rainy-umbrella.webp",
+      "baseline": 0.96238,
+      "widthMm": 19,
+      "description": "傘をさして雨の中を歩く人物"
+    },
+    {
+      "id": "small-telescope",
+      "anchorWordId": "finish",
+      "file": "small-telescope.webp",
+      "baseline": 0.94118,
+      "widthMm": 19,
+      "description": "小型天体望遠鏡を見る人物"
+    },
+    {
+      "id": "bookshelf",
+      "anchorWordId": "try",
+      "file": "bookshelf.webp",
+      "baseline": 0.95055,
+      "widthMm": 19,
+      "description": "低い本棚に本を整理する人物"
+    },
+    {
+      "id": "soap-bubbles",
+      "anchorWordId": "persuade",
+      "file": "soap-bubbles.webp",
+      "baseline": 0.9428,
+      "widthMm": 19,
+      "description": "シャボン玉を吹く人物"
+    },
+    {
+      "id": "turning-cogwheel",
+      "anchorWordId": "enable",
+      "file": "turning-cogwheel.webp",
+      "baseline": 0.95833,
+      "widthMm": 19,
+      "description": "歯車を回す人物"
+    },
+    {
+      "id": "paper-airplane",
+      "anchorWordId": "get",
+      "file": "paper-airplane.webp",
+      "baseline": 0.94963,
+      "widthMm": 19,
+      "description": "紙飛行機を飛ばす人物"
+    },
+    {
+      "id": "butterfly-observer",
+      "anchorWordId": "living",
+      "file": "butterfly-observer.webp",
+      "baseline": 0.9551,
+      "widthMm": 19,
+      "description": "蝶を観察する人物"
+    },
+    {
+      "id": "snowman-hat",
+      "anchorWordId": "disgust",
+      "file": "snowman-hat.webp",
+      "baseline": 0.94505,
+      "widthMm": 19,
+      "description": "雪だるまに帽子を載せる人物"
+    },
+    {
+      "id": "theater-mask",
+      "anchorWordId": "pretend",
+      "file": "theater-mask.webp",
+      "baseline": 0.98077,
+      "widthMm": 19,
+      "description": "仮面を持って演技する人物"
+    },
+    {
+      "id": "brick-stack",
+      "anchorWordId": "stop",
+      "file": "brick-stack.webp",
+      "baseline": 0.97522,
+      "widthMm": 19,
+      "description": "色付きレンガを積む人物"
+    },
+    {
+      "id": "tiny-drum",
+      "anchorWordId": "matter",
+      "file": "tiny-drum.webp",
+      "baseline": 0.94061,
+      "widthMm": 19,
+      "description": "小さな太鼓をたたく人物"
+    },
+    {
+      "id": "landscape-sketch",
+      "anchorWordId": "verify",
+      "file": "landscape-sketch.webp",
+      "baseline": 0.95679,
+      "widthMm": 19,
+      "description": "小さな風景画を描く人物"
+    },
+    {
+      "id": "jump-rope",
+      "anchorWordId": "deem",
+      "file": "jump-rope.webp",
+      "baseline": 0.96243,
+      "widthMm": 19,
+      "description": "縄跳びをする人物"
+    },
+    {
+      "id": "fountain-pen-line",
+      "anchorWordId": "motivate",
+      "file": "fountain-pen-line.webp",
+      "baseline": 0.96021,
+      "widthMm": 19,
+      "description": "万年筆で罫線につながる線を描く人物"
+    },
+    {
+      "id": "pawprint-magnifier",
+      "anchorWordId": "compel",
+      "file": "pawprint-magnifier.webp",
+      "baseline": 0.93969,
+      "widthMm": 19,
+      "description": "虫眼鏡で足跡を調べる人物"
     }
   ]
 }
