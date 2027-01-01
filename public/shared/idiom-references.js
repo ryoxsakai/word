@@ -40,11 +40,12 @@ export function createIdiomReferenceResolver(groups, resolveWord = () => ({found
     archiveIds.set(e.key,ref);
     add(archiveNames,normalize(e.phrase),ref);
   }
-  const visibleName = name => {
+  const lookupName = (name,maps) => {
     const key=normalize(name);
-    for (const map of [direct,aliases,inferred]) if (map.has(key)) return map.get(key) || {found:false};
+    for (const map of maps) if (map.has(key)) return map.get(key) || {found:false};
     return null;
   };
+  const visibleName=name=>lookupName(name,[direct,aliases,inferred]);
   const byId=id=>directIds.get(id)||aliasIds.get(id)||archiveIds.get(id);
   const resolve=raw=>{
     const text=String(raw).trim();
@@ -52,7 +53,11 @@ export function createIdiomReferenceResolver(groups, resolveWord = () => ({found
     if (/^idiom:/i.test(text)) {
       const name=text.slice(6).trim();
       // Stable IDs must be exact; canonical phrase priority otherwise.
-      return directIds.get(name)||aliasIds.get(name)||visibleName(name)||archiveIds.get(name)||archiveNames.get(normalize(name))||{found:false};
+      // Exact archived phrases must beat inferred object-slot variants. The
+      // latter are a convenience for visible references, not an authorization
+      // to silently substitute a different stored learning record.
+      return directIds.get(name)||aliasIds.get(name)||lookupName(name,[direct,aliases])
+        ||archiveIds.get(name)||lookupName(name,[archiveNames,inferred])||{found:false};
     }
     const word=resolveWord(text);
     return word?.found ? word : visibleName(text)||{found:false};

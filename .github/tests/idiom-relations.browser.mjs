@@ -32,6 +32,14 @@ assert.equal(lookup("idiom:independent form").id,"independent");assert.equal(loo
 assert.equal(lookup("idiom:at length").id,"opp");
 assert.equal(lookup("idiom:put on O").archived,true);assert.equal(lookup("idiom:put on O").no,null);
 assert.equal(lookup("put on O").found,false);assert.equal(lookup.id("archive").id,"archive");
+// An exact hidden stored phrase must beat an inferred visible slot variant
+// for explicit idiom references, but not expose hidden records during search.
+const slotEntries=[{key:"visible-slot",phrase:"put O on",sectionKey:"sec",meanings:[]},entries.at(-1)];
+const slot= createIdiomReferenceResolver(groupIdiomEntries(slotEntries,chapters),undefined,slotEntries);
+assert.equal(slot("idiom:put on O").id,"archive");
+assert.equal(slot("idiom:put on O").no,null);
+assert.equal(slot("put on O").id,"visible-slot");
+assert.equal(slot("idiom:put O on").id,"visible-slot");
 const index=buildAlphabeticalIndexEntries([],visible);
 assert.deepEqual(index.filter(e=>e.spelling==="independent form").map(e=>e.targetId),["independent"]);
 assert.deepEqual(index.filter(e=>e.spelling==="at length").map(e=>e.targetId),["opp"]);
