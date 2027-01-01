@@ -369,7 +369,7 @@ assert.match(indexSource, /shared\/qr\/crossover\.svg/);
 assert.match(indexSource, /<title>crossover<\/title>/);
 assert.match(indexSource, /<h1 class="brand-name">crossover<\/h1>/);
 assert.match(indexSource, /id="listSelect"[^>]*hidden/);
-assert.match(appSource, />AWL\$\{awlSublist \? ` \$\{escapeHtml\(awlSublist\)\}` : ""\}<\/span>/);
+assert.match(appSource, />AWL\$\{escapeHtml\(awlSublist\)\}<\/span>/);
 assert.match(indexSource, /https:\/\/vocab\.lrnr\.jp\//);
 assert.doesNotMatch(indexSource, /ナンバーについて/);
 assert.match(indexSource, /医学部合格を目指す受験生のための英単語帳/);

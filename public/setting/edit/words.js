@@ -1137,7 +1137,7 @@ export function createWordEditor({ root, listId, onStructureChange }) {
           onSelect: () => { mutate(row, d => { d.cefr_provisional = level; }); draw(); },
         })), { columns: 7 });
         tiles(body, "AWL", ["", ...Array.from({ length: 10 }, (_, i) => String(i + 1))].map(value => ({
-          html: value ? `<span class="learning-badge badge-awl">AWL ${value}</span>` : "なし",
+          html: value ? `<span class="learning-badge badge-awl">AWL${value}</span>` : "なし",
           active: row.draft.awl === value,
           onSelect: () => { mutate(row, d => { d.awl = value; }); draw(); },
         })), { columns: 6 });

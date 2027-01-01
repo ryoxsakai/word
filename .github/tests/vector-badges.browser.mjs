@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {renderWordEntry} from '../../public/viewer/word-entry.js';
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const read = p => readFile(new URL(`../../${p}`, import.meta.url), 'utf8');
 const [css, editCss, glyphs, badgeCode] = await Promise.all([
@@ -10,6 +11,10 @@ const script = glyphs.replace('export const','const') + '\n' + badgeCode.replace
 const pos = ['名','自','他','動','形','副','代','冠','前','接','間','助','熟','連','数','限','自・他','名・他','形・名','名・動','名・自','他・自','名・形','形・副','副・形','自他名','助動詞相当','品詞'];
 const caution = [['ergative','能格'],['spelling','スペル'],['pronunciation','発音'],['accent','アクセント'],['polysemous','多義'],['conjugation','活用'],['usage','語法']];
 const notes=[['derivative','派生語'],['irregular','不規則'],['etymology','語源'],['synonym','類義語'],['synonym','同義語'],['antonym','対義語'],['related','関連語'],['memo','メモ']];
+const awlWord={id:'test-awl',spelling:'test',tags:{awl:'10'},senses:[]};
+const awlWordHtml=renderWordEntry(awlWord,{resolveRef:()=>({found:false}),resolveHeadwordRef:()=>({found:false}),renderNotesMarkup:()=>'',origin:'https://vocab.lrnr.jp'});
+assert.match(awlWordHtml,/class="learning-badge badge-awl"[^>]*>AWL10<\/span>/);
+assert.equal(awlWord.tags.awl,'10');
 const markup = `<section class="word-list"><article class="entry"><div class="entry-no">1</div><div class="entry-body"><div class="entry-head"><span class="headword">sample</span>${['A1','A2','B1','B2','C1','C2'].map(s=>`<span class="learning-badge badge-cefr cefr-${s.toLowerCase()}">${s}</span>`).join('')}<span class="learning-badge badge-awl">AWL 10</span>${caution.map(([k,l])=>`<span class="caution-badge caution-${k}">${l}</span>`).join('')}</div>${pos.map(s=>`<div class="sense-line sense-primary"><span class="pos-badge${s==='品詞'?' edit-empty-badge':''}" data-edit-pos="${s}">${s}</span><span class="sense-meaning">意味・用法</span></div>`).join('')}${notes.map(([k,l])=>`<div class="notes-block notes-${k}"><span class="notes-label ${k}-badge" data-edit-field-badge="${k}"><span class="notes-label-text">${l}</span></span><span class="notes-content">説明内容が長くなってもバッジの縦の位置を保つ。</span></div>`).join('')}<div class="example-line"><span class="bullet hollow">□</span>Phrase one</div><div class="example-line"><span class="bullet hollow">□</span>Phrase two</div></div></article></section><div class="edit-tiles"><button class="edit-tile"><span class="caution-badge caution-accent">アクセント</span></button></div><div><span class="pos-badge custom">未知</span></div><div id="pill-row" class="entry-head"><span class="learning-badge badge-cefr cefr-b1">B1</span><span class="caution-badge caution-polysemous">多義</span><span class="caution-badge caution-usage">語法</span></div><div class="sense-line sense-primary" id="number-row">${['①','⑨','⑩','⑳','(21)'].map(n=>`<span class="sense-item"><span class="sense-number">${n}</span><span class="sense-meaning">意味</span></span>`).join('')}</div>`;
 const browser = await chromium.launch(process.env.BROWSER_EXECUTABLE ? {executablePath:process.env.BROWSER_EXECUTABLE} : {});
 try {
@@ -24,40 +29,47 @@ try {
       const oldNumber=document.querySelector('#number-row .vector-sense-number');
       const expectedPill=oldPill.querySelector('g path').getAttribute('d');
       const expectedNumber=oldNumber.querySelector('g path').getAttribute('d');
-      oldPill.setAttribute('data-vector-badge-version','3');
+      oldPill.setAttribute('data-vector-badge-version','4');
       oldPill.querySelector('g path').setAttribute('d','M0 0Z');
-      oldNumber.removeAttribute('data-vector-sense-number-version');
+      oldNumber.setAttribute('data-vector-sense-number-version','2');
       oldNumber.querySelector('g path').setAttribute('d','M0 0Z');
       vectorizeBadges(document.body);
-      const upgraded=oldPill.getAttribute('data-vector-badge-version')==='4' &&
-        oldNumber.getAttribute('data-vector-sense-number-version')==='2' &&
+      const upgraded=oldPill.getAttribute('data-vector-badge-version')==='5' &&
+        oldNumber.getAttribute('data-vector-sense-number-version')==='3' &&
         oldPill.querySelector('g path').getAttribute('d')===expectedPill &&
         oldNumber.querySelector('g path').getAttribute('d')===expectedNumber;
       const after=oldPill.querySelector('svg');
       vectorizeBadges(document.body);
       const idempotent=after===oldPill.querySelector('svg');
+      const awl=document.querySelector('.badge-awl');
+      const awlCompact=awl.getAttribute('aria-label')==='AWL10' && awl.querySelectorAll('g path').length===5 &&
+        badgeSvg('AWL 10',{pill:true}).outerHTML===badgeSvg('AWL10',{pill:true}).outerHTML;
+      // Mimic an old cached AWL badge with the old aria label and SVG version.
+      awl.setAttribute('aria-label','AWL 10');awl.title='AWL 10';awl.setAttribute('data-vector-badge-version','4');
+      vectorizeBadges(document.body);
+      const awlUpgraded=awl.getAttribute('aria-label')==='AWL10'&&awl.title==='AWL10'&&awl.querySelector('svg').getAttribute('viewBox')===badgeSvg('AWL10',{pill:true}).getAttribute('viewBox');
       const badges = [...document.querySelectorAll('.vector-badge')];
       const bad = badges.filter(b=> {
         const svg=b.querySelector('svg'), label=b.getAttribute('aria-label'), g=svg.querySelector('[data-badge-outlines]');
         if(!label || svg.querySelector('text') || svg.querySelectorAll('rect').length>1 || b.querySelectorAll('svg').length!==1) return true;
         if(!g) return label!=='メモ';
-        const box=g.getBBox(), matrix=g.transform.baseVal.consolidate().matrix, view=svg.viewBox.baseVal;
-        return box.x*matrix.a+matrix.e<3.9 || (box.x+box.width)*matrix.a+matrix.e>view.width-3.9 || box.y*matrix.d+matrix.f<3.9 || (box.y+box.height)*matrix.d+matrix.f>view.height-3.9;
+        const box=g.getBBox(), matrix=g.transform.baseVal.consolidate().matrix, view=svg.viewBox.baseVal, stroke=Number(g.getAttribute('stroke-width')),pad=stroke/2;
+        return stroke!==.35 || (box.x-pad)*matrix.a+matrix.e<3.9 || (box.x+box.width+pad)*matrix.a+matrix.e>view.width-3.9 || (box.y-pad)*matrix.d+matrix.f<3.9 || (box.y+box.height+pad)*matrix.d+matrix.f>view.height-3.9;
       }).map(b=>b.getAttribute('aria-label'));
       const alike=[...document.querySelectorAll('.notes-label.synonym-badge svg')].map(n=>n.innerHTML);
-      return {upgraded,idempotent,count:badges.length,bad,phrase:document.querySelectorAll('.bullet.hollow svg rect').length,alike:alike[0]===alike[1],fallback:document.querySelector('.custom').textContent,attrs:[...document.querySelectorAll('[data-edit-pos]')].map(n=>n.dataset.editPos)};
+      return {upgraded,idempotent,awlCompact,awlUpgraded,count:badges.length,bad,phrase:document.querySelectorAll('.bullet.hollow svg rect').length,alike:alike[0]===alike[1],fallback:document.querySelector('.custom').textContent,attrs:[...document.querySelectorAll('[data-edit-pos]')].map(n=>n.dataset.editPos)};
     });
     assert.equal(summary.count,pos.length+caution.length+notes.length+11); // AWL+6 CEFR+one tile+three comparison badges
-    assert.equal(summary.upgraded,true,'legacy cached glyphs upgraded');assert.equal(summary.idempotent,true);assert.deepEqual(summary.bad,[]);assert.equal(summary.phrase,2);assert.equal(summary.alike,true);assert.equal(summary.fallback,'未知');assert.deepEqual(summary.attrs,pos);
+    assert.equal(summary.upgraded,true,'legacy cached glyphs upgraded');assert.equal(summary.idempotent,true);assert.equal(summary.awlCompact,true,'AWL visible glyphs compact');assert.equal(summary.awlUpgraded,true,'cached AWL label normalized');assert.deepEqual(summary.bad,[]);assert.equal(summary.phrase,2);assert.equal(summary.alike,true);assert.equal(summary.fallback,'未知');assert.deepEqual(summary.attrs,pos);
     assert.equal(await page.getByRole('button',{name:'アクセント'}).count(),1);
     const geometry = async () => page.evaluate(() => {
       const pills = [...document.querySelectorAll('.vector-pill-badge svg')].map(svg => {
         const g=svg.querySelector('[data-badge-outlines]'),box=g.getBBox(),m=g.transform.baseVal.consolidate().matrix;
-        return {label:svg.parentElement.getAttribute('aria-label'),height:svg.getBoundingClientRect().height,width:svg.getBoundingClientRect().width,radius:svg.querySelector('rect').getAttribute('rx'),ink:box.height*m.d,inkMidY:(box.y+box.height/2)*m.d+m.f,inkMidX:(box.x+box.width/2)*m.a+m.e,viewWidth:svg.viewBox.baseVal.width};
+        return {label:svg.parentElement.getAttribute('aria-label'),height:svg.getBoundingClientRect().height,width:svg.getBoundingClientRect().width,radius:svg.querySelector('rect').getAttribute('rx'),ink:(box.height+Number(g.getAttribute('stroke-width')))*m.d,inkMidY:(box.y+box.height/2)*m.d+m.f,inkMidX:(box.x+box.width/2)*m.a+m.e,viewWidth:svg.viewBox.baseVal.width};
       });
       const sameRow = [...document.querySelectorAll('#pill-row svg')].map(svg=>{const b=svg.getBoundingClientRect();return b.top+b.height/2;});
       const squares=[...document.querySelectorAll('.pos-badge.vector-badge svg')].map(svg=>svg.querySelector('rect')?.getAttribute('rx'));
-      const nums=[...document.querySelectorAll('#number-row .vector-sense-number')].map(span=>{const svg=span.querySelector('svg'),b=svg.getBoundingClientRect(),circle=svg.querySelector('circle'),g=svg.querySelector('[data-sense-outlines]'),font=parseFloat(getComputedStyle(span).fontSize);return {label:span.getAttribute('aria-label'),height:b.height,width:b.width,font,radius:circle.getAttribute('r'),paths:g.querySelectorAll('path').length,texts:svg.querySelectorAll('text').length};});
+      const nums=[...document.querySelectorAll('#number-row .vector-sense-number')].map(span=>{const svg=span.querySelector('svg'),b=svg.getBoundingClientRect(),circle=svg.querySelector('circle'),g=svg.querySelector('[data-sense-outlines]'),font=parseFloat(getComputedStyle(span).fontSize);return {label:span.getAttribute('aria-label'),height:b.height,width:b.width,font,radius:circle.getAttribute('r'),paths:g.querySelectorAll('path').length,stroke:Number(g.getAttribute('stroke-width')),texts:svg.querySelectorAll('text').length};});
       return {pills,sameRow,squares,nums,parenthesis:document.querySelector('#number-row .sense-number:last-of-type')?.textContent};
     });
     const check = result => {
@@ -67,7 +79,7 @@ try {
       assert.ok(result.pills.every(x=>Math.abs(x.ink-13.5)<.03 && Math.abs(x.inkMidY-12)<.015 && Math.abs(x.inkMidX-x.viewWidth/2)<.03),'Japanese and Latin header ink heights and optical centers match');
       assert.ok(result.squares.every(x=>x==='3'),'existing small square badges retain shape');
       assert.deepEqual(result.nums.map(x=>x.label),['①','⑨','⑩','⑳']);
-      assert.ok(result.nums.every(x=>Math.abs(x.height-x.font)<0.05&&Math.abs(x.width-x.font)<0.05&&x.radius==='10.6'&&x.paths>0&&!x.texts),'meaning circles match surrounding font size and use paths');
+      assert.ok(result.nums.every(x=>Math.abs(x.height-x.font)<0.05&&Math.abs(x.width-x.font)<0.05&&x.radius==='10.6'&&x.paths>0&&x.stroke===.35&&!x.texts),'meaning circles match surrounding font size and use paths');
     };
     check(await geometry());
     if(width===390 && theme==='light' && process.env.PILL_SCREENSHOT) await page.locator('#pill-row').screenshot({path:process.env.PILL_SCREENSHOT});
