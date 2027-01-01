@@ -9,7 +9,7 @@ const response={list_id:'crossover-v3',source_revision:77,revision:0,counts:{tot
 const browser=await chromium.launch(process.env.BROWSER_EXECUTABLE?{executablePath:process.env.BROWSER_EXECUTABLE}:{});
 async function fixture({token=null,rejectToken=false,rejectWrites=false}={}){
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
- const counts={register:0,authorize:0,token:0,read:0,write:0}, issued=new Map();
+ const counts={register:0,authorize:0,token:0,read:0,write:0}, issued=new Map(), serverBody=structuredClone(response);
  if(token)await context.addInitScript(({key,value})=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(value));},{key:ACCESS,value:token});
  await context.route('**/*',async route=>{
    const u=new URL(route.request().url());if(u.origin!==root)return route.abort();
@@ -31,11 +31,11 @@ async function fixture({token=null,rejectToken=false,rejectWrites=false}={}){
    }
    if(u.pathname===api){
      if(req.method()!=='GET'){if(rejectWrites){counts.write++;return route.fulfill({status:401,json:{error:'invalid_token'}});}throw new Error('auth fixture must not write drafts');}
-     counts.read++;return route.fulfill({status:rejectToken||req.headers().authorization!=='Bearer fixture-valid'?401:200,json:rejectToken?{error:'invalid_token'}:response});
+     counts.read++;return route.fulfill({status:rejectToken||req.headers().authorization!=='Bearer fixture-valid'?401:200,json:rejectToken?{error:'invalid_token'}:serverBody});
    }
    try{return route.fulfill({body:await readFile(new URL(u.pathname.slice(1),publicRoot)),contentType:u.pathname.endsWith('.js')?'text/javascript':u.pathname.endsWith('.css')?'text/css':'text/html'});}catch{return route.fulfill({status:404,body:'not found'});}
  });
- return {context,counts,issued,page:await context.newPage()};
+ return {context,counts,issued,serverBody,page:await context.newPage()};
 }
 const loaded=page=>page.waitForFunction(()=>document.getElementById('unjudged').textContent==='1');
 const login=page=>page.waitForSelector('#loginPanel:not([hidden])');
@@ -70,6 +70,19 @@ try {
  await f.page.goto(root+path+'?error=access_denied&state='+state);await login(f.page);
  assert.equal(new URL(f.page.url()).search,'');assert.equal(f.counts.token,0);assert.equal(f.counts.read,0);
  assert.equal(await f.page.evaluate(([k,s])=>localStorage.getItem(k+s),[PREFIX,state]),null);
+ await f.context.close();
+
+
+ // Browser Back can restore a page whose login callback never settled.
+ f=await fixture();state=await start(f);await f.page.goBack();await login(f.page);
+ assert.equal(await f.page.locator('#login').isDisabled(),false);
+ assert.equal(await f.page.locator('#loginTop').isDisabled(),false);
+ // Playwright may disable real bfcache; explicitly exercise the persisted
+ // pageshow branch against a page with the old in-flight control state.
+ await f.page.evaluate(()=>{document.getElementById('login').disabled=true;document.getElementById('loginTop').disabled=true;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
+ assert.equal(await f.page.locator('#login').isDisabled(),false);
+ assert.equal(await f.page.locator('#loginTop').isDisabled(),false);
+ await f.page.click('#login');await f.page.waitForURL('**/oauth/authorize?*');assert.notEqual(new URL(f.page.url()).searchParams.get('state'),state);
  await f.context.close();
 
  // Wrong callback URI cannot consume a verifier kept by another page.
@@ -107,6 +120,15 @@ try {
  assert.equal(await f.page.locator('#included').textContent(),'1');
  assert.equal(await f.page.evaluate(()=>JSON.parse(localStorage.getItem('crossover-idiom-selection-pending-v1')).changes[0][1]),'include');
  assert.equal(f.counts.write,1);await f.page.waitForTimeout(650);assert.equal(f.counts.write,1);assert.equal(f.counts.register,0);
+ // Another device can refresh auth and update the saved draft during this
+ // interruption. A bfcache restoration must not silently rebase pending
+ // rows against that newer revision.
+ f.serverBody.revision=1;
+ await f.page.evaluate(({key,record})=>{localStorage.setItem(key,JSON.stringify(record));window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));},{key:ACCESS,record:{accessToken:'fixture-valid',expiresAt:Date.now()+3600000}});
+ await f.page.waitForFunction(()=>document.getElementById('status').textContent.includes('別の端末で更新'));
+ assert.equal(await f.page.locator('#recover').isVisible(),true);assert.equal(await f.page.locator('#loginPanel').isVisible(),false);
+ assert.equal(await f.page.locator('#included').textContent(),'1');await f.page.waitForTimeout(650);assert.equal(f.counts.write,1);
+
  await f.context.close();
  console.log('Selection login: fresh URL, original/cross-tab callback with PKCE, stale/cancel/URI/expiry rejection, shared token and 401 retry CTA passed; no draft writes.');
 } finally { await browser.close(); }
