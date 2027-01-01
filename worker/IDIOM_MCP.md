@@ -62,6 +62,8 @@
 - `PUT /mcp-editor/api/idiom-selection` （`vocab:read vocab:write`）：`{expected_revision,source_revision,changes:[{id,state:"include"|"exclude"|"pending"}],share:boolean}`。両revisionを条件付きSQL更新で検証し、競合は409、非可視ID・他リスト・重複・不正状態は400。元熟語のテーブル・リビジョン・所属・表示設定・公開スナップショットを変更しない。migration 0065 の独立行のみ更新し、`share:true` 時はその時点の選定を独立の共有スナップショットとして保持する。後から他端末で変更しても共有済み版は上書きしない（次の明示共有まで）。
 - 読み取り専用認証MCP `get_crossover_idiom_selection_draft`（引数なし、`vocab:read`）: 現行可視対象について `included_ids`・`excluded_ids` 全件、`decisions`、`counts`、`revision` と、明示共有済みの `shared_revision`・`shared_at`・`shared` を返す。掲載から外れた過去判定は集計対象外とし、その件数を `no_longer_visible_count` に示す。教材への適用は別の本人承認・監査が必要。MCPツール更新時は接続側のツール一覧を再読み込みする。
 
+- 選定URLを直接開いた場合、既存の同一origin編集tokenが有効ならそのまま使用し、未認証・401・キャンセル・古いcallbackの場合は明示ログインを案内する。通常のOAuth S256 PKCEと既存の read/write scope・正確なcallback URL・clientを使用。モバイルの別タブcallbackに限り、15分以内のstate別同一origin一時PKCEを復元し、state/URI/期限を照合する。成功・失敗・取消で該当の一時情報とOAuth queryを消し、再認証を可能にする。通常編集の自動認証挙動は変更しない。
+
 ## Crossover 熟語編500件の承認済み構造再編
 
 選定下書きの共有・教材への反映は別操作とする。以下は認証済みMCP専用の一括再編であり、個別編集を繰り返さず原資料を保全する。実際の本人承認済みID一覧や内容をソース管理に格納しない。
