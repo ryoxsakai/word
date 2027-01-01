@@ -19,7 +19,8 @@ const entries=[
  {key:"alias",phrase:"in brief",sectionKey:"archive",hidden:true,meanings:[{meaning:"簡潔に",refs:[]}]},
  {key:"alt",phrase:"in one word",sectionKey:"archive",hidden:true,meanings:[{meaning:"一言で",refs:[]}]},
  {key:"collision",phrase:"independent form",sectionKey:"archive",hidden:true,meanings:[{meaning:"旧原記録",refs:[]}]},
- {key:"archive",phrase:"put on O",sectionKey:"archive",hidden:true,meanings:[{meaning:"Oを着る",refs:[]}]}
+ {key:"archive",phrase:"put on O",sectionKey:"archive",hidden:true,selectionArchived:true,meanings:[{meaning:"Oを着る",refs:[]}]},
+ {key:"old-hidden",phrase:"unpublished phrase",sectionKey:"archive",hidden:true,meanings:[{meaning:"非公開",refs:[]}]}
 ];
 const original=JSON.stringify(entries);
 const chapters=[{key:"c",subtitle:"構文",sections:[{key:"sec",subtitle:"定型"}]}];
@@ -32,9 +33,10 @@ assert.equal(lookup("idiom:independent form").id,"independent");assert.equal(loo
 assert.equal(lookup("idiom:at length").id,"opp");
 assert.equal(lookup("idiom:put on O").archived,true);assert.equal(lookup("idiom:put on O").no,null);
 assert.equal(lookup("put on O").found,false);assert.equal(lookup.id("archive").id,"archive");
+assert.equal(lookup("idiom:unpublished phrase").found,false);assert.equal(lookup("idiom:old-hidden").found,false);assert.equal(lookup.id("old-hidden"),undefined);assert.equal(lookup("unpublished phrase").found,false);
 // An exact hidden stored phrase must beat an inferred visible slot variant
 // for explicit idiom references, but not expose hidden records during search.
-const slotEntries=[{key:"visible-slot",phrase:"put O on",sectionKey:"sec",meanings:[]},entries.at(-1)];
+const slotEntries=[{key:"visible-slot",phrase:"put O on",sectionKey:"sec",meanings:[]},entries.find(e=>e.key==="archive")];
 const slot= createIdiomReferenceResolver(groupIdiomEntries(slotEntries,chapters),undefined,slotEntries);
 assert.equal(slot("idiom:put on O").id,"archive");
 assert.equal(slot("idiom:put on O").no,null);
