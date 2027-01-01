@@ -29,7 +29,31 @@ export async function readIdiomSelectionRelations(db,listId) {
   }
   return map;
 }
+// Only rows excluded by the active, recorded Crossover selection can be
+// opened through explicit archived references. Pre-existing hidden records
+// have no archive flag; rollback removes eligibility without modifying rows.
+export async function readIdiomSelectionArchiveIds(db,listId) {
+  const ids=new Set();
+  if(listId!=='crossover-v3')return ids;
+  let history;
+  try {
+    history=(await db.prepare(`SELECT plan_json FROM crossover_idiom_reorganization_history
+      WHERE list_id=? AND rolled_back_revision IS NULL`).bind(listId).all()).results;
+  } catch(e) {
+    if(/no such table:\s*(?:main\.)?crossover_idiom_reorganization_history/i.test(String(e?.message||e)))return ids;
+    throw e;
+  }
+  for(const row of history) {
+    const plan=JSON.parse(row.plan_json),selected=new Set(plan.placements.map(p=>p.id));
+    for(const id of plan.visible_ids)if(!selected.has(id))ids.add(id);
+  }
+  return ids;
+}
 export async function attachIdiomSelectionRelations(db,listId,entries) {
-  const map=await readIdiomSelectionRelations(db,listId);
-  return entries.map(e=>map.has(e.key)?{...e,selectionRelations:map.get(e.key)}:e);
+  const [map,archiveIds]=await Promise.all([readIdiomSelectionRelations(db,listId),readIdiomSelectionArchiveIds(db,listId)]);
+  return entries.map(e=>({
+    ...e,
+    ...(map.has(e.key)?{selectionRelations:map.get(e.key)}:{}),
+    ...(e.hidden&&archiveIds.has(e.key)?{selectionArchived:true}:{}),
+  }));
 }
