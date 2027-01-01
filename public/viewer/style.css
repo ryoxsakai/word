@@ -2903,6 +2903,8 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   }
   #idiomList.print-idioms-compact .idiom-entry .entry-illustration img {
     width: 100%; max-height: 12mm; object-fit: contain; aspect-ratio: auto;
+    /* Blend the illustration's white matte into alternating print rows; source unchanged. */
+    background: transparent; mix-blend-mode: multiply;
   }
   #idiomList.print-idioms-compact .entry-notes { margin: .4mm 0 0; }
   #idiomList.print-idioms-compact .entry-notes:not(:has(> .notes-block:not(.notes-synonym))) { margin: 0; }
