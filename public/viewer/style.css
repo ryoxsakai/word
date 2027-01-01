@@ -3044,3 +3044,28 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   .index-list .index-letter { margin-bottom: 0.2rem; padding-bottom: 0.12rem; }
   .index-list .index-group { margin-bottom: 0.6rem; }
 }
+
+
+/* Crossover's approved five-column book index only. Balance each letter's
+   last fragment, with a one-column heading and its first entry kept together. */
+@media print {
+  .index-list.print-index-balanced .index-columns {
+    column-fill: balance !important;
+    column-rule: none !important;
+  }
+  .index-list.print-index-balanced .index-opening {
+    break-inside: avoid;
+    break-inside: avoid-column;
+    page-break-inside: avoid;
+  }
+  .index-list.print-index-balanced .index-letter {
+    display: block;
+    width: 100%;
+    break-before: auto;
+    break-inside: avoid;
+    break-after: avoid;
+    page-break-after: avoid;
+    column-span: none;
+    margin: 0 0 0.2rem;
+  }
+}

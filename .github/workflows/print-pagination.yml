@@ -15,6 +15,7 @@ on:
       - '.github/tests/print-pagination.browser.mjs'
       - '.github/tests/print-three-column.browser.mjs'
       - '.github/tests/print-label-keep.browser.mjs'
+      - '.github/tests/index-balanced.browser.mjs'
       - '.github/tests/idiom-relations.browser.mjs'
       - 'public/shared/idiom-selection-relations.js'
       - 'public/shared/idiom-references.js'
@@ -46,6 +47,7 @@ jobs:
       - run: node .github/tests/print-three-column.browser.mjs
       - run: command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - run: node .github/tests/print-label-keep.browser.mjs
+      - run: node .github/tests/index-balanced.browser.mjs
       - run: node worker/test/compact-idiom-print.browser.mjs
       - uses: actions/setup-python@v5
         with:
