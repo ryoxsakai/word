@@ -1,7 +1,7 @@
 import {renderMarkup,renderEtymologyMarkup,escapeHtml,renderWordListMarkup,renderDerivativeWordMarkup} from '../shared/markup.js';
 import {renderStressedSpelling} from '../shared/spelling-stress.js';
 import {formatPronunciationWithAccents} from '../shared/pronunciation.js';
-import {effectiveCefrLevel,cefrLevelClass,eikenExGrade,eikenExBadgeLabel} from '../shared/learning-tags.js';
+import {effectiveCefrLevel,cefrLevelClass,eikenExGrade,eikenEstimateGrade,eikenExBadgeLabel} from '../shared/learning-tags.js';
 import {groupDerivativeSenses} from '../shared/derivatives.js';
 import {renderWordIllustration} from '../shared/illustrations.js';
 const BLANK_RE = /(＿{2,}|_{3,})/;
@@ -208,13 +208,16 @@ function renderExampleHtml(ex) {
   const awlBadge = hasAwlTag
     ? `<span class="learning-badge badge-awl" title="Academic Word List${awlSublist ? ` Sublist ${escapeHtml(awlSublist)}` : ""}">AWL${escapeHtml(awlSublist)}</span>`
     : "";
-  const eikenGrade = context.listId === "crossover-v3" ? eikenExGrade(w.tags) : "";
-  const eikenBadge = eikenGrade ? `<span class="learning-badge badge-eiken" title="英検EX収録：${escapeHtml(eikenGrade)}">${escapeHtml(eikenExBadgeLabel(eikenGrade))}</span>` : "";
+  const eikenActual = context.listId === "crossover-v3" ? eikenExGrade(w.tags) : "";
+  const eikenEstimate = context.listId === "crossover-v3" ? eikenEstimateGrade(w.tags) : "";
+  const eikenGrade = eikenActual || eikenEstimate;
+  const eikenTitle = eikenActual ? "英検EX実収録：" + eikenActual : "英検学習目安（EX実収録ではない）：" + eikenEstimate;
+  const eikenBadge = eikenGrade ? `<span class="learning-badge badge-eiken" data-grade-source="${eikenActual ? 'actual' : 'estimate'}" title="${escapeHtml(eikenTitle)}">${escapeHtml(eikenExBadgeLabel(eikenGrade))}</span>` : "";
   const generatedAudioUrl = w.generatedAudio?.url || "";
   const illustrationHtml = renderWordIllustration(w, origin);
 
   return `
-  <article class="entry${isBranch ? " branch-entry" : ""}${selected ? " is-edit-selected" : ""}" id="word-${escapeHtml(w.id)}" data-word-id="${escapeHtml(w.id)}" data-no="${escapeHtml(w.seqNo)}" data-haystack="${escapeHtml(haystack)}" data-cefr="${escapeHtml(cefrLevel)}" data-eiken="${escapeHtml(eikenGrade)}">
+  <article class="entry${isBranch ? " branch-entry" : ""}${selected ? " is-edit-selected" : ""}" id="word-${escapeHtml(w.id)}" data-word-id="${escapeHtml(w.id)}" data-no="${escapeHtml(w.seqNo)}" data-haystack="${escapeHtml(haystack)}" data-cefr="${escapeHtml(cefrLevel)}" data-eiken="${escapeHtml(eikenActual)}" data-eiken-estimate="${escapeHtml(eikenEstimate)}">
     <div class="entry-no" data-action="copy-link" data-word-id="${escapeHtml(w.id)}" title="リンクをコピー">${escapeHtml(w.seqNo)}</div>
     <div class="entry-body">
       <div class="entry-head">

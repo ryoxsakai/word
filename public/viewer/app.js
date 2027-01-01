@@ -539,10 +539,12 @@ async function selectList(listId, { forceRefresh = false, resume = null, skipHas
   lazyLoadGeneration += 1;
   clearNavigationAnchors();
   state.currentListId = listId;
-  const exOptions=el.eikenFilter?.querySelector('optgroup[data-eiken-ex]');
-  if(exOptions) exOptions.disabled=listId!==CROSSOVER_LIST_ID;
-  if(listId!==CROSSOVER_LIST_ID&&state.eikenLevel.startsWith('ex:')){
-    state.eikenLevel='all'; if(el.eikenFilter)el.eikenFilter.value='all';
+  if(el.eikenFilter){
+    const crossover=listId===CROSSOVER_LIST_ID;
+    for(const optionGroup of el.eikenFilter.querySelectorAll('optgroup[data-eiken-ex]'))optionGroup.disabled=!crossover;
+    if(!crossover&&/^(?:ex|learn):/.test(state.eikenLevel)){
+      state.eikenLevel='all'; el.eikenFilter.value='all';
+    }
   }
   state.forceChapterRefresh = forceRefresh;
   localStorage.setItem(LAST_LIST_KEY, listId);
@@ -1600,7 +1602,7 @@ function applyFilters() {
     const matchesSearch = !q || (state.searchMatches ? state.searchMatches.has(entry.dataset.wordId) : haystack.includes(q));
     // Older cached HTML may not carry data-eiken: use the pinned index row.
     const indexed = indexedById.get(entry.dataset.wordId);
-    const matchesEiken = matchLearningLevel(indexed?.tags || {oxford5000:entry.dataset.cefr,eiken:entry.dataset.eiken}, state.eikenLevel);
+    const matchesEiken = matchLearningLevel(indexed?.tags || {oxford5000:entry.dataset.cefr,eiken:entry.dataset.eiken,eiken_estimate:entry.dataset.eikenEstimate}, state.eikenLevel);
     entry.hidden = !(matchesSearch && matchesEiken);
   });
 

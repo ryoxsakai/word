@@ -1142,6 +1142,12 @@ export function createWordEditor({ root, listId, onStructureChange }) {
           active: row.draft.awl === value,
           onSelect: () => { mutate(row, d => { d.awl = value; }); draw(); },
         })), { columns: 6 });
+        if (listId === "crossover-v3" && !row.draft.eiken && row.raw.tags?.eiken_estimate) {
+          const info=document.createElement("p");
+          info.className="muted";
+          info.textContent="英検学習目安："+row.raw.tags.eiken_estimate+"（EX実収録ではない）";
+          body.append(info);
+        }
         if (listId === "crossover-v3") tiles(body, "英検EX収録", ["", ...EIKEN_EX_GRADES].map(value => ({
           html: value ? `<span class="learning-badge badge-eiken">${eikenExBadgeLabel(value)}</span>` : "なし",
           active: row.draft.eiken === value,
