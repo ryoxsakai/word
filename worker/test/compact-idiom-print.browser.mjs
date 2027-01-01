@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -30,10 +33,13 @@ try {
       const after = [...panel.querySelectorAll(".idiom-entry")];
       return {
         count:after.length, sameNodes:before.every((e,i)=>e===after[i]), sameContent:after.every((e,i)=>e.innerHTML===texts[i]), otherUnchanged:document.getElementById("wordList").outerHTML===other,
-        chapters:panel.querySelectorAll(".cv-idiom-print-chapter").length,
+        chapters:panel.querySelectorAll(".cv-idiom-inline-chapter").length,
+        outerFlows:panel.querySelectorAll(".cv-idiom-continuous").length,
+        columnBreaks:[...panel.querySelectorAll(".cv-idiom-force-column")].map(e=>getComputedStyle(e).breakBefore),
+        fill:[...panel.querySelectorAll(".cv-idiom-print-columns")].map(e=>getComputedStyle(e).columnFill),
         headings:panel.querySelectorAll(".cv-idiom-heading-keep").length,
         columns:[...panel.querySelectorAll(".cv-idiom-print-columns")].map(e=>getComputedStyle(e).columnCount),
-        images:[...panel.querySelectorAll("img")].map(i=>({loaded:i.complete&&i.naturalWidth>0,width:i.getBoundingClientRect().width,blend:getComputedStyle(i).mixBlendMode,background:getComputedStyle(i).backgroundColor})),
+        images:[...panel.querySelectorAll("img")].map(i=>({loaded:i.complete&&i.naturalWidth>0,width:i.getBoundingClientRect().width,hidden:getComputedStyle(i.closest(".entry-illustration")).display==="none",blend:getComputedStyle(i).mixBlendMode,background:getComputedStyle(i).backgroundColor})),
         wordBlend:getComputedStyle(document.querySelector("#word-unchanged img")).mixBlendMode,
         overflow:after.filter(e=>e.scrollWidth>e.clientWidth+2).map(e=>e.id),
         refs:panel.querySelectorAll(".idiom-ref").length,
@@ -49,13 +55,24 @@ try {
     },dimensions);
     assert.equal(result.count,36); assert.ok(result.sameNodes&&result.sameContent&&result.otherUnchanged);
     assert.equal(result.chapters,2); assert.equal(result.headings,6);
-    assert.deepEqual(result.columns,["2","2"]);
-    assert.equal(result.images.length,12); assert.ok(result.images.every(i=>i.loaded&&i.width<=12*96/25.4+1));
-    assert.ok(result.images.every(i=>i.blend==="multiply"&&i.background==="rgba(0, 0, 0, 0)"));
+    assert.equal(result.outerFlows,1); assert.deepEqual(result.columnBreaks,["column"]);
+    assert.deepEqual(result.columns,["2"]); assert.deepEqual(result.fill,["auto"]);
+    assert.equal(result.images.length,12); assert.ok(result.images.every(i=>i.loaded&&i.hidden&&i.width===0));
     assert.equal(result.wordBlend,"normal");
     assert.deepEqual(result.overflow,[]);assert.equal(result.refs,36);assert.ok(result.synonymHidden&&result.antonymVisible&&result.memoStyles);assert.equal(result.svg,45);
     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
     assert.ok(pdf.subarray(0,4).toString()==="%PDF");
+    // Physical print output (not just DOM): each item and its distinctive
+    // memo end occur on the same page, all 36 markers survive exactly once.
+    const temp=mkdtempSync(path.join(tmpdir(),"idiom-column-"));
+    try {
+      const file=path.join(temp,"proof.pdf");writeFileSync(file,pdf);
+      const pages=execFileSync("pdftotext",["-layout",file,"-"],{encoding:"utf8"}).split("\f");
+      for(let n=1;n<=36;n++) {
+        const re=new RegExp(`ENTRY_${n}(?![0-9])`), end=new RegExp(`END_${n}(?![0-9])`);
+        const p=pages.filter(p=>re.test(p));assert.equal(p.length,1,`Missing/duplicate ${n}`);assert.ok(end.test(p[0]),`Split ${n}`);
+      }
+    } finally {rmSync(temp,{recursive:true,force:true});}
     if(process.env.IDIOM_TEST_OUTPUT){await mkdir(process.env.IDIOM_TEST_OUTPUT,{recursive:true});await writeFile(path.join(process.env.IDIOM_TEST_OUTPUT,`synthetic-${size}.pdf`),pdf);}
     await page.emulateMedia({media:"screen"});
     assert.ok(await page.evaluate(()=>[...document.querySelectorAll("#idiomList img,#word-unchanged img")].every(i=>getComputedStyle(i).mixBlendMode==="normal")));

@@ -43,3 +43,7 @@ python scripts/apply-print-memo.py input.pdf --anchors anchors.json --scan-accen
 12mm未満の余白でMEMOラベルを置けない、ネイティブ単語本文の確実なページ末尾に限り、毛虫・芽・てんとう虫・カタツムリなどの小型モチーフを配置できる。`accents/` の透過PNGは床線を描かず、`accent-manifest.json` で素材のSHA-256、画素寸法、物理幅・高さの上限と末尾stable IDを個別登録する。通常挿絵とは独立した割当。幅7mm・高さ2.8mm以下、右端1mm内側、既存フッター線中央に画像下端を合わせる。本文1.5mm以上の間隔を確保し、高さ1.8mm未満なら置かない。未登録、対象外ページ、確実な末尾がとれないページは無変更。同一素材を流用しない。
 
 `--scan-accents` は小型アクセント候補を報告する。`--accent-report` は通常MEMOの既存標準出力形式を維持しながら、配置したアクセントを別JSONで記録する。新規出力のみで元PDFを上書きしない。全51頁の実装後照合は通常MEMOとアクセントを区別して行う。
+
+### 熟語編（C案）の段末書き込み余白
+
+正式ネイティブA4を `scripts/scale-crossover-a4-to-b5.py` でJIS B5に縮小してから、`python scripts/apply-idiom-print-memo.py input-b5.pdf output-b5.pdf --anchors idiom-anchors.json --report report.json`。`anchors` は同一固定版の印刷番号→stable熟語ID。各段の実際の末尾番号とインク境界を独立測定し、12mm以上なら既存審査済みMEMO素材を重複させず、5mm以上12mm未満の短余白には既存6小アクセントを3物理頁以上離して必要時のみ再利用する。5mm未満は段末最終項目の底罫線のみ安全に同定・省略し、アクセントなし。各段の本文、段中罫線、中央罫、共通フッター罫を維持し、全頁の元文字座標・画像・ベクター・リンクと領域外画素を検証。元の単語編割当・画像ファイル・熟語データは上書きしない。

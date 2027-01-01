@@ -2877,24 +2877,25 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   display: none;
 }
 
-/* Crossover idiom booklet, approved compact A: dedicated native print only.
-   Preserve the shared renderer, original entries, notes, SVGs and visuals. */
+/* Crossover idiom booklet, approved C: dedicated native print only.
+   One continuous two-column flow, chapter starts in the next column. */
 @media print {
   .word-list#idiomList.print-idioms-compact { max-width: none; padding: 0; margin: 0; }
-  #idiomList.print-idioms-compact .cv-idiom-print-chapter {
-    break-before: page;
-    page-break-before: always;
-  }
-  #idiomList.print-idioms-compact .cv-idiom-print-chapter:first-child {
+  #idiomList.print-idioms-compact .cv-idiom-continuous {
     break-before: auto;
     page-break-before: auto;
   }
-  #idiomList.print-idioms-compact .cv-idiom-print-chapter > .chapter-divider {
-    min-height: 16mm; margin-bottom: 3mm; padding: 3.5mm 4mm 3.5mm 0;
+  #idiomList.print-idioms-compact .cv-idiom-inline-chapter {
+    min-height: 12mm; margin: 1.5mm 0; padding: 2mm 2mm 2mm 0;
+    grid-template-columns: 10mm minmax(0, 1fr); break-inside: avoid;
   }
+  #idiomList.print-idioms-compact .cv-idiom-inline-chapter .chapter-title { font-size: 12pt; line-height: 1.15; }
+  #idiomList.print-idioms-compact .cv-idiom-inline-chapter .chapter-subtitle { font-size: 8.5pt; }
+  #idiomList.print-idioms-compact .cv-idiom-inline-chapter .hierarchy-icon-chapter { width: 7mm; height: 7mm; padding: 1mm; }
+  #idiomList.print-idioms-compact .cv-idiom-force-column { break-before: column; }
   #idiomList.print-idioms-compact .cv-idiom-print-columns {
     column-count: 2; column-gap: 5.6mm; column-rule: .42pt solid #aab7c4;
-    column-fill: balance; overflow: visible;
+    column-fill: auto; overflow: visible;
   }
   #idiomList.print-idioms-compact .section-group {
     padding: 0; margin: 0; break-inside: auto; page-break-inside: auto;
@@ -2911,8 +2912,8 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     min-width: 0; break-inside: avoid; page-break-inside: avoid;
     border-bottom: .3pt solid #dce1e7;
   }
-  #idiomList.print-idioms-compact .idiom-entry[data-print-parity="even"] {
-    background: color-mix(in srgb, var(--chapter-color) 5%, white);
+  #idiomList.print-idioms-compact .idiom-entry {
+    background: white;
   }
   #idiomList.print-idioms-compact .idiom-entry > .entry-no {
     position: static; width: auto; min-height: 0; padding: .15mm 0;
@@ -2933,15 +2934,8 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   #idiomList.print-idioms-compact .idiom-sense { margin: 0; }
   #idiomList.print-idioms-compact .idiom-sense + .idiom-sense { margin-top: .35mm; }
   #idiomList.print-idioms-compact .idiom-sense .sense-line { margin: 0; font-size: 1rem; line-height: 1.35; }
-  #idiomList.print-idioms-compact .idiom-entry .entry-illustration {
-    float: right; width: 12mm; max-width: 22%; height: auto; aspect-ratio: auto;
-    margin: 0 0 1mm 1.5mm; break-inside: avoid; page-break-inside: avoid;
-  }
-  #idiomList.print-idioms-compact .idiom-entry .entry-illustration img {
-    width: 100%; max-height: 12mm; object-fit: contain; aspect-ratio: auto;
-    /* Blend the illustration's white matte into alternating print rows; source unchanged. */
-    background: transparent; mix-blend-mode: multiply;
-  }
+  /* Individual idiom pictures are retained in stored/reader data, not printed. */
+  #idiomList.print-idioms-compact .idiom-entry .entry-illustration { display: none !important; }
   #idiomList.print-idioms-compact .entry-notes { margin: .4mm 0 0; }
   #idiomList.print-idioms-compact .entry-notes:not(:has(> .notes-block:not(.notes-synonym))) { margin: 0; }
   #idiomList.print-idioms-compact .entry-notes > .notes-block:not(.notes-synonym) ~ .notes-block:not(.notes-synonym) { margin-top: .45mm; }

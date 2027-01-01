@@ -20,6 +20,9 @@ on:
       - 'public/shared/idiom-references.js'
       - 'public/shared/word-index.js'
       - 'worker/test/compact-idiom-print.browser.mjs'
+      - 'scripts/apply-idiom-print-memo.py'
+      - 'scripts/test-apply-idiom-print-memo.py'
+      - 'public/assets/print-memo/**'
       - '.github/workflows/print-pagination.yml'
   workflow_dispatch: {}
 permissions:
@@ -44,4 +47,9 @@ jobs:
       - run: command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - run: node .github/tests/print-label-keep.browser.mjs
       - run: node worker/test/compact-idiom-print.browser.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pymupdf==1.26.6 pillow
+      - run: python scripts/test-apply-idiom-print-memo.py
       - run: node .github/tests/idiom-relations.browser.mjs
