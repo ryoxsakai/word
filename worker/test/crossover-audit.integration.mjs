@@ -807,6 +807,110 @@ try {
   assert.ok(replaceResult.phrase_after_rows.some(x=>x.id===replacePhrase&&x.sentence==="fixture improved collocation"));
   assert.ok((await editorialEntry()).phrases.some(x=>x.id===legacyPhrase&&x.sentence==="fixture legacy cloze"));
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM crossover_audit_guard").first()).n,0);
+  // Order only: a full permutation of existing IDs, including a legacy
+  // phrase answer; a non-phrase example must remain in its original slot.
+  await db.exec("INSERT INTO examples(word_id,sentence,translation,type,answer,sort_order) VALUES('editorial-test','fixture example','example translation','example','example answer',0)");
+  edWord=await editorialEntry();
+  const fullExamples=()=>db.prepare("SELECT id,sentence,translation,type,answer,sort_order FROM examples WHERE word_id='editorial-test' ORDER BY sort_order,id").all().then(x=>x.results);
+  const orderBefore=await fullExamples();
+  const phraseIds=orderBefore.filter(x=>x.type==="phrase").map(x=>x.id);
+  const desired=[...phraseIds].reverse();
+  const orderEdit={word_id:"editorial-test",expected_revision:edWord.content_revision,mode:"shared_editorial",
+    reason:"synthetic importance order",evidence:{kind:"editorial_review",source:"PHRASES.md",finding:"put primary pattern first"},
+    patches:[],phrase_order:desired};
+  const {evidence:ignoredEvidence,...withoutEvidence}=orderEdit;
+  await fail("preview_crossover_content_change",{...withoutEvidence,mode:"current_only"},/Shared|Phrase operations/);
+  await fail("preview_crossover_content_change",{...orderEdit,phrase_order:phraseIds},/No change/);
+  await fail("preview_crossover_content_change",{...orderEdit,phrase_order:desired.slice(1)},/exact permutation/);
+  await fail("preview_crossover_content_change",{...orderEdit,phrase_order:[...desired.slice(1),desired[1]]},/exact permutation/);
+  await fail("preview_crossover_content_change",{...orderEdit,phrase_order:[...desired.slice(1),oldPhrase]},/exact permutation/);
+  await fail("preview_crossover_content_change",{...orderEdit,phrase_order:[...desired.slice(1),orderBefore.find(x=>x.type!=="phrase").id]},/exact permutation/);
+  await fail("preview_crossover_content_change",{...orderEdit,patches:[{scope:"word",field:"notes",value:"not allowed"}]},/independent order-only/);
+  await fail("preview_crossover_content_change",{...orderEdit,phrase_changes:[{operation:"remove",row_id:keepPhrase}]},/independent order-only/);
+  const logCountBeforeOrder=await countLogs();
+  const orderPreview=ok(await rpc("preview_crossover_content_change",orderEdit,read));
+  assert.equal(await countLogs(),logCountBeforeOrder);
+  assert.deepEqual(orderPreview.phrase_order.before_ids,phraseIds);
+  assert.deepEqual(orderPreview.phrase_order.after_ids,desired);
+  assert.deepEqual(orderPreview.phrase_order.before_rows,orderBefore);
+  const orderApply={...orderEdit,proposal_hash:orderPreview.proposal_hash,confirm:true,confirm_shared:true};
+  assert.equal((await rpc("apply_crossover_content_change",orderApply,read)).status,403);
+  await fail("apply_crossover_content_change",{...orderApply,confirm:false},/confirmation/);
+  await fail("apply_crossover_content_change",{...orderApply,confirm_shared:false},/confirmation/);
+  await fail("apply_crossover_content_change",orderApply,/hash conflict/,token("vocab:read vocab:write","other-client"));
+  const otherOrder=[...desired.slice(1),desired[0]];
+  await fail("apply_crossover_content_change",{...orderApply,phrase_order:otherOrder},/hash conflict/);
+  // Any intervening write, including an ABA to an unmoved row, invalidates
+  // the revision inside the transaction.
+  const orderRaceDb=new Proxy(db,{get(target,key){if(key==="batch")return async statements=>{
+    await db.prepare("UPDATE examples SET translation='raced' WHERE id=?").bind(keepPhrase).run();
+    await db.prepare("UPDATE examples SET translation='keep phrase' WHERE id=?").bind(keepPhrase).run();
+    return db.batch(statements);
+  };const v=target[key];return typeof v==="function"?v.bind(target):v;}});
+  const orderRace=await rpc("apply_crossover_content_change",orderApply,write,"/mcp",{...env,DB:orderRaceDb});
+  assert.equal(orderRace.body.result.isError,true);
+  assert.match(orderRace.body.result.content[0].text,/conflict/i);
+  assert.deepEqual(await fullExamples(),orderBefore);
+  assert.equal(await countLogs(),logCountBeforeOrder);
+  orderEdit.expected_revision=(await editorialEntry()).content_revision;
+  const refreshedOrder=ok(await rpc("preview_crossover_content_change",orderEdit,read));
+  const confirmedOrder={...orderEdit,proposal_hash:refreshedOrder.proposal_hash,confirm:true,confirm_shared:true};
+  await db.exec("CREATE TRIGGER fail_order_log BEFORE INSERT ON mcp_audit_log BEGIN SELECT RAISE(ABORT,'order rollback'); END;");
+  const failedOrder=await rpc("apply_crossover_content_change",confirmedOrder,write);
+  assert.equal(failedOrder.body.result.isError,true);
+  assert.deepEqual(await fullExamples(),orderBefore);
+  assert.equal(await countLogs(),logCountBeforeOrder);
+  await db.exec("DROP TRIGGER fail_order_log");
+  await publish();
+  const savedOrder=ok(await trackedRpc("apply_crossover_content_change",confirmedOrder));
+  const afterOrder=await fullExamples();
+  assert.deepEqual(afterOrder,savedOrder.phrase_order.after_rows);
+  assert.deepEqual(afterOrder,savedOrder.phrase_after_rows);
+  assert.deepEqual(afterOrder.filter(x=>x.type==="phrase").map(x=>x.id),desired);
+  const contentWithoutOrder=rows=>rows.map(({sort_order,...x})=>x).sort((a,b)=>a.id-b.id);
+  assert.deepEqual(contentWithoutOrder(afterOrder),contentWithoutOrder(orderBefore));
+  assert.equal(afterOrder.findIndex(x=>x.type!=="phrase"),orderBefore.findIndex(x=>x.type!=="phrase"));
+  assert.deepEqual(afterOrder.find(x=>x.type!=="phrase"),orderBefore.find(x=>x.type!=="phrase"));
+  assert.deepEqual(await editorialMemberships(),editorialMemberSnapshot);
+  assert.equal((await db.prepare("SELECT pronunciation,audio_url FROM words WHERE id='editorial-test'").first()).audio_url,"/keep-audio");
+  assert.equal((await db.prepare("SELECT is_stale FROM word_audio WHERE word_id='editorial-test'").first()).is_stale,0);
+  const orderHistory=ok(await rpc("list_crossover_content_history",{word_id:"editorial-test"})).changes[0];
+  assert.equal(orderHistory.change_id,savedOrder.change_id);
+  assert.deepEqual(orderHistory.phrase_order.before_rows,orderBefore);
+  assert.deepEqual(orderHistory.phrase_order.after_rows,afterOrder);
+  await fail("apply_crossover_content_change",confirmedOrder,/Revision conflict/);
+  const orderDirty=await dirty();
+  for(const m of editorialMemberSnapshot)assert.ok(orderDirty.some(d=>d.list_id===m.list_id&&d.kind==="word-section"));
+  const publishedOrder=await publish();
+  for(const m of editorialMemberSnapshot){
+    const key=JSON.stringify([m.list_id,"word-section",m.section_id===null?"none":String(m.section_id)]);
+    const data=await (await bucket.get(publishedOrder.files[key].key)).json();
+    const word=data.words.find(w=>w.id==="editorial-test");
+    assert.ok(word,m.list_id);
+    assert.deepEqual(word.examples.map(x=>({sentence:x.sentence,translation:x.translation,type:x.type,answer:x.answer,sort_order:x.sortOrder})),
+      afterOrder.map(({id,...x})=>x),m.list_id);
+  }
+  // Tied ranks are safely normalized only when all rows are phrases; a
+  // mixed tied rank that would move an actual example is rejected.
+  await db.exec(normalizeSql(`
+    INSERT INTO words(id,spelling) VALUES('order-ties','order-ties'),('order-mixed-ties','order-mixed-ties');
+    INSERT INTO list_items(list_id,word_id,no,section_id) VALUES
+      ('crossover-v3','order-ties',60,1),('crossover-v3','order-mixed-ties',61,1);
+    INSERT INTO examples(word_id,sentence,translation,type,sort_order) VALUES
+      ('order-ties','one','1','phrase',0),('order-ties','two','2','phrase',0),('order-ties','three','3','phrase',0),
+      ('order-mixed-ties','one','1','phrase',0),('order-mixed-ties','example','x','example',0),('order-mixed-ties','two','2','phrase',0);
+  `));
+  const tied=async word_id=>{const rev=(await db.prepare("SELECT revision FROM crossover_content_revisions WHERE word_id=?").bind(word_id).first()).revision;
+    const ids=(await db.prepare("SELECT id FROM examples WHERE word_id=? AND type='phrase' ORDER BY sort_order,id").bind(word_id).all()).results.map(x=>x.id).reverse();
+    return {...orderEdit,word_id,expected_revision:rev,phrase_order:ids};};
+  const tiedEdit=await tied("order-ties");
+  const tiedPreview=ok(await rpc("preview_crossover_content_change",tiedEdit));
+  const tiedSaved=ok(await rpc("apply_crossover_content_change",{...tiedEdit,proposal_hash:tiedPreview.proposal_hash,confirm:true,confirm_shared:true},write));
+  assert.deepEqual(tiedSaved.phrase_after_rows.map(x=>x.id),tiedEdit.phrase_order);
+  assert.deepEqual(tiedSaved.phrase_after_rows.map(x=>x.sort_order),[0,1,2]);
+  await fail("preview_crossover_content_change",await tied("order-mixed-ties"),/Ambiguous mixed example ranks/);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM crossover_audit_guard").first()).n,0);
+  console.log("Crossover phrase order: complete existing-ID permutation, mixed example and legacy answer preservation, rank tie handling, CAS/actor/confirmation/atomic rollback, all-edition publication and history passed");
   console.log("Crossover shared editorial: explicit mode, separate rationale, protected all-list membership, reference scan and race, field/phrase atomic rollback, stable row history and publication, no audio effects passed");
   console.log("Crossover shared objective: explicit mode+evidence+confirmation, exact membership and metadata CAS, no structural/style edits, rollback/replay, all-edition publication and audio cost protection passed");
   console.log("Crossover content audit: stable row ID, scope, explicit confirmation, actor/hash, ABA, race, history, publication, IPA hold and queue cost protection passed");

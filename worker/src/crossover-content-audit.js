@@ -55,6 +55,7 @@ const requiredArgs=["word_id","expected_revision","patches","reason"];
 const argsFields={word_id:text(200,1),expected_revision:revision,
   patches:{type:"array",minItems:0,maxItems:5,items:schemaPatch},
   phrase_changes:{type:"array",minItems:1,maxItems:5,items:phraseChangeSchema},
+  phrase_order:{type:"array",minItems:2,maxItems:40,uniqueItems:true,items:{type:"integer",minimum:1}},
   reason:text(300,1),mode:{type:"string",enum:[CURRENT_ONLY,SHARED_OBJECTIVE,SHARED_EDITORIAL]},
   evidence:evidenceSchema};
 function tool(name,description,properties,required,write=false) {
@@ -63,13 +64,13 @@ function tool(name,description,properties,required,write=false) {
     annotations:{readOnlyHint:!write,destructiveHint:false,openWorldHint:false}};
 }
 export const CROSSOVER_CONTENT_READ_TOOLS=[
-  tool("preview_crossover_content_change","現行Crossoverの既存1語・既存行IDを指定し、最大5項目の差分、影響単語帳のstable ID・掲載位置、音声保留、revision・proposal_hashを提示。既定は現行専用で共有語を拒否。共有語の客観訂正は mode=shared_objective と根拠、本人承認済み教材最適化は mode=shared_editorial と evidence.kind=editorial_review を明示。後者はIPA・見出し語削除・所属変更不可。既存欄の編集、または独立した phrase_changes（追加/削除/置換、既存ID・全列差分と参照安全性確認）を計5件以内でプレビュー。配列置換なし。本人承認前の書込なし。",argsFields,requiredArgs),
+  tool("preview_crossover_content_change","現行Crossoverの既存1語・既存行IDを指定し、最大5項目の差分、影響単語帳のstable ID・掲載位置、音声保留、revision・proposal_hashを提示。既定は現行専用で共有語を拒否。共有語の客観訂正は mode=shared_objective と根拠、本人承認済み教材最適化は mode=shared_editorial と evidence.kind=editorial_review を明示。後者はIPA・見出し語削除・所属変更不可。既存欄の編集、または独立した phrase_changes（追加/削除/置換、既存ID・全列差分と参照安全性確認）を計5件以内でプレビュー。順序だけの変更は mode=shared_editorial、patches=[]、全既存type=phrase行のIDを希望順に並べた phrase_order（2〜40行、他変更との併用不可）を指定。行ID・英文・訳・type・answer・非フレーズ行を維持。配列データ置換なし。本人承認前の書込なし。",argsFields,requiredArgs),
   tool("list_crossover_content_history","指定単語の専用差分変更履歴（変更前後値・stable ID・revision・影響単語帳・音声保留）を取得。",{
     word_id:argsFields.word_id,before_change_id:{type:"integer",minimum:1},limit:{type:"integer",minimum:1,maximum:20}
   },["word_id"])
 ];
 export const CROSSOVER_CONTENT_WRITE_TOOLS=[
-  tool("apply_crossover_content_change","本人承認範囲の差分のみ、プレビューと同一の引数・proposal_hash・confirm=trueで既存1語に保存。共有編集は mode=shared_objective または shared_editorial、evidence、confirm_shared=true が必須。教材編集は明示差分と参照保護付き、IPA・所属変更・見出し語削除不可。影響単語帳・旧値・revisionの競合や再送は拒否。音声生成・外部APIを呼ばない。主IPAは旧音声を非表示・自動再生成を保留。履歴・再取得確認付き。",{
+  tool("apply_crossover_content_change","本人承認範囲の差分のみ、プレビューと同一の引数・proposal_hash・confirm=trueで既存1語に保存。共有編集は mode=shared_objective または shared_editorial、evidence、confirm_shared=true が必須。教材編集は明示差分と参照保護付き、IPA・所属変更・見出し語削除不可。phrase_orderはプレビュー済みの全既存フレーズ行IDの順列のみを変更し、履歴に前後の行を記録。影響単語帳・旧値・revisionの競合や再送は拒否。音声生成・外部APIを呼ばない。主IPAは旧音声を非表示・自動再生成を保留。履歴・再取得確認付き。",{
     ...argsFields,proposal_hash:text(64,64),confirm:bool,confirm_shared:bool
   },[...requiredArgs,"proposal_hash","confirm"],true)
 ];
@@ -170,6 +171,32 @@ function buildPhrasePlan(row,args){
   // A phrase row may not simultaneously be edited via the field-patch path.
   for(const patch of args.patches)if(patch.scope==="phrase"&&seen.has(patch.row_id))throw Error("Phrase row cannot have both field and phrase operations");
   return plan;
+}
+// A reorder is a permutation of existing phrase rows, never a replacement
+// of their IDs/content. Non-phrase rows remain in the same ordered slots.
+function buildPhraseOrder(row, order){
+  const before=row.phrases;
+  const phrases=before.filter(p=>p.type==="phrase");
+  const byId=new Map(phrases.map(p=>[p.id,p]));
+  if(order.length!==phrases.length||new Set(order).size!==order.length||order.some(id=>!byId.has(id)))
+    throw Error("Phrase order must be an exact permutation of all existing phrase row IDs");
+  if(order.every((id,i)=>id===phrases[i].id))throw Error("No change in phrase order");
+  if(before.some(p=>!Number.isSafeInteger(p.sort_order)))throw Error("Phrase sort order out of bounds");
+  let next=0;
+  const expected=before.map(p=>p.type==="phrase"?order[next++]:p.id);
+  next=0;
+  let after=before.map(p=>p.type==="phrase"?{...byId.get(order[next++]),sort_order:p.sort_order}:{...p});
+  const sorted=rows=>[...rows].sort((a,b)=>a.sort_order-b.sort_order||a.id-b.id);
+  const matches=rows=>sorted(rows).every((p,i)=>p.id===expected[i]);
+  // Tied old ranks can prevent a permutation. If every row is a phrase,
+  // assigning contiguous phrase ranks is safe. Never move non-phrase rows
+  // or silently alter their rank to resolve ambiguous legacy interleaving.
+  if(!matches(after)){
+    if(phrases.length!==before.length)throw Error("Ambiguous mixed example ranks; separate preservation review required");
+    after=order.map((id,i)=>({...byId.get(id),sort_order:i}));
+  }
+  return {before_ids:phrases.map(p=>p.id),after_ids:[...order],
+    before_rows:before,after_rows:sorted(after)};
 }
 // Only rendered references are protected from changing destination. Plain text,
 // duplicate declarations in an independent idiom mode or other word, and a
@@ -295,8 +322,11 @@ async function proposal(db,args,auth){
   const row=await current(db,args.word_id);
   const {mode,evidence}=correctionMode(row,args);
   if(row.revision!==args.expected_revision)throw Error("Revision conflict; audit the word again");
-  if(own(args,"phrase_changes")&&mode!==SHARED_EDITORIAL)throw Error("Phrase operations require mode=shared_editorial");
-  if(args.patches.length+(args.phrase_changes?.length??0)<1||args.patches.length+(args.phrase_changes?.length??0)>5)throw Error("Provide 1–5 total field patches and phrase operations");
+  const reorder=own(args,"phrase_order");
+  if((own(args,"phrase_changes")||reorder)&&mode!==SHARED_EDITORIAL)throw Error("Phrase operations require mode=shared_editorial");
+  if(reorder&&(args.patches.length||own(args,"phrase_changes")))throw Error("Phrase order is an independent order-only operation; no other changes");
+  if(!reorder&&(args.patches.length+(args.phrase_changes?.length??0)<1||args.patches.length+(args.phrase_changes?.length??0)>5))throw Error("Provide 1–5 total field patches and phrase operations");
+  const phraseOrder=reorder?buildPhraseOrder(row,args.phrase_order):null;
   const phrasePlan=mode===SHARED_EDITORIAL?buildPhrasePlan(row,args):[];
   const diffs=[],seen=new Set();
   for(const patch of args.patches){
@@ -347,7 +377,8 @@ async function proposal(db,args,auth){
   const phrase_reference_review=phrasePlan.length?await editorialPhraseReferenceReview(db,row,phrasePlan):null;
   const payload={list_id:LIST_ID,word_id:row.id,spelling:row.spelling,before_revision:row.revision,
     mode,evidence,affected_notebooks:row.memberships,diffs,reason:args.reason.trim(),audio,alias_review,
-    ...(mode===SHARED_EDITORIAL?{phrase_changes:phrasePlan,phrase_reference_review}:{})};
+    ...(mode===SHARED_EDITORIAL?{phrase_changes:phrasePlan,phrase_reference_review}:{}),
+    ...(phraseOrder?{phrase_order:phraseOrder}:{})};
   return {...payload,proposal_hash:await hash({...payload,actor:auth.actor})};
 }
 const guardSql="INSERT INTO crossover_audit_guard(id,valid) VALUES (?, CASE WHEN changes()=1 THEN 1 ELSE 0 END)";
@@ -406,6 +437,26 @@ async function apply(db,args,auth){
     else statements.push(db.prepare("UPDATE examples SET sentence=?,translation=? WHERE word_id=? AND id=? AND sentence IS ? AND translation IS ? AND type IS ? AND answer IS ? AND sort_order IS ?").bind(c.after.sentence,c.after.translation,p.word_id,c.row_id,c.before.sentence,c.before.translation,c.before.type,c.before.answer,c.before.sort_order));
     addGuard(id=>db.prepare(guardSql).bind(id));
   }
+  if(p.phrase_order){
+    const beforeById=new Map(p.phrase_order.before_rows.map(r=>[r.id,r]));
+    for(const after of p.phrase_order.after_rows){
+      const before=beforeById.get(after.id);
+      if(before.sort_order===after.sort_order)continue;
+      statements.push(db.prepare("UPDATE examples SET sort_order=? WHERE word_id=? AND id=? AND sentence IS ? AND translation IS ? AND type IS ? AND answer IS ? AND sort_order IS ?")
+        .bind(after.sort_order,p.word_id,before.id,before.sentence,before.translation,before.type,before.answer,before.sort_order));
+      addGuard(id=>db.prepare(guardSql).bind(id));
+    }
+    // Verify the entire set, including unchanged and non-phrase rows, inside
+    // the same transaction before writing the audit log.
+    addGuard(id=>db.prepare(`INSERT INTO crossover_audit_guard(id,valid) VALUES (?,CASE WHEN
+      (SELECT COUNT(*) FROM examples WHERE word_id=?)=?
+      AND NOT EXISTS(SELECT 1 FROM examples x WHERE x.word_id=? AND NOT EXISTS(
+        SELECT 1 FROM json_each(?) j WHERE
+        x.id IS json_extract(j.value,'$.id') AND x.sentence IS json_extract(j.value,'$.sentence')
+        AND x.translation IS json_extract(j.value,'$.translation') AND x.type IS json_extract(j.value,'$.type')
+        AND x.answer IS json_extract(j.value,'$.answer') AND x.sort_order IS json_extract(j.value,'$.sort_order')
+      )) THEN 1 ELSE 0 END)`).bind(id,p.word_id,p.phrase_order.after_rows.length,p.word_id,JSON.stringify(p.phrase_order.after_rows)));
+  }
   if(p.audio)addGuard(id=>db.prepare(`INSERT INTO crossover_audit_guard(id,valid) VALUES (?,CASE WHEN
     EXISTS(SELECT 1 FROM crossover_audio_holds WHERE word_id=?)
     AND NOT EXISTS(SELECT 1 FROM word_audio_jobs WHERE word_id=? AND variant_key='primary')
@@ -413,7 +464,7 @@ async function apply(db,args,auth){
     AND EXISTS(SELECT 1 FROM words WHERE id=? AND audio_url IS NULL)
     THEN 1 ELSE 0 END)`).bind(id,p.word_id,p.word_id,p.word_id,p.word_id));
   const logIndex=statements.length;
-  const phraseHistory=p.phrase_changes?.length?`,'$.phrase_after_rows',json((SELECT json_group_array(json_object('id',x.id,'sentence',x.sentence,'translation',x.translation,'type',x.type,'answer',x.answer,'sort_order',x.sort_order)) FROM (SELECT * FROM examples WHERE word_id=? ORDER BY sort_order,id) x))`:"";
+  const phraseHistory=(p.phrase_changes?.length||p.phrase_order)?`,'$.phrase_after_rows',json((SELECT json_group_array(json_object('id',x.id,'sentence',x.sentence,'translation',x.translation,'type',x.type,'answer',x.answer,'sort_order',x.sort_order)) FROM (SELECT * FROM examples WHERE word_id=? ORDER BY sort_order,id) x))`:"";
   statements.push(db.prepare(`INSERT INTO mcp_audit_log(actor,action,target_type,target_id,details)
     VALUES (?,?,'word',?,json_set(?,'$.after_revision',(SELECT revision FROM crossover_content_revisions WHERE word_id=?)${phraseHistory}))`)
     .bind(auth.actor,ACTION,p.word_id,JSON.stringify(p),p.word_id,...(phraseHistory?[p.word_id]:[])));
@@ -432,10 +483,13 @@ async function apply(db,args,auth){
       p.phrase_changes.some(c=>c.operation==="remove"?saved.phrases.some(q=>q.id===c.row_id):
         !saved.phrases.some(q=>(c.operation==="add"||q.id===c.row_id)&&q.sentence===c.after.sentence&&q.translation===c.after.translation&&q.type===c.after.type&&q.answer===c.after.answer&&q.sort_order===c.after.sort_order))
     ))||
+    (p.phrase_order&&(JSON.stringify(saved.phrases)!==JSON.stringify(p.phrase_order.after_rows)||
+      JSON.stringify(saved.phrases)!==JSON.stringify(history.phrase_after_rows)))||
     (p.audio&&(!saved.audio_held||saved.audio_job!==null||saved.audio_current||saved.audio_url!==null)))throw Error("Word changed again after commit; reconcile via history before retrying");
   return {updated:true,word_id:p.word_id,change_id,revision:saved.revision,
     before_revision:p.before_revision,mode:p.mode,evidence:p.evidence,diffs:p.diffs,affected_notebooks:p.affected_notebooks,audio:p.audio,alias_review:p.alias_review,
-    ...(p.mode===SHARED_EDITORIAL?{phrase_changes:p.phrase_changes,phrase_reference_review:p.phrase_reference_review,phrase_after_rows:history.phrase_after_rows??null}:{})};
+    ...(p.mode===SHARED_EDITORIAL?{phrase_changes:p.phrase_changes,phrase_reference_review:p.phrase_reference_review,phrase_after_rows:history.phrase_after_rows??null}:{}),
+    ...(p.phrase_order?{phrase_order:p.phrase_order}:{})};
 }
 async function listHistory(db,args){
   const limit=args.limit??10;
