@@ -10,11 +10,15 @@ import { MCP_READ_SCOPE,MCP_WRITE_SCOPE } from '../src/mcp-oauth.js';
 const sql=new DatabaseSync(':memory:');
 sql.exec(`PRAGMA foreign_keys=ON;
 CREATE TABLE lists(id TEXT PRIMARY KEY); CREATE TABLE words(id TEXT PRIMARY KEY);
-CREATE TABLE list_items(list_id TEXT,word_id TEXT);
+CREATE TABLE list_items(list_id TEXT,word_id TEXT,section_id INTEGER);
 INSERT INTO lists VALUES('crossover-v3'),('other');
 `);
 for(const f of ['0037_independent_idioms.sql','0044_idiom_group_hierarchy.sql','0048_idiom_editor_fields.sql','0051_idiom_mcp_revision.sql','0055_idiom_labels.sql','0014_mcp_audit_log.sql','0065_crossover_idiom_selection_draft.sql'])sql.exec(readFileSync(new URL('../migrations/'+f,import.meta.url),'utf8'));
 sql.exec("ALTER TABLE idiom_sections ADD COLUMN display_number INTEGER; ALTER TABLE idioms ADD COLUMN alternate_forms TEXT NOT NULL DEFAULT '[]'; CREATE TABLE idiom_illustrations(idiom_id TEXT PRIMARY KEY,job_id TEXT NOT NULL); CREATE TABLE viewer_snapshot_dirty(list_id TEXT,kind TEXT,section_key TEXT,revision TEXT,PRIMARY KEY(list_id,kind,section_key));");
+// Include the production idiom mutation journal triggers, not just the
+// journal table, to exercise the real ordering/dirty-snapshot path.
+const snapshotMigration=readFileSync(new URL('../migrations/0057_viewer_snapshot_journal.sql',import.meta.url),'utf8');
+for(const t of snapshotMigration.matchAll(/CREATE TRIGGER viewer_snapshot_(?:idiom_sections|idioms|idiom_senses|idiom_word_refs)_(?:insert|update|delete)[\s\S]*?END;/g))sql.exec(t[0]);
 sql.exec(readFileSync(new URL('../migrations/0066_crossover_idiom_reorganization.sql',import.meta.url),'utf8'));
 const LIST='crossover-v3';
 const addSection=sql.prepare("INSERT INTO idiom_sections(list_id,section_key,subtitle,chapter_key,chapter_subtitle,chapter_order,sort_order,group_key,group_subtitle,group_order,display_number,labels)VALUES(?,?,?,?,?,?,?,?,?,?,?,?)");
@@ -71,6 +75,7 @@ for(const s of ['other-sec'])addSection.run('other',s,'Other','other-ch','Other'
 addEntry.run('other-id','other','other','other-sec',1,0,'','','','[]','[]',null,'2000-01-01');addSense.run('other-sense','other-id','other meaning',0);
 sql.prepare("INSERT INTO crossover_idiom_selection_draft(owner_key,revision,decisions_json,updated_at,shared_revision,shared_json,shared_at)VALUES(?,?,?,?,?,?,?)").run('crossover-owner',373,JSON.stringify(share),'2000-01-01',373,JSON.stringify(share),'2000-01-01');
 sql.prepare('UPDATE idiom_mcp_revision SET revision=? WHERE id=1').run(plan.expected_revision);
+sql.exec('DELETE FROM viewer_snapshot_dirty');
 let injectBefore=null,failAt=-1;
 const db={prepare(q){let args=[];return {bind(...x){args=x;return this},async first(){return sql.prepare(q).get(...args)||null},async all(){return{results:sql.prepare(q).all(...args)}},async run(){return{meta:{changes:Number(sql.prepare(q).run(...args).changes)}}}}},async batch(stmts){
  if(injectBefore){const f=injectBefore;injectBefore=null;f();}
@@ -105,6 +110,7 @@ if(process.env.IDIOM_REORG_D1==='1'){
    const result=await run(APP,{plan,preview_hash:preview.preview_hash,confirm:'APPLY_CROSSOVER_IDIOM_500'},d1,auth);
    assert(result.ok,JSON.stringify(result.verification));
    assert.equal((await d1.prepare('SELECT count(*) n FROM crossover_idiom_relations').first()).n,44);
+   assert.equal((await d1.prepare("SELECT count(*) n FROM viewer_snapshot_dirty WHERE list_id='crossover-v3' AND kind='idiom-index'").first()).n,1);
    const restore=await run(ROLL,{history_id:result.history_id,expected_revision:result.applied_revision,confirm:'ROLLBACK_CROSSOVER_IDIOM_500'},d1,auth);
    assert(restore.ok,JSON.stringify(restore));
    console.log('Real D1 / workerd 1657 source, 1201→500, read-only preview, atomic apply, exact rollback verified');
@@ -132,6 +138,8 @@ const applied=await write(APP,args);assert.equal(applied.ok,true,JSON.stringify(
 console.log('apply result',JSON.stringify(applied.verification),'revision',applied.applied_revision);
 assert.equal(sql.prepare("SELECT count(*) n FROM idioms WHERE list_id='other'").get().n,1);
 assert.equal(sql.prepare('SELECT count(*) n FROM crossover_idiom_relations').get().n,44);
+assert.equal(sql.prepare("SELECT count(*) n FROM viewer_snapshot_dirty WHERE list_id='crossover-v3' AND kind='idiom-index'").get().n,1);
+for(const sec of plan.sections)assert(sql.prepare("SELECT 1 FROM viewer_snapshot_dirty WHERE list_id=? AND kind='idiom-section' AND section_key=?").get(LIST,sec.section_key));
 assert.equal(sql.prepare('SELECT count(*) n FROM crossover_idiom_reorganization_history').get().n,1);
 const index=await readIdiomIndex(db,LIST);assert.equal(index.entries.length,1657);assert.equal(index.entries.filter(e=>!e.hidden).length,500);
 const typed=index.entries.flatMap(e=>e.selectionRelations||[]);assert.equal(typed.length,44);assert.equal(typed.filter(x=>x.kind==='antonym'&&x.direction==='outbound').length,14);
