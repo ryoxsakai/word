@@ -5,10 +5,12 @@ import { BADGE_GLYPHS } from './vector-badge-glyphs.js';
 const NS = 'http://www.w3.org/2000/svg';
 const NOTE_LABELS = Object.freeze({ 派生語:'派', 不規則:'活', 語源:'源', 類義語:'類', 同義語:'類', 対義語:'対', 関連語:'関', メモ:'メ' });
 const ATTR = 'data-vector-badge-version';
-const BADGE_VERSION = '4';
+const BADGE_VERSION = '5';
 const SENSE_VERSION_ATTR = 'data-vector-sense-number-version';
-const SENSE_VERSION = '2';
+const SENSE_VERSION = '3';
 const round = n => Number(n.toFixed(3));
+// AWL sublists are compact labels even when an older cached HTML has a space.
+const compactBadgeLabel = label => label.replace(/^AWL\s+(\d+)$/u, 'AWL$1');
 function node(doc, name, attrs = {}) {
   const el = doc.createElementNS(NS, name);
   for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, String(value));
@@ -31,6 +33,7 @@ function layout(label) {
   return paths.length ? { paths, xMin, yMin, xMax, yMax } : null;
 }
 export function badgeSvg(label, { square = false, outline = false, memo = false, dashed = false, pill = false, doc = document } = {}) {
+  label = compactBadgeLabel(label);
   const glyphs = outline || memo ? null : layout(label);
   if (!outline && !memo && !glyphs) return null;
   // Header badges share identical outer height; width follows the actual ink
@@ -67,7 +70,7 @@ export function vectorizeBadges(root) {
   if (!root) return;
   const needsUpgrade = `:not([${ATTR}="${BADGE_VERSION}"]):not([${ATTR}="fallback"])`;
   root.querySelectorAll([".pos-badge", ".notes-label", ".learning-badge", ".caution-badge"].map(s => s + needsUpgrade).join(", ")).forEach(badge => {
-    const full = badge.getAttribute('aria-label') || badge.textContent.trim();
+    const full = compactBadgeLabel(badge.getAttribute('aria-label') || badge.textContent.trim());
     if (!full) return;
     const note = badge.classList.contains('notes-label');
     const label = note ? NOTE_LABELS[full] || full : full;
@@ -86,7 +89,7 @@ export function vectorizeBadges(root) {
     }
     badge.setAttribute('aria-label', full);
     badge.setAttribute('role', 'img');
-    if (!badge.title) badge.title = full;
+    if (!badge.title || /^AWL\s+\d+$/u.test(badge.title)) badge.title = full;
     badge.setAttribute(ATTR, BADGE_VERSION);
     badge.classList.add('vector-badge');
     badge.classList.toggle('vector-note-badge', note && square);

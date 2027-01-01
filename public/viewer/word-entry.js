@@ -206,7 +206,7 @@ function renderExampleHtml(ex) {
   const hasAwlTag = Object.prototype.hasOwnProperty.call(w.tags || {}, "awl");
   const awlSublist = String(w.tags?.awl || "").trim();
   const awlBadge = hasAwlTag
-    ? `<span class="learning-badge badge-awl" title="Academic Word List${awlSublist ? ` Sublist ${escapeHtml(awlSublist)}` : ""}">AWL${awlSublist ? ` ${escapeHtml(awlSublist)}` : ""}</span>`
+    ? `<span class="learning-badge badge-awl" title="Academic Word List${awlSublist ? ` Sublist ${escapeHtml(awlSublist)}` : ""}">AWL${escapeHtml(awlSublist)}</span>`
     : "";
   const generatedAudioUrl = w.generatedAudio?.url || "";
   const illustrationHtml = renderWordIllustration(w, origin);
