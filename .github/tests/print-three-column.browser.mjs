@@ -175,9 +175,13 @@ try {
         const width=e.getBoundingClientRect().width;
         const number=e.querySelector('.entry-no');
         const head=e.querySelector('.headword'),pron=e.querySelector('.entry-head > .pron'),header=head.parentElement;
+        const probe=node=>{const marker=document.createElement('span');marker.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline;';node.prepend(marker);return marker;};
+        const nMarker=probe(number.querySelector('.cv-print-number-text')),hMarker=probe(head);
+        const baselineDelta=Math.abs(nMarker.getBoundingClientRect().bottom-hMarker.getBoundingClientRect().bottom);
+        nMarker.remove();hMarker.remove();
         const headBox=head.getBoundingClientRect(),pronBox=pron?.getBoundingClientRect();
         const ipa=pron?{gap:pronBox.top-headBox.bottom,left:pronBox.left-headBox.left,fontRem:parseFloat(getComputedStyle(pron).fontSize)/parseFloat(getComputedStyle(document.documentElement).fontSize),rowGap:parseFloat(getComputedStyle(header).rowGap),overflow:pron.scrollWidth>pron.clientWidth+2}:null;
-        return {ipa,no:e.dataset.no,ratios:cols.map(c=>c.getBoundingClientRect().width/width),overflow:cols.some(c=>c.scrollWidth>c.clientWidth+2),numberOverflow:number.scrollWidth>number.clientWidth+1,parity:e.dataset.printParity,badgeCount:[...e.querySelectorAll('.cv-print-badges .vector-pill-badge')].filter(b=>b.getClientRects().length).length,auxCount:e.querySelectorAll('.cv-print-badges :is(.badge-cefr,.badge-awl)').length};
+        return {ipa,baselineDelta,no:e.dataset.no,ratios:cols.map(c=>c.getBoundingClientRect().width/width),overflow:cols.some(c=>c.scrollWidth>c.clientWidth+2),numberOverflow:number.scrollWidth>number.clientWidth+1,parity:e.dataset.printParity,badgeCount:[...e.querySelectorAll('.cv-print-badges .vector-pill-badge')].filter(b=>b.getClientRects().length).length,auxCount:e.querySelectorAll('.cv-print-badges :is(.badge-cefr,.badge-awl)').length};
       });
       return {controlProof,before,after,rows,memos,beforeMarkup,afterMarkup:root.querySelector('.notes-memo .notes-content')?.innerHTML,
         badges:root.querySelectorAll('.vector-badge svg [data-badge-outlines]').length,
@@ -200,6 +204,7 @@ try {
       assert.deepEqual(row.ratios.map(x=>Math.round(x*100)),[30,30,40]);
       assert.equal(row.overflow,false,'no column overflow '+row.no);
       assert.equal(row.numberOverflow,false,'no number clipping '+row.no);
+      assert.ok(row.baselineDelta<.5,'number and first headword baseline aligned '+row.no+' delta='+row.baselineDelta);
       assert.equal(row.parity,Number(row.no)%2?'odd':'even');
       assert.equal(row.badgeCount,4);
       assert.equal(row.auxCount,2,'underlying hidden CEFR/AWL labels preserved');
