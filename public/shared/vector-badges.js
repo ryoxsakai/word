@@ -5,7 +5,7 @@ import { BADGE_GLYPHS } from './vector-badge-glyphs.js';
 const NS = 'http://www.w3.org/2000/svg';
 const NOTE_LABELS = Object.freeze({ 派生語:'派', 不規則:'活', 語源:'源', 類義語:'類', 同義語:'類', 対義語:'対', 関連語:'関', メモ:'メ' });
 const ATTR = 'data-vector-badge-version';
-const BADGE_VERSION = '7';
+const BADGE_VERSION = '8';
 const SENSE_VERSION_ATTR = 'data-vector-sense-number-version';
 const SENSE_VERSION = '3';
 // Kosugi has no bold font face. An even, modest stroke thickens the original
@@ -48,8 +48,12 @@ export function badgeSvg(label, { square = false, outline = false, memo = false,
   if (!outline && !memo && !glyphs) return null;
   // Header badges share identical outer height; width follows the actual ink
   // plus generous space at both rounded ends, not the number of characters.
-  const inkScale = pill ? Math.min(1.2, 13.5 / (glyphs.yMax - glyphs.yMin + GLYPH_STROKE)) : 1;
-  const width = pill ? Math.max(48, Math.ceil((glyphs.xMax - glyphs.xMin + GLYPH_STROKE) * inkScale + 24))
+  const normalizedInkScale = pill ? Math.min(1.2, 13.5 / (glyphs.yMax - glyphs.yMin + GLYPH_STROKE)) : 1;
+  // Latin-only badges looked optically larger at identical measured ink height.
+  // Keep the Japanese reference height, pill footprint and center; reduce only
+  // the Latin/number outlines by 6.7% (13.5 -> 12.6 units).
+  const inkScale = pill && /^[A-Z0-9]+$/u.test(label) ? normalizedInkScale * (12.6 / 13.5) : normalizedInkScale;
+  const width = pill ? Math.max(48, Math.ceil((glyphs.xMax - glyphs.xMin + GLYPH_STROKE) * normalizedInkScale + 24))
     : square ? 24 : Math.max(24, [...label].length * 16 + 10);
   const svg = node(doc, 'svg', { viewBox: `0 0 ${width} 24`, 'aria-hidden': 'true', focusable: 'false' });
   svg.style.width = `${width / 16}em`; svg.style.height = '1.5em';

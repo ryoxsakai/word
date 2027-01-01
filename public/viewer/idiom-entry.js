@@ -1,6 +1,6 @@
 import { idiomAlternateForms } from '../shared/idiom-forms.js';
 import { renderIdiomPrepositions } from '../shared/idiom-prepositions.js';
-import { escapeHtml, renderMarkup, renderWordListMarkup, createMemoRenderer } from "../shared/markup.js";
+import { escapeHtml, renderMeaningMarkup, renderWordListMarkup, createMemoRenderer } from "../shared/markup.js";
 import { renderWordIllustration } from "../shared/illustrations.js";
 
 // Wrap balanced parentheses after preposition markup so the context outside them is retained.
@@ -50,7 +50,7 @@ export function renderIdiomEntry(item, origin, {resolve, renderNotes, edit = nul
     : renderIdiomHeading(item.phrase);
   const meaningHtml = (sense, index) => edit && !String(sense.meaning || "").trim()
     ? `<span class="sense-meaning edit-empty" data-edit="meanings.${index}.meaning">意味を入力</span>`
-    : `<span class="sense-meaning"${ed(`meanings.${index}.meaning`)}>${renderMarkup(sense.meaning, {resolve})}</span>`;
+    : `<span class="sense-meaning"${ed(`meanings.${index}.meaning`)}>${renderMeaningMarkup(sense.meaning, {resolve})}</span>`;
   return `<article class="entry idiom-entry${selected ? " is-edit-selected" : ""}${edit && item.hidden ? " is-hidden-idiom" : ""}" id="idiom-${escapeHtml(encodeURIComponent(item.key))}" data-idiom-no="${escapeHtml(item.no)}"${edit ? ` data-idiom-key="${escapeHtml(item.key)}"` : ""}>
     <div class="entry-no idiom-no" aria-label="熟語番号${escapeHtml(item.no)}">${escapeHtml(item.no)}</div>
     <div class="entry-body">

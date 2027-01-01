@@ -12,6 +12,7 @@ import {
   createMemoRenderer,
   renderDerivativeWordMarkup,
   renderMarkup,
+  normalizeMeaningTypography,
   renderWordListMarkup,
   escapeHtml,
 } from "../shared/markup.js";
@@ -1591,6 +1592,8 @@ el.sectionNav.addEventListener("click", async (e) => {
 
 function applyFilters() {
   if (state.activeView === "idioms") renderIdioms();
+  normalizeMeaningTypography(el.wordList);
+  normalizeMeaningTypography(el.idiomList);
   vectorizeBadges(el.wordList);
   vectorizeBadges(el.idiomList);
   vectorizeBadges(document.getElementById("bookBadges"));

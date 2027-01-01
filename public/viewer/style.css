@@ -40,7 +40,8 @@
   --topbar-shadow: 0 1px 2px rgba(20, 28, 50, 0.06);
   --topbar-shadow-md: 0 4px 16px rgba(20, 28, 50, 0.08);
   --card-shadow: 0 8px 24px rgba(23, 45, 75, 0.07);
-  font-family: "Kosugi Parentheses", "Roboto Condensed", "M PLUS 2", system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --cv-text-font: "Kosugi Parentheses", "Roboto Condensed", "M PLUS 2", system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic", sans-serif;
+  font-family: var(--cv-text-font);
 }
 
 :root[data-theme="dark"] {
@@ -1676,7 +1677,7 @@ body.is-printing-book > .loading-msg { display: none !important; }
    overflow-wrapで長い単語単体でも折り返せるようにする */
 .derivative-item { margin-right: 1.1em; overflow-wrap: break-word; }
 .derivative-item:last-child { margin-right: 0; }
-.pos-badge.derivative-pos { opacity: 0.6; vertical-align: middle; transform: none; }
+.pos-badge.derivative-pos { opacity: 0.6; vertical-align: top; transform: none; }
 .derivative-word { font-weight: 600; }
 .derivative-sense { margin-left: 0.35em; }
 .derivative-sense .derivative-pos { margin-right: 0.2em; }
@@ -1703,6 +1704,7 @@ body.is-printing-book > .loading-msg { display: none !important; }
   --notes-text-size: calc(.7rem * var(--font-scale, 1));
   --notes-line-multiplier: 1.5;
   --notes-row-height: calc(var(--notes-text-size) * var(--notes-line-multiplier));
+  --notes-badge-size: calc(var(--notes-text-size) * .88);
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
@@ -1719,7 +1721,7 @@ body.is-printing-book > .loading-msg { display: none !important; }
      幅が一緒に縮まないようにする(文字サイズ設定に合わせた拡縮は.word-list側で行う) */
   width: 2.52rem;
   font-weight: 700;
-  font-size: 0.88em;
+  font-size: var(--notes-badge-size, .88em);
   padding: 0.1em 0.4em;
   border-radius: 4px;
   white-space: nowrap;
@@ -1734,6 +1736,9 @@ body.is-printing-book > .loading-msg { display: none !important; }
   text-align-last: inherit;
 }
 .notes-content { flex: 1; min-width: 0; overflow-wrap: break-word; }
+/* The memo-only subset leaves ordinary Japanese and English glyphs untouched. */
+.notes-block.notes-memo .notes-content { font-family: "Kosugi Memo Punctuation", var(--cv-text-font); }
+.notes-block.notes-memo .pronunciation-inline { font-family: "Kosugi Memo Punctuation", "Kosugi Parentheses", "Charis SIL", "Times New Roman", serif; }
 .notes-block.notes-derivative { color: #00695c; }
 .notes-block.notes-irregular { color: #6d4c41; }
 .notes-block.notes-etymology { color: #2e7d32; }
@@ -1904,7 +1909,7 @@ body.has-section-nav .back-to-top { bottom: calc(4.2rem + env(safe-area-inset-bo
 .word-list .sense-line:not(.sense-primary) { font-size: calc(0.85rem * var(--font-scale)); }
 .word-list .sense-pron { font-size: calc(0.78rem * var(--font-scale)); }
 .word-list .pos-badge { font-size: calc(0.72rem * var(--font-scale)); }
-.word-list .pos-badge.derivative-pos { font-size: calc(0.6rem * var(--font-scale)); }
+.word-list .pos-badge.derivative-pos { font-size: var(--notes-badge-size, calc(.616rem * var(--font-scale, 1))); }
 .word-list .example-line, .word-list .derivative-line { font-size: calc(0.9rem * var(--font-scale)); }
 .word-list .notes-block { font-size: var(--notes-text-size); }
 .word-list .notes-label { width: calc(2.52rem * var(--font-scale)); }
@@ -2542,7 +2547,14 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   --note-badge-height: 1.5em;
   margin-block-start: max(0px, calc((var(--notes-row-height) - var(--note-badge-height)) / 2));
 }
-.derivative-sense .pos-badge.vector-badge { vertical-align: middle; transform: none; }
+/* Align the inline glyph to its own line box, not a font-dependent x-height.
+   Same 0.88-em badge scale as the adjacent 派 label in every print mode. */
+.notes-derivative .derivative-sense .pos-badge.vector-badge {
+  font-size: var(--notes-badge-size);
+  vertical-align: top;
+  margin-block-start: max(0px, calc((var(--notes-row-height) - 1.5em) / 2));
+  transform: none;
+}
 
 /* Approved 2026-09-28 Crossover three-column booklet, using current badges,
    markup, illustration URLs and print settings. Dedicated print DOM only. */
@@ -2722,7 +2734,7 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   .word-list.print-three-column .notes-content { display: inline; overflow-wrap: anywhere; }
   .word-list.print-three-column .notes-label.memo-badge { background: transparent !important; }
   .word-list.print-three-column .notes-label.memo-badge > svg { height: 1em; width: 1em; }
-  .word-list.print-three-column .pos-badge.derivative-pos { display: inline-flex; transform: none; vertical-align: middle; }
+  .word-list.print-three-column .pos-badge.derivative-pos { display: inline-flex; transform: none; vertical-align: top; }
   .word-list.print-three-column .chapter-divider { min-height: 16mm; margin-bottom: 3mm; padding: 3.5mm 4mm 3.5mm 0; }
   .word-list.print-three-column .section-divider { padding: 1.5mm 0; margin-top: 2mm; background: white; }
   .word-list.print-three-column .section-entries > .label-divider {

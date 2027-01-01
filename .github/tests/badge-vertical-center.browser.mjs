@@ -61,7 +61,17 @@ try{
       const label=q(r,':scope > .notes-label');if(label)samples.push({kind:'notes',delta:center(svgOr(label))-lineCenter(r)});
       for(const d of r.querySelectorAll('.derivative-sense')){
         const badge=q(d,'.pos-badge'),text=q(d,'.derivative-meaning');if(badge&&text){
-          const rect=text.getClientRects()[0];if(rect)samples.push({kind:'derivative',delta:center(svgOr(badge))-(rect.top+rect.bottom)/2});
+          const rect=text.getClientRects()[0];if(rect){
+            samples.push({kind:'derivative',delta:center(svgOr(badge))-(rect.top+rect.bottom)/2});
+            if(label){
+              const outer=svgOr(label),inner=svgOr(badge);
+              const lineDistance=center(inner)-center(outer);
+              // When the badge is on the first row, compare directly to 派.
+              // A wrapped row has its own line box (font extents can change its height).
+              if(Math.abs(lineDistance)<lh(r)/2)samples.push({kind:'derivative-label',delta:lineDistance});
+              samples.push({kind:'derivative-badge-size',delta:inner.getBoundingClientRect().height-outer.getBoundingClientRect().height});
+            }
+          }
         }
       }
     }
@@ -85,7 +95,7 @@ try{
   const summary={};for(const {kind,delta} of res.samples)summary[kind]=Math.max(summary[kind]??0,Math.abs(delta));
   console.log(settings.mode,settings.width,settings.scale||settings.size,summary);
   for(const [kind,max] of Object.entries(summary)){
-    const tolerance=kind==='derivative'?2.5:1.2;
+    const tolerance=kind.startsWith('derivative-')?.2:1.2;
     assert.ok(max<=tolerance,`${kind} alignment delta ${max.toFixed(3)} px in ${settings.mode}/${settings.width}`);
   }
   assert.equal(res.overflows,0);
