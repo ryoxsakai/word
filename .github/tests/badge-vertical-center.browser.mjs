@@ -47,7 +47,8 @@ try{
     await document.fonts.ready;
     const center=e=>{const b=e.getBoundingClientRect();return(b.top+b.bottom)/2;};
     const lh=e=>{const x=parseFloat(getComputedStyle(e).lineHeight);if(Number.isFinite(x))return x; const probe=document.createElement('span');probe.style.cssText='position:absolute;visibility:hidden;display:block;width:0;height:1lh;font-size:inherit;line-height:inherit;';e.append(probe);const px=probe.getBoundingClientRect().height;probe.remove();return px;};
-    const lineCenter=e=>e.getBoundingClientRect().top+lh(e)/2;
+    // A padded text box still centers its first content line below its padding.
+    const lineCenter=e=>{const cs=getComputedStyle(e);return e.getBoundingClientRect().top+parseFloat(cs.borderTopWidth)+parseFloat(cs.paddingTop)+lh(e)/2;};
     const q=(el,selector)=>el.querySelector(selector);
     const svgOr=e=>q(e,'svg')||e;
     let samples=[];
