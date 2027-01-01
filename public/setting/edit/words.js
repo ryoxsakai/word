@@ -1149,7 +1149,7 @@ export function createWordEditor({ root, listId, onStructureChange }) {
           body.append(info);
         }
         if (listId === "crossover-v3") tiles(body, "英検EX収録", ["", ...EIKEN_EX_GRADES].map(value => ({
-          html: value ? `<span class="learning-badge badge-eiken" data-eiken-grade="${escapeHtml(value)}">${eikenExBadgeLabel(value)}</span>` : "なし",
+          html: value ? `<span class="learning-badge badge-eiken" data-eiken-grade="${h(value)}">${eikenExBadgeLabel(value)}</span>` : "なし",
           active: row.draft.eiken === value,
           onSelect: () => { mutate(row, d => { d.eiken = value; }); draw(); },
         })), { columns: 4 });
