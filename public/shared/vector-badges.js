@@ -10,7 +10,7 @@ const SENSE_VERSION_ATTR = 'data-vector-sense-number-version';
 const SENSE_VERSION = '3';
 // Kosugi has no bold font face. An even, modest stroke thickens the original
 // filled outlines without relying on synthetic text bold or a device font.
-const GLYPH_STROKE = .65;
+const GLYPH_STROKE = .35;
 const boldInk = {fill:'currentColor',stroke:'currentColor','stroke-width':GLYPH_STROKE,'stroke-linejoin':'round','stroke-linecap':'round'};
 const round = n => Number(n.toFixed(3));
 // AWL sublists are compact labels even when an older cached HTML has a space.

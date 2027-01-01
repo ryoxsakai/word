@@ -54,7 +54,7 @@ try {
         if(!label || svg.querySelector('text') || svg.querySelectorAll('rect').length>1 || b.querySelectorAll('svg').length!==1) return true;
         if(!g) return label!=='メモ';
         const box=g.getBBox(), matrix=g.transform.baseVal.consolidate().matrix, view=svg.viewBox.baseVal, stroke=Number(g.getAttribute('stroke-width')),pad=stroke/2;
-        return stroke!==.65 || (box.x-pad)*matrix.a+matrix.e<3.9 || (box.x+box.width+pad)*matrix.a+matrix.e>view.width-3.9 || (box.y-pad)*matrix.d+matrix.f<3.9 || (box.y+box.height+pad)*matrix.d+matrix.f>view.height-3.9;
+        return stroke!==.35 || (box.x-pad)*matrix.a+matrix.e<3.9 || (box.x+box.width+pad)*matrix.a+matrix.e>view.width-3.9 || (box.y-pad)*matrix.d+matrix.f<3.9 || (box.y+box.height+pad)*matrix.d+matrix.f>view.height-3.9;
       }).map(b=>b.getAttribute('aria-label'));
       const alike=[...document.querySelectorAll('.notes-label.synonym-badge svg')].map(n=>n.innerHTML);
       return {upgraded,idempotent,awlCompact,awlUpgraded,count:badges.length,bad,phrase:document.querySelectorAll('.bullet.hollow svg rect').length,alike:alike[0]===alike[1],fallback:document.querySelector('.custom').textContent,attrs:[...document.querySelectorAll('[data-edit-pos]')].map(n=>n.dataset.editPos)};
@@ -79,7 +79,7 @@ try {
       assert.ok(result.pills.every(x=>Math.abs(x.ink-13.5)<.03 && Math.abs(x.inkMidY-12)<.015 && Math.abs(x.inkMidX-x.viewWidth/2)<.03),'Japanese and Latin header ink heights and optical centers match');
       assert.ok(result.squares.every(x=>x==='3'),'existing small square badges retain shape');
       assert.deepEqual(result.nums.map(x=>x.label),['①','⑨','⑩','⑳']);
-      assert.ok(result.nums.every(x=>Math.abs(x.height-x.font)<0.05&&Math.abs(x.width-x.font)<0.05&&x.radius==='10.6'&&x.paths>0&&x.stroke===.65&&!x.texts),'meaning circles match surrounding font size and use paths');
+      assert.ok(result.nums.every(x=>Math.abs(x.height-x.font)<0.05&&Math.abs(x.width-x.font)<0.05&&x.radius==='10.6'&&x.paths>0&&x.stroke===.35&&!x.texts),'meaning circles match surrounding font size and use paths');
     };
     check(await geometry());
     if(width===390 && theme==='light' && process.env.PILL_SCREENSHOT) await page.locator('#pill-row').screenshot({path:process.env.PILL_SCREENSHOT});
