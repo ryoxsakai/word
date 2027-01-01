@@ -2578,8 +2578,8 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     gap: 0;
     padding: 0;
     overflow: visible;
-    break-inside: auto;
-    page-break-inside: auto;
+    break-inside: avoid-page;
+    page-break-inside: avoid;
     border-bottom: 1px dashed var(--border);
   }
   body[data-print-pagination="section"] .word-list.print-three-column .entry {
@@ -2724,11 +2724,13 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     margin-block-start: max(0px, calc((1rem * var(--print-line-height, 1.5) - .7em) / 2));
   }
   .word-list.print-three-column .example-line > .bullet.hollow.phrase-first:has(svg) {
-    border-color: var(--text-muted); background: white;
+    border-color: #c62828; background: #fce4ec;
   }
   .word-list.print-three-column .example-line > .bullet.hollow > svg { display: none; }
   .word-list.print-three-column .cv-print-detail { padding: 2mm 0 2mm var(--cv-print-cell-padding); }
   .word-list.print-three-column .cv-print-detail::after { content: ""; display: block; clear: both; }
+  .word-list.print-three-column .cv-print-phrase-continuation { display: block; margin: 0 0 1.05mm; }
+  .word-list.print-three-column .cv-print-detail-content { display: flow-root; }
   .word-list.print-three-column .cv-print-detail .entry-illustration {
     float: right;
     width: 25mm;
@@ -2771,6 +2773,10 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   .word-list.print-three-column .section-entries > .entry.cv-print-section-first,
   .word-list.print-three-column .section-entries > .label-divider + .entry { border-top: 1px dashed var(--border); }
   .word-list.print-three-column .section-entries { border-bottom: 1px dashed var(--border); min-height: 0; }
+  .word-list.print-three-column .entry.cv-print-entry-oversize {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
   body[data-print-pagination="standard"][data-print-part="all"] .word-list.print-three-column .section-group.has-chapter-divider:not(:first-child),
   body[data-print-pagination="standard"][data-print-part="all-paged"] .word-list.print-three-column .section-group.has-chapter-divider:not(:first-child) {
     break-before: page; page-break-before: always;
