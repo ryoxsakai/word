@@ -21,10 +21,16 @@
     <p id="targetText" class="selection-target">読み込み中…</p>
     <div class="selection-progress" aria-hidden="true"><div id="progressIncluded"></div><div id="progressExcluded"></div></div>
     <div class="selection-search"><input type="search" id="query" placeholder="熟語・和訳・番号で検索" autocomplete="off" autocapitalize="off" aria-label="熟語を検索"><select id="filter" aria-label="選定状態"><option value="all">全件</option><option value="pending">未判定</option><option value="include">入れる</option><option value="exclude">入れない</option></select></div>
-    <div class="save-line"><span id="status" role="status" aria-live="polite">認証・読み込み中</span><button id="reload" type="button" class="selection-quiet" hidden>再読込</button><button id="recover" type="button" class="selection-quiet" hidden>保留変更を再適用</button><button id="discard" type="button" class="selection-quiet" hidden>保留を破棄</button></div>
+    <div class="save-line"><span id="status" role="status" aria-live="polite">認証・読み込み中</span><button id="loginTop" type="button" class="selection-quiet" hidden>ログイン</button><button id="reload" type="button" class="selection-quiet" hidden>再読込</button><button id="recover" type="button" class="selection-quiet" hidden>保留変更を再適用</button><button id="discard" type="button" class="selection-quiet" hidden>保留を破棄</button></div>
   </div>
 </header>
 <main class="selection-width selection-main">
+  <section id="loginPanel" class="selection-login" hidden aria-labelledby="loginTitle">
+    <h2 id="loginTitle">Crossoverにログイン</h2>
+    <p id="loginHelp">いつもの編集ページと同じ認証を使います。ログイン後にこのページへ戻ります。</p>
+    <button id="login" type="button" class="selection-primary">ログイン</button>
+    <a href="./idioms.html">既存の熟語編集ページからログインする</a>
+  </section>
   <p class="selection-help">残したい熟語は「入れる」、単語帳で学べるものなどは「入れない」。同じボタンをもう一度押すと未判定に戻ります。選定は下書きで、教材は変更されません。</p>
   <div class="selection-results"><span id="results"></span><span id="pageInfo"></span></div>
   <div id="rows" role="list" aria-label="熟語一覧"></div>
