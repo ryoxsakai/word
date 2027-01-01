@@ -259,6 +259,7 @@ try {
     // The actual user initiates print while screen media is active. Verify
     // promotion/restoration of the existing print styles and same distribution.
     await page.emulateMedia({media:'screen'});
+    await page.setViewportSize({width:390,height:844});
     const screen=await page.evaluate(()=>{
       const root=document.getElementById('wordList');
       const rules=()=>[...document.styleSheets].flatMap(sheet=>{try{return [...sheet.cssRules].filter(r=>r.media).map(r=>r.media.mediaText);}catch{return [];}});
@@ -269,6 +270,7 @@ try {
     });
     assert.ok(screen.sameRules&&screen.sameStyle,'screen print styles restored');
     assert.deepEqual(screen.counts,result.distribution.map(x=>x.moved),'paper-based distribution independent of screen media');
+    await page.setViewportSize({width:794,height:1123});
     await page.emulateMedia({media:'print'});
     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
     assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
