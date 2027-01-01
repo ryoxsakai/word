@@ -8,6 +8,60 @@ const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><link r
 <body class="is-printing-book" data-print-engine="native" data-print-page-size="a4" data-print-pagination="standard">
 <main id="wordList" class="word-list view-panel is-active"><section class="section-group chapter-tone-1" data-section-key="1"><div class="section-divider">Section 1</div><div class="section-entries"></div></section></main></body></html>`;
 try {
+  const memoPage = await browser.newPage({viewport:{width:1100,height:900}});
+  await memoPage.route(root+'**', async route=>{
+    const pathname=new URL(route.request().url()).pathname;
+    if(pathname==='/')return route.fulfill({contentType:'text/html',body:html});
+    try{return route.fulfill({body:await readFile(new URL(pathname.slice(1),pub)),contentType:pathname.endsWith('.css')?'text/css':'text/javascript'});}
+    catch{return route.fulfill({status:404,body:'not found'});}
+  });
+  await memoPage.goto(root);
+  await memoPage.evaluate(async()=>{
+    const {renderWordEntry}=await import('/viewer/word-entry.js');
+    const {createMemoRenderer}=await import('/shared/markup.js');
+    const {vectorizeBadges}=await import('/shared/vector-badges.js');
+    const resolve=()=>({found:true,id:'target',no:42});
+    const ctx={resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:createMemoRenderer({resolve}),origin:location.origin,listId:'crossover-v3'};
+    const word={id:'fixture',seqNo:'1',spelling:'sample',notes:'[bold]重要[/bold] [ref]target[/ref] [ipa]sæmpəl[/ipa] 「A/B」',senses:[{pos:'名',meaning:'標本'}]};
+    const list=document.getElementById('wordList');
+    list.innerHTML=Array.from({length:6},(_,i)=>'<section class="section-group chapter-tone-'+(i+1)+'"><div class="section-entries">'+renderWordEntry({...word,id:'memo-'+i},ctx)+'</div></section>').join('');
+    list.insertAdjacentHTML('beforeend','<section class="section-group"><div class="section-entries">'+renderWordEntry({...word,id:'memo-legacy'},{...ctx,listId:'crossover'})+renderWordEntry({...word,id:'memo-editor'},{...ctx,edit:{selected:false}})+'</div></section>');
+    vectorizeBadges(list);
+    await document.fonts.ready;
+  });
+  for(const [media,colorScheme,theme] of [['screen','light','light'],['screen','dark','dark'],['screen','dark','auto'],['print','dark','dark']]){
+    await memoPage.emulateMedia({media,colorScheme});
+    await memoPage.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);
+    const proof=await memoPage.evaluate(()=>{
+      const rgb=value=>{
+        const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
+        const c=canvas.getContext('2d');c.fillStyle=value;c.fillRect(0,0,1,1);
+        return [...c.getImageData(0,0,1,1).data].slice(0,3);
+      };
+      const lum=v=>v.map(x=>{x/=255;return x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4)}).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+      return [...document.querySelectorAll('.notes-section-memo')].map(m=>{
+        const entry=m.closest('.entry'),content=m.querySelector('.notes-content');
+        const ink=rgb(getComputedStyle(content).color),number=rgb(getComputedStyle(entry.querySelector('.entry-no')).backgroundColor);
+        const bg=rgb(getComputedStyle(entry.closest('.section-group')).backgroundColor);
+        const left=content.getBoundingClientRect().left-m.getBoundingClientRect().left;
+        return {ink,number,left,marker:m.querySelector('.notes-label')!==null,
+          contrast:(Math.max(lum(ink),lum(bg))+.05)/(Math.min(lum(ink),lum(bg))+.05),
+          bold:!!content.querySelector('strong'),ref:content.querySelector('a.ref')?.dataset.wordId,ipa:!!content.querySelector('.pronunciation-inline')};
+      });
+    });
+    assert.equal(proof.length,6);
+    assert.equal(new Set(proof.map(p=>JSON.stringify(p.ink))).size,6,'six inherited section swatches');
+    for(const p of proof){
+      assert.equal(p.marker,false);assert.ok(Math.abs(p.left)<.2);
+      assert.ok(p.bold&&p.ipa&&p.ref==='target','markup stays intact');
+      if(media==='print'||colorScheme==='light')assert.deepEqual(p.ink,p.number,'ink equals number background');
+      else assert.ok(p.contrast>=4.5,'dark memo contrast');
+    }
+    assert.equal(await memoPage.locator('#word-memo-legacy .notes-label.memo-badge').count(),1);
+    assert.equal(await memoPage.locator('#word-memo-editor .notes-label.memo-badge').count(),1);
+  }
+  await memoPage.close();
+  console.log('Crossover memo marker, indentation, six number colors, dark contrast, explicit markup, and non-target variants verified.');
   for (const [size,fontSize,lineHeight] of [['a4',10,1.5],['b5',10,1.5],['a5',12,1.65]]) {
     const page = await browser.newPage({viewport:{width:794,height:1123}});
     await page.route(root + '**', async route => {
@@ -74,13 +128,18 @@ try {
       await document.fonts.ready;
       await Promise.all([...root.querySelectorAll('img')].map(x=>x.decode()));
       const after=signature();
+      const memos=[...root.querySelectorAll('.notes-section-memo')].map(m=>{
+        const c=m.querySelector('.notes-content'),badge=m.closest('.entry').querySelector('.entry-no');
+        return {marker:m.querySelector('.notes-label')!==null,padding:getComputedStyle(m).paddingLeft,
+          memo:getComputedStyle(c).color,number:getComputedStyle(badge).backgroundColor};
+      });
       const rows=[...root.querySelectorAll('.entry')].map(e=>{
         const cols=[...e.querySelectorAll(':scope > div')];
         const width=e.getBoundingClientRect().width;
         const number=e.querySelector('.entry-no');
         return {no:e.dataset.no,ratios:cols.map(c=>c.getBoundingClientRect().width/width),overflow:cols.some(c=>c.scrollWidth>c.clientWidth+2),numberOverflow:number.scrollWidth>number.clientWidth+1,parity:e.dataset.printParity,badgeCount:e.querySelectorAll('.cv-print-badges .vector-pill-badge').length};
       });
-      return {controlProof,before,after,rows,beforeMarkup,afterMarkup:root.querySelector('.notes-memo .notes-content')?.innerHTML,
+      return {controlProof,before,after,rows,memos,beforeMarkup,afterMarkup:root.querySelector('.notes-memo .notes-content')?.innerHTML,
         badges:root.querySelectorAll('.vector-badge svg [data-badge-outlines]').length,
         circles:root.querySelectorAll('.vector-sense-number svg circle').length,
         headers:document.querySelector('#crossoverChapterMarginStyle').textContent,
@@ -91,6 +150,8 @@ try {
     assert.deepEqual(result.after,result.before,'all fields, explicit ref, illustration and labels are preserved');
     assert.ok(result.after.every(e=>e.labels.includes('強勢')&&(e.labels.includes('凖1級')||e.labels.includes('1級'))&&!e.labels.includes('アクセント')),'print retains the two-character strong-stress label');
     assert.equal(result.beforeMarkup,result.afterMarkup);
+    assert.equal(result.memos.length,3);
+    for(const m of result.memos){assert.equal(m.marker,false);assert.equal(m.padding,'0px');assert.equal(m.memo,m.number);}
     assert.equal(result.duplicateIds,4);
     assert.equal(result.figureCount,1);
     assert.ok(result.badges>0 && result.circles>0);
