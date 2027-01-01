@@ -63,3 +63,13 @@
 - 読み取り専用認証MCP `get_crossover_idiom_selection_draft`（引数なし、`vocab:read`）: 現行可視対象について `included_ids`・`excluded_ids` 全件、`decisions`、`counts`、`revision` と、明示共有済みの `shared_revision`・`shared_at`・`shared` を返す。掲載から外れた過去判定は集計対象外とし、その件数を `no_longer_visible_count` に示す。教材への適用は別の本人承認・監査が必要。MCPツール更新時は接続側のツール一覧を再読み込みする。
 
 - 選定URLを直接開いた場合、既存の同一origin編集tokenが有効ならそのまま使用し、未認証・401・キャンセル・古いcallbackの場合は明示ログインを案内する。通常のOAuth S256 PKCEと既存の read/write scope・正確なcallback URL・clientを使用。モバイルの別タブcallbackに限り、15分以内のstate別同一origin一時PKCEを復元し、state/URI/期限を照合する。成功・失敗・取消で該当の一時情報とOAuth queryを消し、再認証を可能にする。通常編集の自動認証挙動は変更しない。
+
+## Crossover 熟語編500件の承認済み構造再編
+
+選定下書きの共有・教材への反映は別操作とする。以下は認証済みMCP専用の一括再編であり、個別編集を繰り返さず原資料を保全する。実際の本人承認済みID一覧や内容をソース管理に格納しない。
+
+- `preview_crossover_idiom_reorganization`（`vocab:read`）: 元熟語revision、本人が明示共有したrevision、可視1201のstable ID全順序、7章44節の配置500件、型付き関係44件を受け取り、現行全1657件と照合する。読み取り専用。共有選定との差分（採用維持458・入替42）、既存非表示456の保全、新規非表示701、節ごとの件数・最終ID順・関係内訳・内容ハッシュ・`preview_hash` を返す。
+- `apply_crossover_idiom_reorganization`（`vocab:read vocab:write`）: 同一plan・preview_hash・`confirm:"APPLY_CROSSOVER_IDIOM_500"` が必要。元revisionと共有JSONを原子的に再検査し、構造追加・500件の所属/順序/Label解除・701件の非表示・関係追加・元構造履歴を単一D1 batchで実行する。全1657 stable ID、語義、参照、メモ、元の類反別形、alias、図版関連付け、更新時刻を変更しない。既存非表示456の配置は保持する。再実行時は同じ履歴を返し、再変更しない。反映後に全ID/内容/旧構造/新構造/関係/表示順を読み戻して照合する。
+- `rollback_crossover_idiom_reorganization`（同書込み権限）: `history_id`、適用直後の `expected_revision`、`confirm:"ROLLBACK_CROSSOVER_IDIOM_500"` で元1201掲載へ戻す。この間に別の熟語編集や内容変更があれば拒否し、自動で上書きしない。履歴と再実行防止は残す。
+- 関係は既存テキスト欄とは独立したmigration 0066の表に保存する。代表項目に非表示類義・別形をinbound、両方掲載する対義項目にoutboundで付加する。既存の `synonyms`/`antonyms`/`alternateForms` は消去しない。公開index/section/fullは `selectionRelations`（kind, sourceId, sourcePhrase, targetId, targetPhrase, relatedId, relatedPhrase, relatedMeaning, note, direction, sortOrder）、MCPは `selection_relations` を必要項目に返す。非表示alias stable IDの直接取得には `selection_canonical_id` も返すが、元の記録自体を保持する。非alias非表示項目は公開索引に番号のない原記録として保持する。対義項目は互いの独立番号を使用する。
+- この操作は内容/メモ監査を開始する許可にはならない。後続編集は別に承認を得て行う。

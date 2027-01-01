@@ -394,7 +394,7 @@ export function trackViewerEdits(env, { editorWordUpdate = false, waitUntil } = 
     }
   };
   const begin = () => began ||= notify('/begin');
-  const relevant = sql => /\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+["`\[]?(?:words|senses|derivatives|examples|tags|lists|list_items|chapters|sections|section_groups|section_labels|word_audio|word_illustrations|illustration_jobs|idioms|idiom_sections|idiom_senses|idiom_word_refs|idiom_illustrations|idiom_illustration_jobs)\b/i.test(sql);
+  const relevant = sql => /\b(?:INSERT\s+(?:OR\s+\w+\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+["`\[]?(?:words|senses|derivatives|examples|tags|lists|list_items|chapters|sections|section_groups|section_labels|word_audio|word_illustrations|illustration_jobs|idioms|idiom_sections|idiom_senses|idiom_word_refs|idiom_illustrations|idiom_illustration_jobs|crossover_idiom_relations)\b/i.test(sql);
   const raw = new WeakMap();
   const wrap = (statement, sql) => {
     const proxy = new Proxy(statement, {get(target, key) {
