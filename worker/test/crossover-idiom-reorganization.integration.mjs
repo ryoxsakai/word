@@ -150,6 +150,8 @@ assert.equal(hiddenIndex.length,1157);
 assert.equal(hiddenIndex.filter(e=>!formerVisible.has(e.key)).length,456);
 assert.equal(hiddenIndex.filter(e=>formerVisible.has(e.key)).length,701);
 assert(hiddenIndex.every(e=>!e.selectionRelations?.length));
+assert(hiddenIndex.filter(e=>!formerVisible.has(e.key)).every(e=>e.selectionArchived!==true));
+assert(hiddenIndex.filter(e=>formerVisible.has(e.key)).every(e=>e.selectionArchived===true));
 const normalIds=[];
 for(let offset=0;offset<500;offset+=100){
  const listing=await callIdiomRead('list_idioms',{list_id:LIST,limit:100,offset},db);
@@ -171,12 +173,12 @@ const rel=plan.relations.find(x=>x.kind==='synonym'),target=index.entries.find(x
 assert(alias.hidden);assert.equal(target.selectionRelations.find(x=>x.relatedId===alias.key).direction,'inbound');
 assert.equal(target.selectionRelations.find(x=>x.relatedId===alias.key).relatedPhrase,alias.phrase);
 const full=await readIdiomSection(db,LIST,target.sectionKey);assert(full.entries.find(x=>x.key===target.key).selectionRelations.some(x=>x.relatedId===alias.key));
-const archived=await readIdiomSection(db,LIST,alias.sectionKey);assert(archived.entries.find(x=>x.key===alias.key).hidden);
-const readAlias=await callIdiomRead('get_idiom',{list_id:LIST,idiom_id:alias.key},db);assert.equal(readAlias.idiom.selection_canonical_id,target.key);
+const archived=await readIdiomSection(db,LIST,alias.sectionKey);assert(archived.entries.find(x=>x.key===alias.key).hidden);assert.equal(archived.entries.find(x=>x.key===alias.key).selectionArchived,true);
+const readAlias=await callIdiomRead('get_idiom',{list_id:LIST,idiom_id:alias.key},db);assert.equal(readAlias.idiom.selection_canonical_id,target.key);assert.equal(readAlias.idiom.selection_archived,true);
 const hits=await callIdiomRead('search_idioms',{list_id:LIST,query:alias.phrase},db);assert(hits.entries.some(e=>e.id===target.key));assert(hits.entries.every(e=>!e.hidden&&selectedIds.has(e.id)));
 const afterRevision=revision(),again=await write(APP,args);assert(again.already_applied);assert.equal(revision(),afterRevision);
 await assert.rejects(write(ROLL,{history_id:applied.history_id,expected_revision:afterRevision-1,confirm:'ROLLBACK_CROSSOVER_IDIOM_500'}),/rollback would overwrite/);
-const restored=await write(ROLL,{history_id:applied.history_id,expected_revision:afterRevision,confirm:'ROLLBACK_CROSSOVER_IDIOM_500'});assert.equal(restored.ok,true,JSON.stringify(restored));assert.equal(source(),before);
+const restored=await write(ROLL,{history_id:applied.history_id,expected_revision:afterRevision,confirm:'ROLLBACK_CROSSOVER_IDIOM_500'});assert.equal(restored.ok,true,JSON.stringify(restored));assert.equal(source(),before);assert((await readIdiomIndex(db,LIST)).entries.every(e=>e.selectionArchived!==true));
 const secondRollback=await write(ROLL,{history_id:applied.history_id,expected_revision:afterRevision,confirm:'ROLLBACK_CROSSOVER_IDIOM_500'});assert(secondRollback.already_rolled_back);
 assert.equal(sql.prepare('SELECT count(*) n FROM idiom_mcp_guard').get().n,0);
 assert.equal(sql.prepare('PRAGMA foreign_key_check').all().length,0);

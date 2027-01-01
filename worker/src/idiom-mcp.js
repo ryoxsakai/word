@@ -75,12 +75,13 @@ async function snapshot(db, listId) {
   if (rev !== await revision(db)) throw new Error('Collection changed during read; retry');
   const display = groupIdiomEntries(managed.entries, managed.chapters);
   const relationEntries=new Map(managed.entries.filter(e=>e.selectionRelations?.length).map(e=>[e.key,e.selectionRelations]));
+  const archiveIds=new Set(managed.entries.filter(e=>e.selectionArchived===true).map(e=>e.key));
   const canonicalByAlias=new Map([...relationEntries].flatMap(([owner,rels])=>rels.filter(r=>r.kind!=='antonym'&&r.direction==='inbound').map(r=>[r.relatedId,owner])));
   const displayEntries = new Map(display.flatMap(c => c.sections.flatMap(s => s.items.map(e => [e.key, e.no]))));
   const displaySections = new Map(display.flatMap(c => c.sections.map(s => [s.key, { chapter: c.name, group: s.groupName || null, section: s.name }])));
   return { revision: rev, sections: sections.map(s => ({ ...s, labels: JSON.parse(s.labels || '[]'), display: displaySections.get(s.section_key) || null })),
     entries: entries.map(e => ({ ...e, aliases: JSON.parse(e.aliases), alternate_forms: JSON.parse(e.alternate_forms || '[]'), hidden: !!e.hidden, display_no: displayEntries.get(e.id) || null,
-      meanings: senses.filter(s => s.idiom_id === e.id).map(s => ({ ...s, refs: refs.filter(r => r.sense_id === s.id) })), ...(relationEntries.has(e.id)?{selection_relations:relationEntries.get(e.id)}:{}), ...(canonicalByAlias.has(e.id)?{selection_canonical_id:canonicalByAlias.get(e.id)}:{}) })) };
+      meanings: senses.filter(s => s.idiom_id === e.id).map(s => ({ ...s, refs: refs.filter(r => r.sense_id === s.id) })), ...(relationEntries.has(e.id)?{selection_relations:relationEntries.get(e.id)}:{}), ...(canonicalByAlias.has(e.id)?{selection_canonical_id:canonicalByAlias.get(e.id)}:{}), ...(archiveIds.has(e.id)?{selection_archived:true}:{}) })) };
 }
 export async function callIdiomRead(name, args, db) {
   const def = IDIOM_READ_TOOLS.find(t => t.name === name); validate(args, def.inputSchema);
