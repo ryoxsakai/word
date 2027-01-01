@@ -65,7 +65,7 @@ try {
       oldNumber.setAttribute('data-vector-sense-number-version','2');
       oldNumber.querySelector('g path').setAttribute('d','M0 0Z');
       vectorizeBadges(document.body);
-      const upgraded=oldPill.getAttribute('data-vector-badge-version')==='7' &&
+      const upgraded=oldPill.getAttribute('data-vector-badge-version')==='8' &&
         oldNumber.getAttribute('data-vector-sense-number-version')==='3' &&
         oldPill.querySelector('g path').getAttribute('d')===expectedPill &&
         oldNumber.querySelector('g path').getAttribute('d')===expectedNumber;
@@ -101,7 +101,7 @@ try {
       fallbackAccent.classList.add('vector-badge-fallback');
       fallbackAccent.textContent='アクセント';
       vectorizeBadges(document.body);
-      const accentUpgraded=accentBadges.every(el=>el.getAttribute('aria-label')==='強勢'&&el.getAttribute('data-vector-badge-version')==='7'&&el.querySelector('svg')?.outerHTML===accentPaths&&el.querySelectorAll('g path').length===2&&!el.classList.contains('vector-badge-fallback'))&&accent.title==='強勢位置に注意';
+      const accentUpgraded=accentBadges.every(el=>el.getAttribute('aria-label')==='強勢'&&el.getAttribute('data-vector-badge-version')==='8'&&el.querySelector('svg')?.outerHTML===accentPaths&&el.querySelectorAll('g path').length===2&&!el.classList.contains('vector-badge-fallback'))&&accent.title==='強勢位置に注意';
       const badges = [...document.querySelectorAll('.vector-badge')];
       const bad = badges.filter(b=> {
         const svg=b.querySelector('svg'), label=b.getAttribute('aria-label'), g=svg.querySelector('[data-badge-outlines]');
@@ -134,7 +134,7 @@ try {
       assert.ok(result.pills.length>10);
       assert.ok(result.pills.every(x=>Math.abs(x.height-result.pills[0].height)<0.05&&x.width>=2*x.height-0.1&&x.radius==='11'),'all header pill heights/radii match');
       assert.ok(Math.max(...result.sameRow)-Math.min(...result.sameRow)<0.05,'B1, 多義, 語法 centers align');
-      assert.ok(result.pills.every(x=>Math.abs(x.ink-13.5)<.03 && Math.abs(x.inkMidY-12)<.015 && Math.abs(x.inkMidX-x.viewWidth/2)<.03),'Japanese and Latin header ink heights and optical centers match');
+      assert.ok(result.pills.every(x=>Math.abs(x.ink-(/^[A-Z0-9]+$/u.test(x.label)?12.6:13.5))<.03 && Math.abs(x.inkMidY-12)<.015 && Math.abs(x.inkMidX-x.viewWidth/2)<.03),'Japanese reference and optically compensated Latin-only ink heights keep shared centers');
       assert.ok(result.squares.every(x=>x==='3'),'existing small square badges retain shape');
       assert.deepEqual(result.nums.map(x=>x.label),['①','⑨','⑩','⑳']);
       assert.ok(result.nums.every(x=>Math.abs(x.height-x.font)<0.05&&Math.abs(x.width-x.font)<0.05&&x.radius==='10.6'&&x.paths>0&&x.stroke===.35&&!x.texts),'meaning circles match surrounding font size and use paths');
