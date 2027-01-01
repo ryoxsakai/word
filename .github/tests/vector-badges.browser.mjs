@@ -19,6 +19,23 @@ try {
     await page.addScriptTag({content:script});
     const summary = await page.evaluate(() => {
       vectorizeBadges(document.body); vectorizeBadges(document.body);
+      // Upgrade actual old cached badge/number DOM, not just initial text.
+      const oldPill=document.querySelector('#pill-row .learning-badge');
+      const oldNumber=document.querySelector('#number-row .vector-sense-number');
+      const expectedPill=oldPill.querySelector('g path').getAttribute('d');
+      const expectedNumber=oldNumber.querySelector('g path').getAttribute('d');
+      oldPill.setAttribute('data-vector-badge-version','3');
+      oldPill.querySelector('g path').setAttribute('d','M0 0Z');
+      oldNumber.removeAttribute('data-vector-sense-number-version');
+      oldNumber.querySelector('g path').setAttribute('d','M0 0Z');
+      vectorizeBadges(document.body);
+      const upgraded=oldPill.getAttribute('data-vector-badge-version')==='4' &&
+        oldNumber.getAttribute('data-vector-sense-number-version')==='2' &&
+        oldPill.querySelector('g path').getAttribute('d')===expectedPill &&
+        oldNumber.querySelector('g path').getAttribute('d')===expectedNumber;
+      const after=oldPill.querySelector('svg');
+      vectorizeBadges(document.body);
+      const idempotent=after===oldPill.querySelector('svg');
       const badges = [...document.querySelectorAll('.vector-badge')];
       const bad = badges.filter(b=> {
         const svg=b.querySelector('svg'), label=b.getAttribute('aria-label'), g=svg.querySelector('[data-badge-outlines]');
@@ -28,13 +45,16 @@ try {
         return box.x*matrix.a+matrix.e<3.9 || (box.x+box.width)*matrix.a+matrix.e>view.width-3.9 || box.y*matrix.d+matrix.f<3.9 || (box.y+box.height)*matrix.d+matrix.f>view.height-3.9;
       }).map(b=>b.getAttribute('aria-label'));
       const alike=[...document.querySelectorAll('.notes-label.synonym-badge svg')].map(n=>n.innerHTML);
-      return {count:badges.length,bad,phrase:document.querySelectorAll('.bullet.hollow svg rect').length,alike:alike[0]===alike[1],fallback:document.querySelector('.custom').textContent,attrs:[...document.querySelectorAll('[data-edit-pos]')].map(n=>n.dataset.editPos)};
+      return {upgraded,idempotent,count:badges.length,bad,phrase:document.querySelectorAll('.bullet.hollow svg rect').length,alike:alike[0]===alike[1],fallback:document.querySelector('.custom').textContent,attrs:[...document.querySelectorAll('[data-edit-pos]')].map(n=>n.dataset.editPos)};
     });
     assert.equal(summary.count,pos.length+caution.length+notes.length+11); // AWL+6 CEFR+one tile+three comparison badges
-    assert.deepEqual(summary.bad,[]);assert.equal(summary.phrase,2);assert.equal(summary.alike,true);assert.equal(summary.fallback,'未知');assert.deepEqual(summary.attrs,pos);
+    assert.equal(summary.upgraded,true,'legacy cached glyphs upgraded');assert.equal(summary.idempotent,true);assert.deepEqual(summary.bad,[]);assert.equal(summary.phrase,2);assert.equal(summary.alike,true);assert.equal(summary.fallback,'未知');assert.deepEqual(summary.attrs,pos);
     assert.equal(await page.getByRole('button',{name:'アクセント'}).count(),1);
     const geometry = async () => page.evaluate(() => {
-      const pills = [...document.querySelectorAll('.vector-pill-badge svg')].map(svg => ({height:svg.getBoundingClientRect().height, width:svg.getBoundingClientRect().width, radius:svg.querySelector('rect').getAttribute('rx')}));
+      const pills = [...document.querySelectorAll('.vector-pill-badge svg')].map(svg => {
+        const g=svg.querySelector('[data-badge-outlines]'),box=g.getBBox(),m=g.transform.baseVal.consolidate().matrix;
+        return {label:svg.parentElement.getAttribute('aria-label'),height:svg.getBoundingClientRect().height,width:svg.getBoundingClientRect().width,radius:svg.querySelector('rect').getAttribute('rx'),ink:box.height*m.d,inkMidY:(box.y+box.height/2)*m.d+m.f,inkMidX:(box.x+box.width/2)*m.a+m.e,viewWidth:svg.viewBox.baseVal.width};
+      });
       const sameRow = [...document.querySelectorAll('#pill-row svg')].map(svg=>{const b=svg.getBoundingClientRect();return b.top+b.height/2;});
       const squares=[...document.querySelectorAll('.pos-badge.vector-badge svg')].map(svg=>svg.querySelector('rect')?.getAttribute('rx'));
       const nums=[...document.querySelectorAll('#number-row .vector-sense-number')].map(span=>{const svg=span.querySelector('svg'),b=svg.getBoundingClientRect(),circle=svg.querySelector('circle'),g=svg.querySelector('[data-sense-outlines]'),font=parseFloat(getComputedStyle(span).fontSize);return {label:span.getAttribute('aria-label'),height:b.height,width:b.width,font,radius:circle.getAttribute('r'),paths:g.querySelectorAll('path').length,texts:svg.querySelectorAll('text').length};});
@@ -44,6 +64,7 @@ try {
       assert.ok(result.pills.length>10);
       assert.ok(result.pills.every(x=>Math.abs(x.height-result.pills[0].height)<0.05&&x.width>=2*x.height-0.1&&x.radius==='11'),'all header pill heights/radii match');
       assert.ok(Math.max(...result.sameRow)-Math.min(...result.sameRow)<0.05,'B1, 多義, 語法 centers align');
+      assert.ok(result.pills.every(x=>Math.abs(x.ink-13.5)<.03 && Math.abs(x.inkMidY-12)<.015 && Math.abs(x.inkMidX-x.viewWidth/2)<.03),'Japanese and Latin header ink heights and optical centers match');
       assert.ok(result.squares.every(x=>x==='3'),'existing small square badges retain shape');
       assert.deepEqual(result.nums.map(x=>x.label),['①','⑨','⑩','⑳']);
       assert.ok(result.nums.every(x=>Math.abs(x.height-x.font)<0.05&&Math.abs(x.width-x.font)<0.05&&x.radius==='10.6'&&x.paths>0&&!x.texts),'meaning circles match surrounding font size and use paths');

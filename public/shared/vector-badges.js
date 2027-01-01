@@ -5,6 +5,9 @@ import { BADGE_GLYPHS } from './vector-badge-glyphs.js';
 const NS = 'http://www.w3.org/2000/svg';
 const NOTE_LABELS = Object.freeze({ 派生語:'派', 不規則:'活', 語源:'源', 類義語:'類', 同義語:'類', 対義語:'対', 関連語:'関', メモ:'メ' });
 const ATTR = 'data-vector-badge-version';
+const BADGE_VERSION = '4';
+const SENSE_VERSION_ATTR = 'data-vector-sense-number-version';
+const SENSE_VERSION = '2';
 const round = n => Number(n.toFixed(3));
 function node(doc, name, attrs = {}) {
   const el = doc.createElementNS(NS, name);
@@ -62,7 +65,7 @@ export function badgeSvg(label, { square = false, outline = false, memo = false,
 
 export function vectorizeBadges(root) {
   if (!root) return;
-  const needsUpgrade = `:not([${ATTR}="3"]):not([${ATTR}="fallback"])`;
+  const needsUpgrade = `:not([${ATTR}="${BADGE_VERSION}"]):not([${ATTR}="fallback"])`;
   root.querySelectorAll([".pos-badge", ".notes-label", ".learning-badge", ".caution-badge"].map(s => s + needsUpgrade).join(", ")).forEach(badge => {
     const full = badge.getAttribute('aria-label') || badge.textContent.trim();
     if (!full) return;
@@ -84,7 +87,7 @@ export function vectorizeBadges(root) {
     badge.setAttribute('aria-label', full);
     badge.setAttribute('role', 'img');
     if (!badge.title) badge.title = full;
-    badge.setAttribute(ATTR, '3');
+    badge.setAttribute(ATTR, BADGE_VERSION);
     badge.classList.add('vector-badge');
     badge.classList.toggle('vector-note-badge', note && square);
     badge.classList.toggle('vector-pill-badge', pill);
@@ -112,8 +115,8 @@ function circledValue(label) {
   return null;
 }
 function vectorizeSenseNumbers(root) {
-  root.querySelectorAll('.sense-number:not(.vector-sense-number)').forEach(span => {
-    const label = span.textContent.trim();
+  root.querySelectorAll(`.sense-number:not([${SENSE_VERSION_ATTR}="${SENSE_VERSION}"])`).forEach(span => {
+    const label = span.getAttribute('aria-label') || span.textContent.trim();
     const value = circledValue(label);
     if (value === null) return; // Keep existing parenthesized fallback for >20.
     const glyphs = layout(String(value));
@@ -129,6 +132,7 @@ function vectorizeSenseNumbers(root) {
     for (const {d,pen} of paths) g.append(node(doc,'path',{d,transform:`translate(${round(pen)} 0)`}));
     svg.append(g);
     span.setAttribute('aria-label', label); span.setAttribute('role','img');
+    span.setAttribute(SENSE_VERSION_ATTR, SENSE_VERSION);
     span.classList.add('vector-sense-number'); span.replaceChildren(svg);
   });
 }
