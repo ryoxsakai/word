@@ -2752,3 +2752,34 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     break-before: page; page-break-before: always;
   }
 }
+
+
+/* Crossover word-note prose: same section-inherited swatch as the word number.
+   Only reading/printing gets this class; editor badges and other notebooks
+   keep their existing markup, and the write-in page MEMO is unrelated. */
+.notes-block.notes-memo.notes-section-memo {
+  display: block;
+  padding-inline-start: 0;
+  color: var(--chapter-color-deep, #123b63);
+}
+.notes-section-memo .notes-content { display: inline; }
+.notes-block.notes-memo.notes-section-memo .memo-current-headword,
+.notes-block.notes-memo.notes-section-memo em { color: inherit; }
+/* The deep swatch is intended for a white page. Tint the same hue only for
+   dark screens so memo-size text stays legible on the dark surface. */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .notes-block.notes-memo.notes-section-memo {
+    color: color-mix(in srgb, var(--chapter-color-deep, #123b63) 40%, #fff);
+  }
+}
+@media screen {
+  :root[data-theme="dark"] .notes-block.notes-memo.notes-section-memo {
+    color: color-mix(in srgb, var(--chapter-color-deep, #123b63) 40%, #fff);
+  }
+}
+@media print {
+  .notes-block.notes-memo.notes-section-memo {
+    color: var(--chapter-color-deep, #123b63) !important;
+    padding-left: 0;
+  }
+}

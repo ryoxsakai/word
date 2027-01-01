@@ -166,6 +166,11 @@ function renderExampleHtml(ex) {
     const content = value
       ? `<span class="notes-content"${ed(field)}>${render()}</span>`
       : `<span class="notes-content edit-empty" data-edit="${field}">${escapeHtml(label)}を入力</span>`;
+    // Reading/print Crossover memos use the section's number color without a marker.
+    // The editing label remains an interactive field control, not a decoration.
+    if (type === "memo" && context.listId === "crossover-v3" && !edit) {
+      return `<div class="notes-block notes-memo notes-section-memo" role="note" aria-label="メモ">${content}</div>`;
+    }
     return `<div class="notes-block notes-${type}"${edit ? ` data-field="${field}"` : ""}><span class="notes-label ${type}-badge"${edit ? ` data-edit-field-badge="${field}"` : ""}><span class="notes-label-text">${label}</span></span>${content}</div>`;
   }
   const irregularFormsHtml = noteBlock("irregularForms", "irregular", "不規則", () => renderMarkup(w.irregularForms, { resolve: resolveRef }));
