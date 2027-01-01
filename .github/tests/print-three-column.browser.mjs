@@ -134,7 +134,7 @@ try {
       });
       const fixture=[
         word(999,'short'),
-        word(1000,'supercalifragilisticexpialidocious',{tags:{oxford5000:'C1',awl:'10',eiken_estimate:'1級'},examples:Array.from({length:12},(_,i)=>({type:'phrase',sentence:'long phrase number '+i+' in a complex sample using a long sentence',translation:'長いフレーズの訳文です '+i}))}),
+        word(1000,'supercalifragilisticexpialidocious',{pronunciation:'/ˌsuːpərkælɪˌfrædʒɪˌlɪstɪkˌɛkspiːælɪˈdoʊʃəs/',tags:{oxford5000:'C1',awl:'10',eiken_estimate:'1級'},examples:Array.from({length:12},(_,i)=>({type:'phrase',sentence:'long phrase number '+i+' in a complex sample using a long sentence',translation:'長いフレーズの訳文です '+i}))}),
         word(2999,'empty',{tags:{oxford5000:'B2',awl:'1',eiken_estimate:'準1級'},senses:[],examples:[],derivatives:[],notes:null,pronunciation:null}),
         word(3000,'final',{illustration:{url:'/mcp-viewer/api/illustrations/final/00000000-0000-0000-0000-000000000000.png',meaning:'fixture'}})
       ];
@@ -146,7 +146,7 @@ try {
         img.removeAttribute('data-illustration-src');img.closest('figure').classList.remove('is-loading');
       }
       const signature=()=>[...root.querySelectorAll('.entry')].map(e=>({
-        no:e.querySelector('.entry-no')?.textContent,head:e.querySelector('.headword')?.textContent,
+        no:e.querySelector('.entry-no')?.textContent,head:e.querySelector('.headword')?.textContent,pron:e.querySelector('.pron')?.textContent,
         senses:[...e.querySelectorAll('.sense-line')].map(n=>n.textContent),
         phrases:[...e.querySelectorAll('.example-line')].map(n=>n.textContent),
         notes:[...e.querySelectorAll('.notes-block')].map(n=>n.textContent),
@@ -174,7 +174,10 @@ try {
         const cols=[...e.querySelectorAll(':scope > div')];
         const width=e.getBoundingClientRect().width;
         const number=e.querySelector('.entry-no');
-        return {no:e.dataset.no,ratios:cols.map(c=>c.getBoundingClientRect().width/width),overflow:cols.some(c=>c.scrollWidth>c.clientWidth+2),numberOverflow:number.scrollWidth>number.clientWidth+1,parity:e.dataset.printParity,badgeCount:[...e.querySelectorAll('.cv-print-badges .vector-pill-badge')].filter(b=>b.getClientRects().length).length,auxCount:e.querySelectorAll('.cv-print-badges :is(.badge-cefr,.badge-awl)').length};
+        const head=e.querySelector('.headword'),pron=e.querySelector('.entry-head > .pron'),header=head.parentElement;
+        const headBox=head.getBoundingClientRect(),pronBox=pron?.getBoundingClientRect();
+        const ipa=pron?{gap:pronBox.top-headBox.bottom,left:pronBox.left-headBox.left,fontRem:parseFloat(getComputedStyle(pron).fontSize)/parseFloat(getComputedStyle(document.documentElement).fontSize),rowGap:parseFloat(getComputedStyle(header).rowGap),overflow:pron.scrollWidth>pron.clientWidth+2}:null;
+        return {ipa,no:e.dataset.no,ratios:cols.map(c=>c.getBoundingClientRect().width/width),overflow:cols.some(c=>c.scrollWidth>c.clientWidth+2),numberOverflow:number.scrollWidth>number.clientWidth+1,parity:e.dataset.printParity,badgeCount:[...e.querySelectorAll('.cv-print-badges .vector-pill-badge')].filter(b=>b.getClientRects().length).length,auxCount:e.querySelectorAll('.cv-print-badges :is(.badge-cefr,.badge-awl)').length};
       });
       return {controlProof,before,after,rows,memos,beforeMarkup,afterMarkup:root.querySelector('.notes-memo .notes-content')?.innerHTML,
         badges:root.querySelectorAll('.vector-badge svg [data-badge-outlines]').length,
@@ -200,6 +203,14 @@ try {
       assert.equal(row.parity,Number(row.no)%2?'odd':'even');
       assert.equal(row.badgeCount,4);
       assert.equal(row.auxCount,2,'underlying hidden CEFR/AWL labels preserved');
+      if(row.no==='2999')assert.equal(row.ipa,null,'missing IPA has no blank element');
+      else{
+        assert.ok(row.ipa && row.ipa.gap>=-.1 && row.ipa.gap<.5,'always next row with compact spacing '+row.no);
+        assert.ok(Math.abs(row.ipa.left)<.2,'left edges aligned '+row.no);
+        assert.ok(Math.abs(row.ipa.fontRem-.92)<.001,'slightly reduced IPA only '+row.no);
+        assert.equal(row.ipa.rowGap,0);
+        assert.equal(row.ipa.overflow,false,'long IPA wraps safely');
+      }
     }
     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
     assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
