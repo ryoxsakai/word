@@ -354,6 +354,35 @@ try {
       }
       assert.equal(shortAdaptive.after[5].moved,0,'tall memo already determines height');
       assert.equal(shortAdaptive.after[6].moved,0,'mixed short lists remain intact');
+      const sectionSpacing=await page.evaluate(()=>{
+        const root=document.getElementById('wordList');
+        const sketch=cls=>'<section class="section-group '+cls+'"><div class="section-divider">Section</div><div class="section-entries"><div class="label-divider">Label</div><div class="entry">Word</div></div></section>';
+        root.innerHTML=['has-chapter-divider','','has-group-divider','has-chapter-divider',''].map(sketch).join('');
+        root.classList.add('print-three-column');
+        const measure=()=>[...root.children].map(g=>{
+          const d=getComputedStyle(g.querySelector('.section-divider')),l=getComputedStyle(g.querySelector('.label-divider'));
+          return {paddingTop:parseFloat(getComputedStyle(g).paddingTop),dividerMarginTop:parseFloat(d.marginTop),
+            dividerPaddingTop:parseFloat(d.paddingTop),dividerPaddingBottom:parseFloat(d.paddingBottom),dividerMarginBottom:parseFloat(d.marginBottom),
+            labelPaddingTop:parseFloat(l.paddingTop),labelMarginTop:parseFloat(l.marginTop)};
+        });
+        const three=measure();root.classList.remove('print-three-column');const vertical=measure();
+        return {three,vertical};
+      });
+      for(const i of [1,4]){
+        assert.equal(sectionSpacing.three[i].paddingTop,0,'ordinary consecutive section compact');
+        assert.ok(sectionSpacing.vertical[i].paddingTop>0,'other layout does not inherit compact spacing');
+      }
+      for(const i of [0,2,3]){
+        assert.equal(sectionSpacing.three[i].paddingTop,sectionSpacing.vertical[i].paddingTop,'chapter/group parent spacing preserved');
+      }
+      const mm=96/25.4;
+      for(const sec of sectionSpacing.three){
+        assert.ok(Math.abs(sec.dividerMarginTop-2*mm)<.1,'Section band top margin remains A4 2mm');
+        assert.ok(Math.abs(sec.dividerPaddingTop-1.5*mm)<.1&&Math.abs(sec.dividerPaddingBottom-1.5*mm)<.1,'Section band height retained');
+        assert.ok(Math.abs(sec.dividerMarginBottom-.4*mm)<.1,'Section band bottom spacing retained');
+        assert.ok(Math.abs(sec.labelPaddingTop-.5*mm)<.1&&Math.abs(sec.labelMarginTop-.4*mm)<.1,'adjacent Label spacing retained');
+      }
+
 
     }
     console.log('Crossover 3-column',size,fontSize,lineHeight,'passed');

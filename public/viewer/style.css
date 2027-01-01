@@ -2763,6 +2763,8 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   .word-list.print-three-column .pos-badge.derivative-pos { display: inline-flex; transform: none; vertical-align: top; }
   .word-list.print-three-column .chapter-divider { min-height: 16mm; margin-bottom: 3mm; padding: 3.5mm 4mm 3.5mm 0; }
   .word-list.print-three-column .section-divider { padding: 1.5mm 0; margin-top: 2mm; background: white; }
+  /* Do not inherit screen spacing between ordinary sections in print. */
+  .word-list.print-three-column .section-group + .section-group:not(.has-chapter-divider):not(.has-group-divider) { padding-top: 0; }
   .word-list.print-three-column .section-entries > .label-divider {
     padding-left: 0; break-after: avoid-page; page-break-after: avoid;
   }
