@@ -19,12 +19,12 @@ assert.equal(awlWord.tags.awl,'10');
 assert.match(awlWordHtml,/class="caution-badge caution-accent"[^>]*>.*強勢<\/span>/);
 assert.equal(awlWord.accentCaution,true);
 const exContext={resolveRef:()=>({found:false}),resolveHeadwordRef:()=>({found:false}),renderNotesMarkup:()=>'',origin:'https://vocab.lrnr.jp',listId:'crossover-v3'};
-for(const [grade,label] of [['準2級','英凖2'],['2級','英2'],['準1級','英凖1']]){
+for(const [grade,label] of [['準2級','凖2級'],['2級','2級'],['準1級','凖1級']]){
   const exWord={...awlWord,tags:{...awlWord.tags,eiken:grade}};
   assert.equal(eikenExGrade(exWord.tags),grade);assert.equal(eikenExBadgeLabel(grade),label);
   const rendered=renderWordEntry(exWord,exContext);
   assert.match(rendered,new RegExp('data-eiken="'+grade+'"'));
-  assert.match(rendered,new RegExp('class="learning-badge badge-eiken"[^>]*>'+label+'</span>'));
+  assert.match(rendered,new RegExp('class="learning-badge badge-eiken" data-eiken-grade="'+grade+'"[^>]*>'+label+'</span>'));
   assert.doesNotMatch(renderWordEntry(exWord,{...exContext,listId:'legacy'}),/badge-eiken/);
 }
 assert.equal(matchLearningLevel({eiken:'準2級'},'ex:2級'),true);
@@ -35,9 +35,10 @@ assert.equal(matchLearningLevel({eiken:'準2級',oxford5000:'C1'},'B1'),false);
 const estWord={...awlWord,tags:{eiken_estimate:'1級'}};
 const estHtml=renderWordEntry(estWord,exContext);
 assert.match(estHtml,/data-eiken-estimate="1級"/);
-assert.match(estHtml,/data-grade-source="estimate" title="英検学習目安（EX実収録ではない）：1級">英1<\/span>/);
-assert.match(renderWordEntry({...estWord,tags:{...estWord.tags,eiken:'2級'}},exContext),/data-grade-source="actual" title="英検EX実収録：2級">英2<\/span>/);
+assert.match(estHtml,/data-grade-source="estimate" title="英検学習目安（EX実収録ではない）：1級">1級<\/span>/);
+assert.match(renderWordEntry({...estWord,tags:{...estWord.tags,eiken:'2級'}},exContext),/data-grade-source="actual" title="英検EX実収録：2級">2級<\/span>/);
 assert.equal(eikenEstimateGrade(estWord.tags),'1級');
+assert.equal(eikenExBadgeLabel('1級'),'1級');
 assert.equal(matchLearningLevel(estWord.tags,'learn:1級'),true);
 assert.equal(matchLearningLevel(estWord.tags,'ex:準1級'),false);
 assert.equal(matchLearningLevel(estWord.tags,'learn:準1級'),false);
@@ -64,7 +65,7 @@ try {
       oldNumber.setAttribute('data-vector-sense-number-version','2');
       oldNumber.querySelector('g path').setAttribute('d','M0 0Z');
       vectorizeBadges(document.body);
-      const upgraded=oldPill.getAttribute('data-vector-badge-version')==='6' &&
+      const upgraded=oldPill.getAttribute('data-vector-badge-version')==='7' &&
         oldNumber.getAttribute('data-vector-sense-number-version')==='3' &&
         oldPill.querySelector('g path').getAttribute('d')===expectedPill &&
         oldNumber.querySelector('g path').getAttribute('d')===expectedNumber;
@@ -73,6 +74,13 @@ try {
       const idempotent=after===oldPill.querySelector('svg');
       const est=document.querySelectorAll('.badge-eiken');
       const uniformEiken=est.length===4&&[...est].every(e=>!e.querySelector('svg rect').hasAttribute('stroke-dasharray'));
+      const eikenLabels=[...est].map(e=>e.getAttribute('aria-label'));
+      const eikenGrades=[...est].map(e=>e.getAttribute('data-eiken-grade'));
+      const eikenColors=[...est].map(e=>getComputedStyle(e).color);
+      const eikenCached=est[0]; eikenCached.setAttribute('aria-label','英凖2'); eikenCached.title='英検EX実収録：準2級';
+      eikenCached.removeAttribute('data-eiken-grade');eikenCached.setAttribute('data-vector-badge-version','6');
+      vectorizeBadges(document.body);
+      const upgradedEiken=eikenCached.getAttribute('aria-label')==='凖2級'&&eikenCached.getAttribute('data-eiken-grade')==='準2級'&&eikenCached.querySelectorAll('g path').length===3&&eikenCached.title==='英検EX実収録：準2級';
       const awl=document.querySelector('.badge-awl');
       const awlCompact=awl.getAttribute('aria-label')==='AWL10' && awl.querySelectorAll('g path').length===5 &&
         badgeSvg('AWL 10',{pill:true}).outerHTML===badgeSvg('AWL10',{pill:true}).outerHTML;
@@ -93,7 +101,7 @@ try {
       fallbackAccent.classList.add('vector-badge-fallback');
       fallbackAccent.textContent='アクセント';
       vectorizeBadges(document.body);
-      const accentUpgraded=accentBadges.every(el=>el.getAttribute('aria-label')==='強勢'&&el.getAttribute('data-vector-badge-version')==='6'&&el.querySelector('svg')?.outerHTML===accentPaths&&el.querySelectorAll('g path').length===2&&!el.classList.contains('vector-badge-fallback'))&&accent.title==='強勢位置に注意';
+      const accentUpgraded=accentBadges.every(el=>el.getAttribute('aria-label')==='強勢'&&el.getAttribute('data-vector-badge-version')==='7'&&el.querySelector('svg')?.outerHTML===accentPaths&&el.querySelectorAll('g path').length===2&&!el.classList.contains('vector-badge-fallback'))&&accent.title==='強勢位置に注意';
       const badges = [...document.querySelectorAll('.vector-badge')];
       const bad = badges.filter(b=> {
         const svg=b.querySelector('svg'), label=b.getAttribute('aria-label'), g=svg.querySelector('[data-badge-outlines]');
@@ -103,9 +111,13 @@ try {
         return stroke!==.35 || (box.x-pad)*matrix.a+matrix.e<3.9 || (box.x+box.width+pad)*matrix.a+matrix.e>view.width-3.9 || (box.y-pad)*matrix.d+matrix.f<3.9 || (box.y+box.height+pad)*matrix.d+matrix.f>view.height-3.9;
       }).map(b=>b.getAttribute('aria-label'));
       const alike=[...document.querySelectorAll('.notes-label.synonym-badge svg')].map(n=>n.innerHTML);
-      return {uniformEiken,upgraded,idempotent,awlCompact,awlUpgraded,accentUpgraded,count:badges.length,bad,phrase:document.querySelectorAll('.bullet.hollow svg rect').length,alike:alike[0]===alike[1],fallback:document.querySelector('.custom').textContent,attrs:[...document.querySelectorAll('[data-edit-pos]')].map(n=>n.dataset.editPos)};
+      return {eikenLabels,eikenGrades,eikenColors,upgradedEiken,uniformEiken,upgraded,idempotent,awlCompact,awlUpgraded,accentUpgraded,count:badges.length,bad,phrase:document.querySelectorAll('.bullet.hollow svg rect').length,alike:alike[0]===alike[1],fallback:document.querySelector('.custom').textContent,attrs:[...document.querySelectorAll('[data-edit-pos]')].map(n=>n.dataset.editPos)};
     });
     assert.equal(summary.count,pos.length+caution.length+notes.length+15); // AWL+6 CEFR+3 EX+one tile+three comparison badges
+    assert.deepEqual(summary.eikenLabels,['凖2級','2級','凖1級','1級']);
+    assert.deepEqual(summary.eikenGrades,['準2級','2級','準1級','1級']);
+    assert.equal(new Set(summary.eikenColors).size,4);
+    assert.equal(summary.upgradedEiken,true,'old cached badge labels upgrade without losing source title');
     assert.equal(summary.uniformEiken,true,"confirmed and estimated eiken use solid outlines");assert.equal(summary.upgraded,true,'legacy cached glyphs upgraded');assert.equal(summary.idempotent,true);assert.equal(summary.awlCompact,true,'AWL visible glyphs compact');assert.equal(summary.awlUpgraded,true,'cached AWL label normalized');assert.equal(summary.accentUpgraded,true,'old cached accent and fallback labels upgraded to two SVG glyphs');assert.deepEqual(summary.bad,[]);assert.equal(summary.phrase,2);assert.equal(summary.alike,true);assert.equal(summary.fallback,'未知');assert.deepEqual(summary.attrs,pos);
     assert.equal(await page.getByRole('button',{name:'強勢'}).count(),1);
     const geometry = async () => page.evaluate(() => {
@@ -131,6 +143,7 @@ try {
     if(width===390 && theme==='light' && process.env.PILL_SCREENSHOT) await page.locator('#pill-row').screenshot({path:process.env.PILL_SCREENSHOT});
     if(width===390 && theme==='light' && process.env.NUMBER_SCREENSHOT) await page.locator('#number-row').screenshot({path:process.env.NUMBER_SCREENSHOT});
     await page.emulateMedia({media:'print'});check(await geometry());
+    assert.deepEqual(await page.locator('.badge-eiken').evaluateAll(nodes=>nodes.map(e=>getComputedStyle(e).color)),['rgb(82, 107, 45)','rgb(36, 103, 128)','rgb(155, 75, 36)','rgb(124, 63, 104)']);
 
     if(width===390 && theme==='light' && process.env.BADGE_SCREENSHOT) await page.screenshot({path:process.env.BADGE_SCREENSHOT,fullPage:true});
     await page.close();

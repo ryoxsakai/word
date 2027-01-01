@@ -32,7 +32,7 @@ export function effectiveEikenLearningGrade(tags = {}) {
   return eikenExGrade(tags) || eikenEstimateGrade(tags);
 }
 export function eikenExBadgeLabel(grade) {
-  return EIKEN_LEARNING_GRADES.includes(grade) ? "英" + grade.replace("準","凖").replace("級","") : "";
+  return EIKEN_LEARNING_GRADES.includes(grade) ? grade.replace("準","凖") : "";
 }
 export function matchLearningLevel(tags, selection) {
   if (!selection || selection === "all") return true;

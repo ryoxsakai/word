@@ -89,7 +89,7 @@ try {
     },{size,fontSize,lineHeight});
     assert.deepEqual(result.controlProof,{options:['three','vertical'],idempotent:true,labels:1});
     assert.deepEqual(result.after,result.before,'all fields, explicit ref, illustration and labels are preserved');
-    assert.ok(result.after.every(e=>e.labels.includes('強勢')&&(e.labels.includes('英凖1')||e.labels.includes('英1'))&&!e.labels.includes('アクセント')),'print retains the two-character strong-stress label');
+    assert.ok(result.after.every(e=>e.labels.includes('強勢')&&(e.labels.includes('凖1級')||e.labels.includes('1級'))&&!e.labels.includes('アクセント')),'print retains the two-character strong-stress label');
     assert.equal(result.beforeMarkup,result.afterMarkup);
     assert.equal(result.duplicateIds,4);
     assert.equal(result.figureCount,1);
