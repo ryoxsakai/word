@@ -82,11 +82,11 @@ export function installCrossoverChapterMarginRule(doc, pageSize, dimensions, cha
   pageStyle.textContent = `@page print-${name} {
     size: ${size}; margin: 12mm 12mm 14mm;
     @top-left { content: ${cssString(left)}; width: 80%; color: ${safeColor};
-      font-family: "Roboto Condensed", "M PLUS 2", sans-serif; font-size: 7.5pt;
+      font-family: "Kosugi Parentheses", "Roboto Condensed", "M PLUS 2", sans-serif; font-size: 7.5pt;
       font-weight: 700; vertical-align: bottom; text-align: left;
       padding-bottom: 1.5mm; margin-bottom: 2mm; border-bottom: 0.7mm solid ${safeColor}; }
     @top-right { content: ${cssString(right)}; width: 20%; color: ${safeColor};
-      font-family: "Roboto Condensed", "M PLUS 2", sans-serif; font-size: 7.5pt;
+      font-family: "Kosugi Parentheses", "Roboto Condensed", "M PLUS 2", sans-serif; font-size: 7.5pt;
       font-weight: 700; vertical-align: bottom; text-align: right;
       padding-bottom: 1.5mm; margin-bottom: 2mm; border-bottom: 0.7mm solid ${safeColor}; }
     @bottom-center { content: ""; width: 100%; margin-top: 4mm;

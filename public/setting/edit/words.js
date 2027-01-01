@@ -11,7 +11,7 @@ import { groupIdiomEntries } from "../../shared/idioms.js";
 import { playPronunciation } from "../../shared/speech.js";
 import {
   addDerivativeCrossReferenceAliases, collectDerivativeCrossReferences, collectPhraseCrossReferences,
-  createMemoRenderer, createPhraseCrossReferenceResolver,
+  createMemoRenderer, createPhraseCrossReferenceResolver, renderEtymologyMarkup,
 } from "../../shared/markup.js";
 import { changedKeys, clone, same, mergeDraft, wordDraft, wordPayload, cautions } from "../table-data.js";
 import { api, lookupNewWordPronunciation, saveExistingWord, verifySavedWordOrder } from "./api.js";
@@ -631,7 +631,7 @@ export function createWordEditor({ root, listId, onStructureChange }) {
     inlineEditor(el, String(value ?? ""), {
       multiline,
       placeholder,
-      markupPreview: path === "notes" ? S.renderNotesMarkup : undefined,
+      markupPreview: path === "notes" ? S.renderNotesMarkup : path === "etymology" ? raw => renderEtymologyMarkup(raw, {resolve:S.resolveRef}) : undefined,
       onCommit: next => {
         const trimmed = multiline ? next.replace(/\s+$/, "") : next.trim();
         if (path === "spelling" && !trimmed) { toast("見出し語は空にできません", { tone: "error" }); rerenderEntry(row.id); return; }

@@ -1,7 +1,7 @@
 :root {
   color-scheme: light dark;
-  --font: "Roboto Condensed", "M PLUS 2", system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", sans-serif;
-  --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
+  --font: "Kosugi Parentheses", "Roboto Condensed", "M PLUS 2", system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", sans-serif;
+  --font-mono: "Kosugi Parentheses", ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
 
   --bg: #f8f9fc;
   --bg-elevated: #ffffff;
@@ -1224,7 +1224,7 @@ legend .hint {
 #fieldPronunciation,
 .repeat-row .pronunciation,
 .col-pron {
-  font-family: "Charis SIL", "Times New Roman", serif;
+  font-family: "Kosugi Parentheses", "Charis SIL", "Times New Roman", serif;
 }
 
 .remove-row-btn {

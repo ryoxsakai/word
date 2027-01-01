@@ -158,11 +158,43 @@ export function renderMarkup(raw, opts = {}) {
   return prepared.restore(renderLegacyMarkup(prepared.text, opts));
 }
 
-// Etymology display only: convert the visible full-width parentheses after
-// rendering so explicit reference targets and escaped HTML attributes stay intact.
-export function renderEtymologyMarkup(raw, opts = {}) {
-  return renderMarkup(raw, opts).replace(/<[^>]*>|[（）]/g, token =>
+// Display-only typography: the HTML is produced by the safe shared renderer.
+// Only visible text is transformed; explicit reference IDs, URLs in attributes,
+// markup, escaped characters and the original stored source are untouched.
+function normalizeRenderedParentheses(html) {
+  return html.replace(/<[^>]*>|https?:\/\/[^\s<>（）]+|[（）]/g, token =>
     token === "（" ? "(" : token === "）" ? ")" : token);
+}
+
+// A formula can span style tags, e.g. [italic]sess[/italic] （座る） + ion（こと）.
+// Build a visible-text coordinate map, remove only ASCII horizontal spacing
+// attached to the formula delimiters, then put the unchanged tags back.
+// Preserve meaningful multi-word glosses, line breaks and reference no. gaps.
+function compactEtymologySpacing(html) {
+  const chunks = html.split(/(<[^>]*>)/g);
+  const visible = chunks.filter((_, i) => i % 2 === 0).join("");
+  const remove = new Set();
+  for (const m of visible.matchAll(/[ \t]+/g)) {
+    const start = m.index, end = start + m[0].length;
+    const before = visible[start - 1] || "", after = visible[end] || "";
+    const refNumber = after === "(" && /^\([ \t]*(?:no[.．]|熟[ \t])/i.test(visible.slice(end));
+    const formulaSeparator = /[+＋→←＝=]/.test(before) || /[+＋→←＝=]/.test(after);
+    if (formulaSeparator || before === "(" || after === ")" || (before && after === "(" && !refNumber && !/[\r\n]/.test(before))) {
+      for (let i = start; i < end; i++) remove.add(i);
+    }
+  }
+  let offset = 0;
+  return chunks.map((chunk, i) => {
+    if (i % 2) return chunk;
+    let text = "";
+    for (let j = 0; j < chunk.length; j++) if (!remove.has(offset + j)) text += chunk[j];
+    offset += chunk.length;
+    return text;
+  }).join("");
+}
+
+export function renderEtymologyMarkup(raw, opts = {}) {
+  return compactEtymologySpacing(normalizeRenderedParentheses(renderMarkup(raw, opts)));
 }
 
 function renderLegacyMarkup(raw, opts = {}) {
@@ -554,7 +586,8 @@ export function createScopedCrossRefRenderer(headwords, opts = {}) {
 
 /** Memo policy: only markup deliberately supplied by the editor is interpreted. */
 export function createMemoRenderer({ resolve } = {}) {
-  return createAutoCrossRefRenderer([], { resolve, explicitOnly: true });
+  const render = createAutoCrossRefRenderer([], { resolve, explicitOnly: true });
+  return (raw, context) => normalizeRenderedParentheses(render(raw, context));
 }
 
 export function createAutoCrossRefRenderer(headwords, opts = {}) {
