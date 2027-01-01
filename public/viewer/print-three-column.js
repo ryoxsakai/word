@@ -124,11 +124,48 @@ function withCrossoverPrintGeometry(wordList, pageSize, measure) {
   }
 }
 
+// Repeated preparation (for instance after a paper-size change) restores the
+// original sibling geometry before measuring phrase placement and page fit.
+// The wrapper contains only the existing two nodes; no rendered word is rebuilt.
+function unwrapCrossoverPrintLabelKeeps(wordList) {
+  for (const group of wordList.querySelectorAll(".section-entries > .cv-print-label-entry-keep")) {
+    group.replaceWith(...group.childNodes);
+  }
+}
+
+// Chromium can ignore break-after + break-before on adjacent grid rows. A
+// single block keeps each label and its first entry together. Measure the
+// actual pair after phrase distribution at the selected paper width. Oversize
+// entries/pairs remain unwrapped so the existing fragmentation fallback wins.
+function keepCrossoverPrintLabels(wordList, bodyHeight) {
+  const view = wordList.ownerDocument.defaultView;
+  const margin = (element, side) => Math.max(0, Number.parseFloat(view.getComputedStyle(element)[side]) || 0);
+  const pairs = [];
+  for (const label of wordList.querySelectorAll(".section-entries > .label-divider")) {
+    const entry = label.nextElementSibling;
+    if (!label.textContent.trim() || !entry?.matches(".entry[data-word-id]") || entry.classList.contains("cv-print-entry-oversize")) continue;
+    const labelRect = label.getBoundingClientRect();
+    const entryRect = entry.getBoundingClientRect();
+    const height = entryRect.bottom - labelRect.top + margin(label, "marginTop") + margin(entry, "marginBottom");
+    if (labelRect.height <= 0 || entryRect.height <= 0 || height > bodyHeight - 1) continue;
+    pairs.push({label, entry});
+  }
+  // Batch the geometry reads above; wrapping one pair must not reflow the
+  // remaining measurements or turn large chapters into per-row layout work.
+  for (const {label, entry} of pairs) {
+    const group = wordList.ownerDocument.createElement("div");
+    group.className = "cv-print-label-entry-keep";
+    label.before(group);
+    group.append(label, entry);
+  }
+}
+
 // Keep the initial phrase order. Only move a suffix where actual print
 // wrapping yields a shorter row; ties keep more items in the middle.
 export function distributeCrossoverPrintPhrases(wordList, pageSize) {
   if (!wordList?.classList.contains("print-three-column")) return;
   const doc = wordList.ownerDocument;
+  unwrapCrossoverPrintLabelKeeps(wordList);
   const entries = [...wordList.querySelectorAll(".entry[data-word-id]")];
   const reset = ({middle, right}) => {
     const continuation = right?.querySelector(":scope > .cv-print-phrase-continuation");
@@ -191,6 +228,7 @@ export function distributeCrossoverPrintPhrases(wordList, pageSize) {
     for (const entry of entries) {
       entry.classList.toggle("cv-print-entry-oversize", entry.getBoundingClientRect().height > bodyHeight - 1);
     }
+    keepCrossoverPrintLabels(wordList, bodyHeight);
   });
 }
 

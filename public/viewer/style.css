@@ -2780,6 +2780,42 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   }
   .word-list.print-three-column .section-entries > .entry.cv-print-section-first,
   .word-list.print-three-column .section-entries > .label-divider + .entry { border-top: 1px dashed var(--border); }
+  /* Chromium may orphan a Label despite adjacent break-before/after rules.
+     Only print DOM groups a label with its first measured, page-fitting entry. */
+  .word-list.print-three-column .section-entries > .cv-print-label-entry-keep {
+    display: block;
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+  body[data-print-pagination="section"] .word-list.print-three-column .section-entries > .cv-print-label-entry-keep {
+    break-inside: avoid;
+  }
+  .word-list.print-three-column .section-entries > .cv-print-label-entry-keep > .label-divider {
+    margin-right: 0;
+    margin-left: 0;
+    padding-left: 0;
+    break-after: avoid-page;
+    page-break-after: avoid;
+  }
+  .word-list.print-three-column .section-divider + .section-entries > .cv-print-label-entry-keep:first-child > .label-divider,
+  .word-list.print-three-column .print-heading-stack + .section-entries > .cv-print-label-entry-keep:first-child > .label-divider {
+    min-height: 0;
+    margin-top: 0.4mm;
+    padding-top: 0.5mm;
+    padding-bottom: 0.5mm;
+  }
+  .word-list.print-three-column .section-entries > .cv-print-label-entry-keep > .entry {
+    margin-right: 0;
+    margin-left: 0;
+    border-top: 1px dashed var(--border);
+    break-before: avoid-page;
+    page-break-before: avoid;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .section-group > .section-entries > .cv-print-label-entry-keep:last-child > .entry:last-child {
+    border-bottom: 0;
+  }
   .word-list.print-three-column .section-entries { border-bottom: 1px dashed var(--border); min-height: 0; }
   .word-list.print-three-column .entry.cv-print-entry-oversize {
     break-inside: auto !important;
