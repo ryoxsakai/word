@@ -142,6 +142,25 @@ assert.equal(sql.prepare("SELECT count(*) n FROM viewer_snapshot_dirty WHERE lis
 for(const sec of plan.sections)assert(sql.prepare("SELECT 1 FROM viewer_snapshot_dirty WHERE list_id=? AND kind='idiom-section' AND section_key=?").get(LIST,sec.section_key));
 assert.equal(sql.prepare('SELECT count(*) n FROM crossover_idiom_reorganization_history').get().n,1);
 const index=await readIdiomIndex(db,LIST);assert.equal(index.entries.length,1657);assert.equal(index.entries.filter(e=>!e.hidden).length,500);
+// The pre-existing raw index includes hidden flags; preserve that contract,
+// but guarantee the ordinary catalogue and search still exclude hidden IDs.
+const formerVisible=new Set(plan.visible_ids),selectedIds=new Set(plan.placements.map(x=>x.id));
+const hiddenIndex=index.entries.filter(e=>e.hidden);
+assert.equal(hiddenIndex.length,1157);
+assert.equal(hiddenIndex.filter(e=>!formerVisible.has(e.key)).length,456);
+assert.equal(hiddenIndex.filter(e=>formerVisible.has(e.key)).length,701);
+assert(hiddenIndex.every(e=>!e.selectionRelations?.length));
+const normalIds=[];
+for(let offset=0;offset<500;offset+=100){
+ const listing=await callIdiomRead('list_idioms',{list_id:LIST,limit:100,offset},db);
+ assert.equal(listing.pagination.totalCount,500);
+ assert(listing.entries.every(e=>!e.hidden&&selectedIds.has(e.id)));
+ normalIds.push(...listing.entries.map(e=>e.id));
+}
+assert.equal(new Set(normalIds).size,500);
+const explicitHidden=await callIdiomRead('list_idioms',{list_id:LIST,include_hidden:true,limit:1},db);
+assert.equal(explicitHidden.pagination.totalCount,1657);
+
 const typed=index.entries.flatMap(e=>e.selectionRelations||[]);assert.equal(typed.length,44);assert.equal(typed.filter(x=>x.kind==='antonym'&&x.direction==='outbound').length,14);
 const rel=plan.relations.find(x=>x.kind==='synonym'),target=index.entries.find(x=>x.key===rel.target_id),alias=index.entries.find(x=>x.key===rel.source_id);
 assert(alias.hidden);assert.equal(target.selectionRelations.find(x=>x.relatedId===alias.key).direction,'inbound');
@@ -149,7 +168,7 @@ assert.equal(target.selectionRelations.find(x=>x.relatedId===alias.key).relatedP
 const full=await readIdiomSection(db,LIST,target.sectionKey);assert(full.entries.find(x=>x.key===target.key).selectionRelations.some(x=>x.relatedId===alias.key));
 const archived=await readIdiomSection(db,LIST,alias.sectionKey);assert(archived.entries.find(x=>x.key===alias.key).hidden);
 const readAlias=await callIdiomRead('get_idiom',{list_id:LIST,idiom_id:alias.key},db);assert.equal(readAlias.idiom.selection_canonical_id,target.key);
-const hits=await callIdiomRead('search_idioms',{list_id:LIST,query:alias.phrase},db);assert(hits.entries.some(e=>e.id===target.key));
+const hits=await callIdiomRead('search_idioms',{list_id:LIST,query:alias.phrase},db);assert(hits.entries.some(e=>e.id===target.key));assert(hits.entries.every(e=>!e.hidden&&selectedIds.has(e.id)));
 const afterRevision=revision(),again=await write(APP,args);assert(again.already_applied);assert.equal(revision(),afterRevision);
 await assert.rejects(write(ROLL,{history_id:applied.history_id,expected_revision:afterRevision-1,confirm:'ROLLBACK_CROSSOVER_IDIOM_500'}),/rollback would overwrite/);
 const restored=await write(ROLL,{history_id:applied.history_id,expected_revision:afterRevision,confirm:'ROLLBACK_CROSSOVER_IDIOM_500'});assert.equal(restored.ok,true,JSON.stringify(restored));assert.equal(source(),before);
