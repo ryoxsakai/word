@@ -1,4 +1,5 @@
 import { idiomSelectionRelations, idiomRelationKey } from "../shared/idiom-selection-relations.js";
+import { compactCrossoverPrintIdiomHeading } from "./idiom-print-headings.js";
 import { idiomAlternateForms } from '../shared/idiom-forms.js';
 import { renderIdiomPrepositions } from '../shared/idiom-prepositions.js';
 import { escapeHtml, renderMeaningMarkup, renderWordListMarkup, parseWordListItems, createMemoRenderer } from "../shared/markup.js";
@@ -57,7 +58,7 @@ function rawDetailForDisplay(item, field, relations) {
 // Share the word card's structure, typography and registered illustration placement.
 // No placeholder is shown until an illustration is supplied.
 // edit（編集ページのみ）: 各欄にdata-edit属性を付け、選択中は空欄の入力位置も表示する。
-export function renderIdiomEntry(item, origin, {resolve, renderNotes, edit = null} = {}) {
+export function renderIdiomEntry(item, origin, {resolve, renderNotes, edit = null, compactPrintHeading = false} = {}) {
   const selected = !!edit?.selected;
   const showFields = edit?.showFields || new Set();
   const ed = path => edit ? ` data-edit="${escapeHtml(path)}"` : "";
@@ -73,12 +74,13 @@ export function renderIdiomEntry(item, origin, {resolve, renderNotes, edit = nul
   }).join("");
   const illustration = renderWordIllustration({ spelling: item.phrase, illustration: item.illustration }, origin);
   const forms = idiomAlternateForms(item).filter(form=>edit || !relations.some(r=>r.kind==="alternate"&&idiomRelationKey(r.relatedPhrase)===idiomRelationKey(form)));
-  const formsHtml = edit
+  const compactHeading = !edit && compactPrintHeading ? compactCrossoverPrintIdiomHeading(item, forms) : null;
+  const formsHtml = compactHeading ? "" : edit
     ? (forms.length || selected ? `<span class="idiom-alternate-forms" data-edit="alternateForms">${forms.length ? forms.map(form => `<span class="idiom-alternate-form"> / ${escapeHtml(form)}</span>`).join("") : '<span class="idiom-alternate-form edit-empty"> / 別形</span>'}</span>` : "")
     : forms.map(form => `<span class="idiom-alternate-form"> / ${escapeHtml(form)}</span>`).join("");
   const phraseHtml = edit
     ? (String(item.phrase || "").trim() ? `<span class="idiom-phrase-text" data-edit="phrase">${renderIdiomHeading(item.phrase)}</span>` : '<span class="edit-empty" data-edit="phrase">熟語を入力</span>')
-    : renderIdiomHeading(item.phrase);
+    : renderIdiomHeading(compactHeading || item.phrase);
   const meaningHtml = (sense, index) => edit && !String(sense.meaning || "").trim()
     ? `<span class="sense-meaning edit-empty" data-edit="meanings.${index}.meaning">意味を入力</span>`
     : `<span class="sense-meaning"${ed(`meanings.${index}.meaning`)}>${renderMeaningMarkup(sense.meaning, {resolve})}</span>`;
