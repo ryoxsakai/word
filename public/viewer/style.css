@@ -2934,6 +2934,12 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   #idiomList.print-idioms-compact .idiom-sense { margin: 0; }
   #idiomList.print-idioms-compact .idiom-sense + .idiom-sense { margin-top: .35mm; }
   #idiomList.print-idioms-compact .idiom-sense .sense-line { margin: 0; font-size: 1rem; line-height: 1.35; }
+  #idiomList.print-idioms-compact .cv-idiom-sense-flow {
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: .35mm .7rem; min-width: 0;
+  }
+  #idiomList.print-idioms-compact .cv-idiom-sense-flow > .idiom-sense {
+    flex: 0 0 auto; width: max-content; min-width: 0; max-width: 100%; margin: 0;
+  }
   /* Individual idiom pictures are retained in stored/reader data, not printed. */
   #idiomList.print-idioms-compact .idiom-entry .entry-illustration { display: none !important; }
   #idiomList.print-idioms-compact .entry-notes { margin: .4mm 0 0; }
