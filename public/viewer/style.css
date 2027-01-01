@@ -2714,6 +2714,7 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     grid-column: 2;
     grid-row: 2;
     margin-left: 0;
+    margin-top: -.65mm;
     font-size: var(--cv-print-detail-size);
     line-height: var(--print-line-height,1.5);
   }
