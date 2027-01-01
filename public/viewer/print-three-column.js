@@ -149,8 +149,12 @@ export function distributeCrossoverPrintPhrases(wordList, pageSize) {
     const target = {entry, middle, right};
     reset(target);
     const lines = [...middle.querySelectorAll(":scope > .example-line")];
-    // Do not assume that six phrases are long: test their actual wrapping.
-    if (lines.length >= 6) candidates.push({...target, lines, max: Math.floor(lines.length / 2), best: 0});
+    // The shared renderer marks formal type=phrase rows with .bullet.hollow.
+    // Keep mixed phrase/example/blank lists intact rather than reorder or move
+    // a non-phrase. Six formal rows alone do not guarantee a shorter row.
+    if (lines.length >= 6 && lines.every(line => line.querySelector(":scope > .bullet.hollow"))) {
+      candidates.push({...target, lines, max: Math.floor(lines.length / 2), best: 0});
+    }
   }
   const distribute = (target, count) => {
     if (!count) return;
