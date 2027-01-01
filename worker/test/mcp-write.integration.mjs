@@ -250,7 +250,14 @@ try {
 
   const combinedTools = await rpc(legacyFlagEnv, accessToken, "/mcp", 1, "tools/list");
   assert.equal(combinedTools.status, 200);
-  assert.equal(combinedTools.body.result.tools.length, 96);
+  assert.equal(combinedTools.body.result.tools.length, 98);
+  for (const name of ["get_crossover_idiom_selection_draft", "vocab.get_crossover_idiom_selection_draft"]) {
+    const tool = combinedTools.body.result.tools.find(t => t.name === name);
+    assert.ok(tool, "new draft read tool and alias are present");
+    assert.deepEqual(tool.securitySchemes, [{type:"oauth2",scopes:["vocab:read"]}]);
+    assert.equal(tool.annotations.readOnlyHint, true);
+    assert.equal(tool.annotations.destructiveHint, false);
+  }
   assert.equal(
     combinedTools.body.result.tools.find((tool) => tool.name === "list_notebooks").securitySchemes[0].type,
     "noauth"
@@ -319,7 +326,7 @@ try {
     false
   );
   assert.equal(anonymousWriteTools.status, 200);
-  assert.equal(anonymousWriteTools.body.result.tools.length, 96);
+  assert.equal(anonymousWriteTools.body.result.tools.length, 98);
   assert.ok(anonymousWriteTools.body.result.tools.every((tool) => tool.securitySchemes[0].type === "oauth2"));
 
   const anonymousWriteEndpoint = await rpc(
@@ -336,7 +343,7 @@ try {
 
   const editableTools = await rpc(env, accessToken, "/mcp-write", 2, "tools/list");
   assert.equal(editableTools.status, 200);
-  assert.equal(editableTools.body.result.tools.length, 96);
+  assert.equal(editableTools.body.result.tools.length, 98);
   assert.ok(editableTools.body.result.tools.every((tool) => tool.securitySchemes[0].type === "oauth2"));
   assert.ok(editableTools.body.result.tools.some((tool) => tool.name === "vocab.create_notebook"));
   assert.ok(editableTools.body.result.tools.some((tool) => tool.name === "create_label"));
