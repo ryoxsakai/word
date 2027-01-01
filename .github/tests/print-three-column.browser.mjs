@@ -64,7 +64,7 @@ try {
     const {renderWordEntry}=await import('/viewer/word-entry.js');
     const {createMemoRenderer}=await import('/shared/markup.js');
     const {vectorizeBadges}=await import('/shared/vector-badges.js');
-    const {prepareCrossoverThreeColumn}=await import('/viewer/print-three-column.js');
+    const {prepareCrossoverThreeColumn,distributeCrossoverPrintPhrases}=await import('/viewer/print-three-column.js');
     const resolve=()=>({found:false});
     const ctx={resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:createMemoRenderer({resolve}),origin:location.origin,listId:'crossover-v3'};
     const word={id:'aux-only',seqNo:'7',spelling:'sample',tags:{oxford5000:'B2',awl:'10'},senses:[{pos:'名',meaning:'標本'}]};
@@ -74,7 +74,11 @@ try {
     editor.innerHTML=renderWordEntry({...word,id:'edit-aux'},{...ctx,edit:{selected:false}});
     document.body.append(editor);
     vectorizeBadges(document.body);
-    window.prepareAuxPrint=()=>prepareCrossoverThreeColumn(document.getElementById('wordList'));
+    const plain=document.getElementById('wordList');
+    const unchanged=plain.innerHTML;
+    distributeCrossoverPrintPhrases(plain,'a4');
+    if(plain.innerHTML!==unchanged)throw Error('ordinary viewer/vertical layout was modified');
+    window.prepareAuxPrint=()=>prepareCrossoverThreeColumn(plain);
   });
   for(const [media,theme] of [['screen','light'],['screen','dark'],['print','dark']]){
     await memoPage.emulateMedia({media,colorScheme:theme});
@@ -115,7 +119,7 @@ try {
       const {renderWordEntry}=await import('/viewer/word-entry.js');
       const {vectorizeBadges}=await import('/shared/vector-badges.js');
       const {createMemoRenderer}=await import('/shared/markup.js');
-      const {prepareCrossoverThreeColumn,alignCrossoverHeadwordNumbers,installCrossoverChapterMarginRule,ensurePrintLayoutControl}=await import('/viewer/print-three-column.js');
+      const {prepareCrossoverThreeColumn,distributeCrossoverPrintPhrases,alignCrossoverHeadwordNumbers,installCrossoverChapterMarginRule,ensurePrintLayoutControl}=await import('/viewer/print-three-column.js');
       const controls = document.createElement('div');
       controls.innerHTML='<label for="printPagination">改ページ</label><select id="printPagination"><option>標準</option></select>';
       document.body.append(controls);
@@ -134,7 +138,7 @@ try {
       });
       const fixture=[
         word(999,'short'),
-        word(1000,'supercalifragilisticexpialidocious',{pronunciation:'/ˌsuːpərkælɪˌfrædʒɪˌlɪstɪkˌɛkspiːælɪˈdoʊʃəs/',tags:{oxford5000:'C1',awl:'10',eiken_estimate:'1級'},examples:Array.from({length:12},(_,i)=>({type:'phrase',sentence:'long phrase number '+i+' in a complex sample using a long sentence',translation:'長いフレーズの訳文です '+i}))}),
+        word(1000,'supercalifragilisticexpialidocious',{illustration:{url:'/mcp-viewer/api/illustrations/long/00000000-0000-0000-0000-000000000000.png',meaning:'fixture'},pronunciation:'/ˌsuːpərkælɪˌfrædʒɪˌlɪstɪkˌɛkspiːælɪˈdoʊʃəs/',tags:{oxford5000:'C1',awl:'10',eiken_estimate:'1級'},examples:Array.from({length:12},(_,i)=>({type:'phrase',sentence:'long phrase number '+i+' in a complex sample using a long sentence',translation:'長いフレーズの訳文です '+i}))}),
         word(2999,'empty',{tags:{oxford5000:'B2',awl:'1',eiken_estimate:'準1級'},senses:[],examples:[],derivatives:[],notes:null,pronunciation:null}),
         word(3000,'final',{illustration:{url:'/mcp-viewer/api/illustrations/final/00000000-0000-0000-0000-000000000000.png',meaning:'fixture'}})
       ];
@@ -165,7 +169,24 @@ try {
       await document.fonts.ready;
       alignCrossoverHeadwordNumbers(root,size,fontSize);
       await Promise.all([...root.querySelectorAll('img')].map(x=>x.decode()));
+      window.redistributeForTest = () => distributeCrossoverPrintPhrases(root,size);
+      const originalStyle=root.getAttribute('style');
+      distributeCrossoverPrintPhrases(root,size);
+      distributeCrossoverPrintPhrases(root,size); // repeat is idempotent
       const after=signature();
+      const distribution=[...root.querySelectorAll('.entry')].map(e=>{
+        const tail=e.querySelector('.cv-print-phrase-continuation'),detail=e.querySelector('.cv-print-detail-content');
+        const detailImage=detail?.querySelector('img');
+        const first=e.querySelector('.phrase-first');
+        return {no:e.dataset.no,moved:tail?.querySelectorAll('.example-line').length||0,
+          above:!tail||tail.getBoundingClientRect().bottom<=detail.getBoundingClientRect().top,
+          divider:tail?getComputedStyle(tail).borderBottomWidth:null,
+          firstBorder:first?getComputedStyle(first).borderColor:null,
+          firstFill:first?getComputedStyle(first).backgroundColor:null,
+          keep:getComputedStyle(e).breakInside,oversize:e.classList.contains('cv-print-entry-oversize'),
+          imageBelow:!detailImage||detailImage.getBoundingClientRect().top>=tail.getBoundingClientRect().bottom};
+      });
+      if(root.getAttribute('style')!==originalStyle)throw Error('print-measurement inline style leaked '+JSON.stringify([originalStyle,root.getAttribute('style')]));
       const memos=[...root.querySelectorAll('.notes-section-memo')].map(m=>{
         const c=m.querySelector('.notes-content'),badge=m.closest('.entry').querySelector('.entry-no');
         return {marker:m.querySelector('.notes-label')!==null,padding:getComputedStyle(m).paddingLeft,
@@ -189,7 +210,7 @@ try {
         const ipa=pron?{gap:pronBox.top-headBox.bottom,left:pronBox.left-headBox.left,fontRem:parseFloat(getComputedStyle(pron).fontSize)/parseFloat(getComputedStyle(document.documentElement).fontSize),rowGap:parseFloat(getComputedStyle(header).rowGap),overflow:pron.scrollWidth>pron.clientWidth+2}:null;
         return {ipa,baselineDelta,opticalDelta,shift,no:e.dataset.no,ratios:cols.map(c=>c.getBoundingClientRect().width/width),overflow:cols.some(c=>c.scrollWidth>c.clientWidth+2),numberOverflow:number.scrollWidth>number.clientWidth+1,parity:e.dataset.printParity,badgeCount:[...e.querySelectorAll('.cv-print-badges .vector-pill-badge')].filter(b=>b.getClientRects().length).length,auxCount:e.querySelectorAll('.cv-print-badges :is(.badge-cefr,.badge-awl)').length};
       });
-      return {controlProof,before,after,rows,memos,beforeMarkup,afterMarkup:root.querySelector('.notes-memo .notes-content')?.innerHTML,
+      return {controlProof,before,after,rows,memos,distribution,beforeMarkup,afterMarkup:root.querySelector('.notes-memo .notes-content')?.innerHTML,
         badges:root.querySelectorAll('.vector-badge svg [data-badge-outlines]').length,
         circles:root.querySelectorAll('.vector-sense-number svg circle').length,
         headers:document.querySelector('#crossoverChapterMarginStyle').textContent,
@@ -200,10 +221,20 @@ try {
     assert.deepEqual(result.after,result.before,'all fields, explicit ref, illustration and labels are preserved');
     assert.ok(result.after.every(e=>e.labels.includes('強勢')&&(e.labels.includes('凖1級')||e.labels.includes('1級'))&&!e.labels.includes('アクセント')),'print retains the two-character strong-stress label');
     assert.equal(result.beforeMarkup,result.afterMarkup);
+    const long=result.distribution.find(x=>x.no==='1000');
+    assert.ok(long.moved>0&&long.moved<=6,'long phrase list moved only a suffix');
+    for(const row of result.distribution){
+      if(row.no!=='1000')assert.equal(row.moved,0,'short/empty lists stay in middle');
+      assert.ok(row.above&&row.imageBelow,'right continuation above intact details');
+      if(row.moved)assert.equal(row.divider,'0px','no horizontal separator');
+      assert.equal(row.keep,row.oversize?'auto':'avoid','ordinary word stays together; oversized exception may fragment');
+      if(row.oversize)assert.equal(row.no,'1000','only the deliberate long fixture may exceed one page');
+      if(row.firstBorder){assert.equal(row.firstBorder,'rgb(198, 40, 40)');assert.equal(row.firstFill,'rgb(252, 228, 236)');}
+    }
     assert.equal(result.memos.length,3);
     for(const m of result.memos){assert.equal(m.marker,false);assert.equal(m.padding,'0px');assert.equal(m.memo,m.number);}
     assert.equal(result.duplicateIds,4);
-    assert.equal(result.figureCount,1);
+    assert.equal(result.figureCount,2);
     assert.ok(result.badges>0 && result.circles>0);
     assert.ok(result.headers.includes('Chapter 6')&&result.headers.includes('Section 149–150'));
     for(const row of result.rows){
@@ -225,8 +256,70 @@ try {
         assert.equal(row.ipa.overflow,false,'long IPA wraps safely');
       }
     }
+    // The actual user initiates print while screen media is active. Verify
+    // promotion/restoration of the existing print styles and same distribution.
+    await page.emulateMedia({media:'screen'});
+    await page.setViewportSize({width:390,height:844});
+    const screen=await page.evaluate(()=>{
+      const root=document.getElementById('wordList');
+      const rules=()=>[...document.styleSheets].flatMap(sheet=>{try{return [...sheet.cssRules].filter(r=>r.media).map(r=>r.media.mediaText);}catch{return [];}});
+      const before=rules(),style=root.getAttribute('style');
+      window.redistributeForTest();
+      return {sameRules:JSON.stringify(before)===JSON.stringify(rules()),sameStyle:style===root.getAttribute('style'),
+        counts:[...root.querySelectorAll('.entry')].map(e=>e.querySelectorAll('.cv-print-phrase-continuation .example-line').length)};
+    });
+    assert.ok(screen.sameRules&&screen.sameStyle,'screen print styles restored');
+    assert.deepEqual(screen.counts,result.distribution.map(x=>x.moved),'paper-based distribution independent of screen media');
+    await page.setViewportSize({width:794,height:1123});
+    await page.emulateMedia({media:'print'});
     const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
     assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+    if(size==='a4'){
+      const noBenefit=await page.evaluate(async()=>{
+        const {renderWordEntry}=await import('/viewer/word-entry.js');
+        const {prepareCrossoverThreeColumn,distributeCrossoverPrintPhrases}=await import('/viewer/print-three-column.js');
+        const {createMemoRenderer}=await import('/shared/markup.js');
+        const root=document.getElementById('wordList');
+        const resolve=()=>({found:false});
+        const context={resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:createMemoRenderer({resolve}),origin:location.origin,listId:'crossover-v3'};
+        const sample={id:'tall-notes',seqNo:'1',spelling:'tall',senses:[{pos:'名',meaning:'例'}],
+          examples:Array.from({length:6},(_,i)=>({type:'phrase',sentence:'phrase '+i,translation:'例'})),
+          notes:'非常に長い学習用補足を持つ合成例文です。'.repeat(45)};
+        root.classList.remove('print-three-column');
+        root.querySelector('.section-entries').innerHTML=renderWordEntry(sample,context);
+        prepareCrossoverThreeColumn(root);
+        const e=root.querySelector('.entry');
+        const before=[...e.querySelectorAll('.example-line')].map(n=>n.textContent);
+        distributeCrossoverPrintPhrases(root,'a4');
+        return {count:e.querySelectorAll('.cv-print-phrase-continuation').length,before,after:[...e.querySelectorAll('.example-line')].map(n=>n.textContent)};
+      });
+      assert.equal(noBenefit.count,0,'do not shift when supplements already determine row height');
+      assert.deepEqual(noBenefit.after,noBenefit.before);
+      const mixed=await page.evaluate(async()=>{
+        const {renderWordEntry}=await import('/viewer/word-entry.js');
+        const {prepareCrossoverThreeColumn,distributeCrossoverPrintPhrases}=await import('/viewer/print-three-column.js');
+        const {createMemoRenderer}=await import('/shared/markup.js');
+        const {vectorizeBadges}=await import('/shared/vector-badges.js');
+        const root=document.getElementById('wordList');
+        const resolve=()=>({found:false});
+        const context={resolveRef:resolve,resolveHeadwordRef:resolve,renderNotesMarkup:createMemoRenderer({resolve}),origin:location.origin,listId:'crossover-v3'};
+        const sample=(id,examples)=>({id,seqNo:'1',spelling:id,senses:[{pos:'名',meaning:'例'}],examples});
+        const formal=Array.from({length:6},(_,i)=>({type:'phrase',sentence:'long phrase '+i+' with a long expression and a further phrase',translation:'長い訳文'}));
+        const concrete={type:'example',sentence:'This is a concrete example.',translation:'具体例'};
+        const blank={type:'blank',sentence:'This is a ___ example.',answer:'blank',translation:'空欄例'};
+        const data=[sample('mixed-six',[...formal,concrete]),sample('mixed-five',[...formal.slice(0,5),blank]),sample('formal-six',formal)];
+        root.classList.remove('print-three-column');
+        root.querySelector('.section-entries').innerHTML=data.map(w=>renderWordEntry(w,context)).join('');
+        vectorizeBadges(root);
+        prepareCrossoverThreeColumn(root);
+        const sig=()=>[...root.querySelectorAll('.entry')].map(e=>({id:e.dataset.wordId,lines:[...e.querySelectorAll('.example-line')].map(n=>n.textContent),moved:e.querySelectorAll('.cv-print-phrase-continuation .example-line').length}));
+        const before=sig();distributeCrossoverPrintPhrases(root,'a4');return {before,after:sig()};
+      });
+      assert.deepEqual(mixed.after.map(x=>x.lines),mixed.before.map(x=>x.lines));
+      assert.equal(mixed.after[0].moved,0,'six formal phrases plus concrete example retain original layout');
+      assert.equal(mixed.after[1].moved,0,'five formal phrases plus blank do not reach the threshold');
+      assert.ok(mixed.after[2].moved>0,'pure formal list still receives adaptive layout');
+    }
     console.log('Crossover 3-column',size,fontSize,lineHeight,'passed');
     await page.close();
   }
