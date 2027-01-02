@@ -272,6 +272,7 @@ function syncPrintLayoutControls() {
   const part = PRINT_BOOK_MODE ? PRINT_PART : (el.printPartSelect.value.startsWith("chapter:") ? "chapter" : el.printPartSelect.value);
   const supported = state.currentListId === CROSSOVER_LIST_ID && ["chapter", "all", "all-paged"].includes(part);
   if (el.printLayout) el.printLayout.disabled = !supported;
+  if (el.printTocColumns) el.printTocColumns.disabled = state.currentListId === CROSSOVER_LIST_ID && ["all", "all-paged"].includes(part);
   const three = usesCrossoverThreeColumns(state.currentListId, part);
   el.printExampleColumns.disabled = three;
   el.printPagination.querySelector('[value="standard"]').textContent = three ? "標準（Chapter帯）" : "標準（Chapter扉）";
@@ -1456,14 +1457,15 @@ function renderPrintPartOptions() {
   const chapterOptions = state.chapters
     .map((chapter, index) => `<option value="chapter:${escapeHtml(String(chapter.key))}">Chapter ${index + 1}　${escapeHtml(chapter.name)}</option>`)
     .join("");
+  const crossover = state.currentListId === CROSSOVER_LIST_ID;
   el.printPartSelect.innerHTML =
     '<option value="front">前付け</option>' +
-    '<option value="toc">目次（単語番号）</option>' +
+    (crossover ? '<option value="toc">詳細目次（単独・参考）</option>' : '<option value="toc">目次（単語番号）</option>') +
     chapterOptions +
     '<option value="idioms">熟語</option>' +
     '<option value="index">索引</option>' +
-    '<option value="all">全体（軽量・目次は単語番号）</option>' +
-    '<option value="all-paged">全体（版組・目次ページ番号あり）</option>';
+    (crossover ? '<option value="all">全体（軽量・章の目次のみ）</option>' : '<option value="all">全体（軽量・目次は単語番号）</option>') +
+    (crossover ? '<option value="all-paged">全体（版組・章の目次のみ）</option>' : '<option value="all-paged">全体（版組・目次ページ番号あり）</option>');
   if ([...el.printPartSelect.options].some((option) => option.value === selected)) {
     el.printPartSelect.value = selected;
   }
@@ -2439,11 +2441,7 @@ function usesCompactIdiomPrint(listId, part) {
   return listId === CROSSOVER_LIST_ID && ["idioms", "all"].includes(part);
 }
 
-function prepareLightweightPrintDom(three = false) {
-  const compactIdioms = usesCompactIdiomPrint(state.currentListId, PRINT_PART);
-  document.body.dataset.printPart = PRINT_PART;
-  if (["index", "all", "all-paged"].includes(PRINT_PART) && !state.indexRendered) renderAlphabeticalIndex();
-
+function printPanelIds(listId, part) {
   const keepIds = {
     front: new Set(["bookIntroduction", "bookStructure", "bookBadges", "bookAppGuide"]),
     toc: new Set(["bookToc"]),
@@ -2452,7 +2450,23 @@ function prepareLightweightPrintDom(three = false) {
     idioms: new Set(["idiomList"]),
     all: new Set(["bookIntroduction", "bookStructure", "bookBadges", "bookAppGuide", "bookToc", "wordList", "idiomList", "indexList"]),
     "all-paged": new Set(["bookIntroduction", "bookStructure", "bookBadges", "bookAppGuide", "bookToc", "wordList", "idiomList", "indexList"]),
-  }[PRINT_PART] || new Set(["wordList"]);
+  }[part] || new Set(["wordList"]);
+  // The Crossover bound booklet uses the short Chapter guide in its front
+  // matter rather than an extra detailed TOC. Keep the interactive Web
+  // contents and independently requested TOC print route intact.
+  if (listId === CROSSOVER_LIST_ID && ["all", "all-paged"].includes(part)) {
+    keepIds.delete("bookToc");
+  }
+
+  return keepIds;
+}
+
+function prepareLightweightPrintDom(three = false) {
+  const compactIdioms = usesCompactIdiomPrint(state.currentListId, PRINT_PART);
+  document.body.dataset.printPart = PRINT_PART;
+  if (["index", "all", "all-paged"].includes(PRINT_PART) && !state.indexRendered) renderAlphabeticalIndex();
+
+  const keepIds = printPanelIds(state.currentListId, PRINT_PART);
 
   for (const panel of [...document.querySelectorAll("body > .view-panel")]) {
     if (!keepIds.has(panel.id)) panel.remove();

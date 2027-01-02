@@ -11,6 +11,8 @@ on:
       - '.github/tests/vector-badges.browser.mjs'
       - '.github/tests/parentheses-font.browser.mjs'
       - '.github/tests/badge-vertical-center.browser.mjs'
+      - '.github/tests/front-guide.browser.mjs'
+      - 'public/index.html'
       - '.github/tests/viewer-navigation.integration.mjs'
       - '.github/tests/print-pagination.browser.mjs'
       - '.github/tests/print-three-column.browser.mjs'
@@ -45,6 +47,7 @@ jobs:
       - run: node .github/tests/vector-badges.browser.mjs
       - run: node .github/tests/parentheses-font.browser.mjs
       - run: node .github/tests/badge-vertical-center.browser.mjs
+      - run: node .github/tests/front-guide.browser.mjs
       - run: node .github/tests/print-pagination.browser.mjs
       - run: node .github/tests/print-three-column.browser.mjs
       - run: command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
