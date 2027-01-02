@@ -21,13 +21,13 @@ function fixture() {
   files[key('idiom-section','s')]=save('idiom-section',{entries:[{id:text+'-idiom'}]});
   chapters[key('viewer-chapter','c')]={...save('chapter','<p>'+text+'</p>'),hash:text+'-hash',list,kind:'viewer',chapter:'c',sections:['1'],search:save('search',[{text,wordId:text,sectionKey:'1'}])};
   chapters[key('idioms-chapter','c')]={...save('idiom-chapter','<p>'+text+'-idiom</p>'),hash:text+'-idiom-hash',list,kind:'idioms',chapter:'c',sections:['s']};
-  return {revision,generatedAt:'2026-12-27T00:00:00Z',listRevisions:{[list]:{revision:listRevision,generatedAt:'2026-12-26T00:00:00Z'}},rendererVersion:'crossover-meaning-parenthetical-v8',files,chapters};
+  return {revision,generatedAt:'2026-12-27T00:00:00Z',listRevisions:{[list]:{revision:listRevision,generatedAt:'2026-12-26T00:00:00Z'}},rendererVersion:'crossover-compact-print-front-v9',files,chapters};
  }
  const old=manifest(R1,'old'), current=manifest(R2,'new',R1);
  current.recentRevisions=[{revision:R1,retiredAt:new Date().toISOString()}];
  objects.set('current.json',current);objects.set('manifests/'+R1+'.json',old);objects.set('manifests/'+R2+'.json',current);
  function bucketGet(id){const data=objects.get(id);return data==null?null:{json:async()=>structuredClone(data),body:typeof data==='string'?data:JSON.stringify(data)};}
- const env={VIEWER_STATIC_ENABLED:'true',VIEWER_SNAPSHOTS:{get:async(id)=>bucketGet(id)},DB:{prepare(sql){state.dbReads++;if(state.failDB)throw Error('unavailable');assert.match(sql,/WHERE list_id IN \(\?, ''\) LIMIT 1/);return {bind(id){assert.equal(id,list);return {first:async()=>state.dirty};}};}},VIEWER_PUBLISHER:{idFromName:id=>id,get:()=>({fetch:async(url)=>{if(new URL(url).pathname!=='/public-status'){state.wakes++;throw Error('unexpected wake');}state.statusReads++;if(state.failStatus)throw Error('unavailable');if(state.hangStatus)return new Promise(()=>{});return Response.json(state.status);}})}};
+ const env={VIEWER_STATIC_ENABLED:'true',VIEWER_SNAPSHOTS:{get:async(id)=>bucketGet(id)},DB:{prepare(sql){state.dbReads++;if(state.failDB)throw Error('unavailable');assert.match(sql,/WHERE list_id IN \(\?, ''\) LIMIT 1/);return {bind(id){assert.equal(id,list);return {first:async()=>state.dirty};}};}},VIEWER_PUBLISHER:{idFromName:id=>id,get:()=>({fetch:async(url)=>{if(new URL(url).pathname==='/renderer-upgrade'){state.wakes++;return Response.json({queued:true});}if(new URL(url).pathname!=='/public-status'){throw Error('unexpected publisher path');}state.statusReads++;if(state.failStatus)throw Error('unavailable');if(state.hangStatus)return new Promise(()=>{});return Response.json(state.status);}})}};
  const get=(path,options)=>serveViewerSnapshot(new Request('https://test'+path,options),env);
  return {state,env,objects,old,current,get};
 }
@@ -92,3 +92,15 @@ test('pin must be syntactically valid, available, matching and currently authori
 });
 
 test('status timeout is conservative and bounded',async()=>{const f=fixture();f.state.hangStatus=true;const start=Date.now();const r=await f.get(base+'/viewer/version');assert.equal((await r.json()).pending,true);assert.ok(Date.now()-start<2500);});
+
+test('v8 prebuilt home is preserved and queues the v9 renderer-only rebuild; pinned data stays unchanged',async()=>{
+ const f=fixture();f.current.rendererVersion='crossover-meaning-parenthetical-v8';
+ f.current.home={key:'old-home'};f.objects.set('old-home','<p>previous published front guide</p>');
+ const old=await f.get('/');assert.equal(old.status,200);assert.equal(old.headers.get('x-viewer-renderer-version'),'crossover-meaning-parenthetical-v8');
+ assert.match(await old.text(),/previous published front guide/);assert.equal(f.state.wakes,1);
+ const pinned=await f.get(base+'/viewer/sections/1?revision='+R1);
+ assert.equal((await pinned.json()).words[0].id,'old');assert.equal(f.state.wakes,1);assert.equal(f.state.dbReads,0);
+ const live=await f.get(base+'/viewer/sections/1');assert.equal((await live.json()).words[0].id,'new');assert.equal(f.state.wakes,1);
+ f.current.rendererVersion='crossover-compact-print-front-v9';
+ const now=await f.get('/');assert.equal(now.headers.get('x-viewer-renderer-version'),'crossover-compact-print-front-v9');assert.equal(f.state.wakes,1);
+});

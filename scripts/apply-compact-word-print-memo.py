@@ -21,6 +21,7 @@ _DASH_COLOR=(154/255,162/255,166/255)
 _DASH_OP=re.compile(rb'\.6039 \.6353 \.651 RG \.6039 \.6353 \.651 rg\s+(?:/G\d+ gs\s+)?(?:[-\d.]+ [-\d.]+ [ml]\s+){20,}(f)(?=\s)')
 
 def slots(doc,anchors):
+    if not anchors:raise ValueError('Empty anchor set')
     expected=sorted(anchors,key=int); chapter=CHAPTERS.get((int(expected[0]),int(expected[-1])))
     if chapter is None or list(map(int,expected))!=list(range(int(expected[0]),int(expected[-1])+1)):
         raise ValueError('Provide a complete compact chapter 5 or 6 anchor map')
@@ -49,7 +50,34 @@ def slots(doc,anchors):
                     raise ValueError(f'No corresponding vector number badge: {i}/{col}/{n}')
                 found.append((r.y0,n))
             found.sort(); numbers.extend(n for _,n in found)
-            if not found:continue
+            if not found:
+                # Only a demonstrably empty final right column following the
+                # last numbered left row may receive writing space. Derive the
+                # exact columns from the shared footer + a measured terminal
+                # left rule; verify all interior pixels are white. No fake word
+                # ID: record the preceding anchor separately.
+                prior=result[-1] if result else None
+                if i==len(doc) and col==2 and numbers==expected and prior and prior['page']==i and prior['column']==1:
+                    left=fitz.Rect(prior['footer'])
+                    left_rule=any(abs(d['rect'].x0-left.x0)<1.5 and abs(d['rect'].x1-left.x1)<1.5
+                        and abs(d['rect'].y1-prior['bottom'])<1.5 and 0<d['rect'].height<1.5
+                        and d.get('fill') and all(abs(a-b)<.002 for a,b in zip(d['fill'],_DASH_COLOR))
+                        for d in drawings)
+                    empty_clip=fitz.Rect(x0,29.25,x1,footer.y0-1.5); px=p.get_pixmap(matrix=fitz.Matrix(2,2),clip=empty_clip,alpha=False)
+                    # Native PDF antialiasing can produce neutral RGB254 on an
+                    # otherwise white region; accept only that rounding floor,
+                    # plus no extracted glyphs or illustration intersection.
+                    rgb=Image.frombytes('RGB',(px.width,px.height),px.samples)
+                    white=all(lo>=254 for lo,hi in rgb.getextrema())
+                    empty_text=not p.get_text(clip=empty_clip).strip()
+                    empty_ill=not any(fitz.Rect(im['bbox']).intersects(empty_clip) for im in p.get_image_info())
+                    white=white and empty_text and empty_ill
+                    if left_rule and white:
+                        bottom=empty_clip.y0
+                        result.append({'page':i,'column':col,'number':None,'anchorId':None,'emptyColumn':True,'precedingAnchorId':prior['anchorId'],
+                            'bottom':bottom,'footer':[x0,footer.y0,x1,footer.y1],'sharedFooter':list(footer),'color':list(color),
+                            'gapMm':round((footer.y0-bottom)/PT,2),'pageHeight':p.rect.height})
+                continue
             clip=fitz.Rect(x0,26,x1,footer.y0-1.5)
             pix=p.get_pixmap(matrix=fitz.Matrix(2,2),clip=clip,alpha=False)
             bounds=Image.frombytes('RGB',(pix.width,pix.height),pix.samples).convert('L').point(lambda v:255 if v<=244 else 0).getbbox()
