@@ -23,7 +23,7 @@ import { createNavigator } from "./navigation.js";
 
 export const POS_OPTIONS = ["名", "自", "他", "動", "形", "副", "代", "冠", "前", "接", "間", "助", "熟", "連"];
 const CAUTIONS = [
-  ["ergative", "能格", "caution-ergative"], ["spellingCaution", "スペル", "caution-spelling"],
+  ["ergative", "能格", "caution-ergative"], ["spellingCaution", "綴り", "caution-spelling"],
   ["pronunciationCaution", "発音", "caution-pronunciation"], ["accentCaution", "強勢", "caution-accent"],
   ["polysemousCaution", "多義", "caution-polysemous"], ["conjugationCaution", "活用", "caution-conjugation"],
   ["usageCaution", "語法", "caution-usage"],

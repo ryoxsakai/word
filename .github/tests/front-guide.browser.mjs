@@ -45,6 +45,7 @@ try {
     },media);
     assert.equal(result.chapters,6);assert.equal(result.cautions.length,7);assert.equal(result.marks.length,14);
     assert.deepEqual(result.grades.map(x=>x.grade),['準2級','2級','準1級','1級']);
+    assert.ok(result.cautions.every(x=>x.svg));assert.deepEqual(result.cautions.map(x=>x.label),["能格","綴り","発音","強勢","多義","活用","語法"]);
     assert.ok(result.grades.every(x=>x.svg));assert.equal(new Set(result.grades.map(x=>x.color)).size,4);
     for(const row of [...result.cautions,...result.marks]){
       assert.ok(row.inside,JSON.stringify({media,width,row}));assert.ok(Math.abs(row.delta)<.55,JSON.stringify({media,width,row}));

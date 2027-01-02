@@ -3128,7 +3128,6 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
 @media screen and (max-width:560px) {
   #bookStructure .cv-guide-chapters article { grid-template-columns:5em minmax(0,1fr); }
   #bookStructure .cv-guide-chapters article>span { grid-column:2; text-align:left; }
-  #bookStructure .cv-guide-chapters article>span br { display:none; }
   #bookBadges .cv-guide-cautions { grid-template-columns:1fr; }
 }
 @media print {
