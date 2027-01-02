@@ -26,7 +26,13 @@ try {
       document.getElementById('entries').insertAdjacentHTML('beforeend',renderIdiomEntry({key:'sample',phrase:'sample',meanings:[{meaning:'熟語（補足）'}]},location.origin,{resolve}));
       // Simulate a previously prebuilt chapter; no raw field or ref attributes are mutated.
       document.getElementById('entries').insertAdjacentHTML('beforeend','<div class="sense-meaning" id="cached"><a href="#word-test（id）" data-word-id="test（id）">（損害など）を被る</a></div>');
+      document.getElementById('entries').insertAdjacentHTML('beforeend','<div class="sense-meaning" id="cachedHalf">主(<strong>括弧内(<em>入れ子</em>)</strong><a href="#word-target" data-word-id="target">参照</a>)末</div>');
+      const oldLink=document.querySelector('#cachedHalf a');window.__meaningClicked=0;
+      oldLink.addEventListener('click',e=>{e.preventDefault();window.__meaningClicked++});
       normalizeMeaningTypography(document.getElementById('entries'));
+      window.__meaningFirst=document.getElementById('entries').innerHTML;
+      normalizeMeaningTypography(document.getElementById('entries'));
+      if(window.__meaningFirst!==document.getElementById('entries').innerHTML||oldLink!==document.querySelector('#cachedHalf a'))throw Error('meaning fallback duplicated or replaced ref node');
       await document.fonts.ready;
     });
     assert.equal(await page.locator('.notes-etymology .notes-content').textContent(),'sess(座る)+ion(こと)');
@@ -36,6 +42,17 @@ try {
     assert.equal(await page.locator('.idiom-entry .sense-meaning').textContent(),'熟語(補足)');
     assert.equal(await page.locator('#cached').textContent(),'(損害など)を被る');
     assert.equal(await page.locator('#cached a').getAttribute('data-word-id'),'test（id）');
+    assert.equal(await page.locator('#cachedHalf').textContent(),'主(括弧内(入れ子)参照)末');
+    assert.equal(await page.locator('#cachedHalf a').getAttribute('href'),'#word-target');
+    await page.locator('#cachedHalf a').click();
+    assert.equal(await page.evaluate(()=>window.__meaningClicked),1);
+    const gray=await page.evaluate(()=>({gray:[...document.querySelectorAll('.meaning-parenthetical')].map(x=>getComputedStyle(x).color),primary:getComputedStyle(document.querySelector('.sense-meaning')).color,others:document.querySelectorAll('.notes-memo .meaning-parenthetical, .notes-etymology .meaning-parenthetical, .example-line .meaning-parenthetical').length,inside:document.querySelector('#cachedHalf em .meaning-parenthetical')?.textContent}));
+    assert.ok(gray.gray.every(x=>x==='rgb(107, 107, 107)'));
+    assert.notEqual(gray.primary,'rgb(107, 107, 107)');assert.equal(gray.others,0);assert.equal(gray.inside,'入れ子');
+    await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+    assert.equal(await page.locator('.meaning-parenthetical').first().evaluate(e=>getComputedStyle(e).color),media==='print'?'rgb(107, 107, 107)':'rgb(154, 162, 166)');
+    await page.evaluate(()=>document.documentElement.dataset.theme='light');
+
     const cdp=await page.context().newCDPSession(page);
     await cdp.send('DOM.enable');await cdp.send('CSS.enable');
     const {root}=await cdp.send('DOM.getDocument');
