@@ -17,6 +17,7 @@ on:
       - '.github/tests/print-label-keep.browser.mjs'
       - '.github/tests/index-balanced.browser.mjs'
       - '.github/tests/index-print-selection.integration.mjs'
+      - '.github/tests/idiom-viewer.integration.mjs'
       - '.github/tests/idiom-relations.browser.mjs'
       - 'public/shared/idiom-selection-relations.js'
       - 'public/shared/idiom-references.js'
@@ -50,6 +51,7 @@ jobs:
       - run: node .github/tests/print-label-keep.browser.mjs
       - run: node .github/tests/index-balanced.browser.mjs
       - run: node .github/tests/index-print-selection.integration.mjs
+      - run: node .github/tests/idiom-viewer.integration.mjs
       - run: node worker/test/compact-idiom-print.browser.mjs
       - uses: actions/setup-python@v5
         with:

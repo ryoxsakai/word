@@ -15,7 +15,7 @@ const panel = { innerHTML: "", setAttribute: (k,v) => attrs.set(k,v), removeAttr
 const state = { wordIndex:new Map(), currentListId: "crossover-v3", indexWords: [{id: "submit", spelling: "submit", seqNo: "1315"}], idiomEntries: null, idiomGroups: [], idiomPromise: null, activeView: "list", search: "" };
 let resolveFetch;
 let fetches = 0;
-const context = vm.createContext({ PRINT_UI_MODE: true, staticIdiomSections: new Map(), state, el: {idiomList: panel}, listLoadGeneration: 1,
+const context = vm.createContext({ PRINT_UI_MODE: true, PRINT_BOOK_MODE: false, PRINT_PART: "", CROSSOVER_LIST_ID: "crossover-v3", staticIdiomSections: new Map(), state, el: {idiomList: panel}, listLoadGeneration: 1,
   afterBodyPaint: async () => {
     assert.match(panel.innerHTML, /class="entry idiom-entry"/, "idiom body is rendered before yielding for navigation");
     assert.equal(attrs.has("aria-busy"), false, "body is readable before navigation");
@@ -172,3 +172,41 @@ assert.equal((labeled.match(/class="label-divider"/g)||[]).length,2);
 assert.match(labeled,/理由 &lt;script&gt;/);
 assert.equal((context.renderLabeledIdiomEntries({labels:[{key:'reason',name:'理由'}],items:[]}).match(/label-divider/g)||[]).length,0);
 console.log('Idiom Label headings: grouping, empty filters and HTML escaping passed');
+
+// The approved print-only heading projection preserves the complete original
+// meaning, reference, relation and note markup and never changes its source.
+{
+  const { CROSSOVER_IDIOM_PRINT_HEADINGS: rows, compactCrossoverPrintIdiomHeading: compact } = await import('../../public/viewer/idiom-print-headings.js');
+  assert.equal(rows.length,39);
+  assert.equal(new Set(rows.map(r=>r[0])).size,39);
+  const removeHeading = html => html.replace(/<h3 class="headword idiom-phrase">[\s\S]*?<\/h3>/, '');
+  const heading = html => html.match(/<h3 class="headword idiom-phrase">([\s\S]*?)<\/h3>/)[1].replace(/<[^>]*>/g,'');
+  for (const [key,no,phrase,alternateForms,aliases,display] of rows) {
+    const item={key,no:String(no),phrase,alternateForms,aliases,meanings:[{id:'sense',meaning:'意味を保存'}],notes:'重要注記も保存'};
+    const original=JSON.stringify(item);
+    const normal=renderIdiomEntry(item, 'https://vocab.lrnr.jp');
+    const printed=renderIdiomEntry(item,'https://vocab.lrnr.jp',{compactPrintHeading:true});
+    assert.equal(heading(printed),display,phrase);
+    assert.equal(heading(normal),[phrase,...alternateForms].join(' / '),phrase);
+    assert.equal(removeHeading(printed),removeHeading(normal),phrase);
+    assert.equal(JSON.stringify(item),original);
+    assert.ok(!/\s\/|\/\s/.test(display),display);
+    assert.equal(compact({...item,no:String(no+1)},alternateForms),null,'moved number');
+    assert.equal(compact({...item,phrase:'changed'},alternateForms),null,'changed canonical');
+    assert.equal(compact({...item,alternateForms:[...alternateForms,'new form']},alternateForms),null,'changed forms');
+    assert.equal(compact({...item,aliases:[...aliases,'new alias']},alternateForms),null,'changed source aliases');
+    assert.equal(compact(item,[]),null,'forms transferred to typed relation must remain distinct');
+    assert.equal(compact({...item,key:'new-id'},alternateForms),null,'different stable ID');
+    assert.equal(heading(renderIdiomEntry(item,'https://vocab.lrnr.jp',{compactPrintHeading:true,edit:{selected:false}})),heading(normal),'editor never compacted');
+  }
+  const time=rows.find(r=>r[1]===18); const [key,no,phrase,alternateForms,aliases,display]=time;
+  const section={labels:[],items:[{key,no,phrase,alternateForms,aliases,meanings:[]}]};
+  context.PRINT_BOOK_MODE=true; context.PRINT_PART='idioms'; state.currentListId='crossover-v3';
+  assert.equal(heading(context.renderLabeledIdiomEntries(section)),display);
+  context.PRINT_PART='all-paged';assert.equal(heading(context.renderLabeledIdiomEntries(section)),display);
+  context.PRINT_PART='all';assert.equal(heading(context.renderLabeledIdiomEntries(section)),display);
+  context.PRINT_PART='index';assert.notEqual(heading(context.renderLabeledIdiomEntries(section)),display);
+  context.PRINT_PART='idioms';state.currentListId='other-list';assert.notEqual(heading(context.renderLabeledIdiomEntries(section)),display);
+  state.currentListId='crossover-v3';context.PRINT_BOOK_MODE=false;assert.notEqual(heading(context.renderLabeledIdiomEntries(section)),display);
+}
+console.log('39 approved print-only idiom headings, exact alias guards and scope isolation passed');

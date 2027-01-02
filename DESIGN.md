@@ -15,7 +15,7 @@
 
 意味ごとの発音記号は、閲覧ページ・編集ページともに、その意味の直後に 0.4em 空けて「導く /liːd/」のように表示する。半角スラッシュと中の発音記号には Charis SIL を使う。同じ品詞に複数の意味がある場合も、それぞれの意味に対応させる。未入力なら余白とスラッシュを省き、入力済みのスラッシュは重ねない。
 
-見出し語の主強勢は登録済み主発音のIPAから対応する綴りの母音（母音字群）だけを既存の赤系色 `#c43b4d` で強調する。閲覧・編集・冊子印刷で共通の `renderStressedSpelling` を使用し、単音節の既存の母音色付けも維持する。一般整合が一意に決まらない場合には、その語と確認済みIPAが完全一致する例外のみを表示専用で適用する。2027-01-02の原資料確認では business・bury の u、DNA・RNA の A を補足（[business](https://dictionary.cambridge.org/pronunciation/english/business)、[bury](https://dictionary.cambridge.org/pronunciation/english/bury)、[DNA](https://dictionary.cambridge.org/pronunciation/english/dna)、[RNA](https://dictionary.cambridge.org/pronunciation/english/rna)）。未知・不確実なIPAには推測で色を付けず従来の安全なフォールバックへ戻す。IPA、音源、強勢注意バッジ、語義等の保存データは変更しない。
+見出し語の主強勢は登録済み主発音のIPAから対応する綴りの母音（母音字群）だけを既存の赤系色 `#c43b4d` で強調する。閲覧・編集・冊子印刷で共通の `renderStressedSpelling` を使用し、単音節の既存の母音色付けも維持する。一般整合が一意に決まらない場合には、その語と確認済みIPAが完全一致する例外のみを表示専用で適用する。2027-01-02の原資料確認では business・bury の u、DNA・RNA の A を補足（[business](https://dictionary.cambridge.org/pronunciation/english/business)、[bury](https://dictionary.cambridge.org/pronunciation/english/bury)、[DNA](https://dictionary.cambridge.org/pronunciation/english/dna)、[RNA](https://dictionary.cambridge.org/pronunciation/english/rna)）。未知・不確実なIPAには推測で色を付けず従来の安全なフォールバックへ戻す。IPA、音源、強勢注意バッジ、語義等の保存データは変更しない。 強勢span内の `font-variant-ligatures: none` は、Roboto Condensedのfi等が前後の文字と一つの字形になり色・PDF文字抽出を欠落させる事故を防ぐために適用する。見出し語の非強勢部・本文・フォント指定は変更しない。
 
 不規則活用欄の閲覧・冊子印刷向けの1文字バッジは「活」とする。編集用の欄名「不規則」や活用注意フラグ・アクセシビリティ用の名称、色・形状は変更しない。
 
@@ -211,6 +211,8 @@
 番号＋英文見出しの下に和訳・既存の補足（承認済み類・反・別形、語法メモ等）を置く。旧raw類義語は従来どおり印刷非表示、選定済み型付き関係は保持する。メモは▶と字下げなし、文字色は章色の濃色（`--chapter-color-deep`）。標準10pt指定時の英文11.4pt、和訳10pt、補足8.4ptを基準とし、用紙・文字サイズ設定を尊重する。熟語1件のイラストは**印刷のみ非表示**、元画像・登録情報・通常閲覧と編集は維持する。既存レンダラーが出力したノードのみを印刷専用画面で配置し、元ID、順番、語義、注記、明示参照、別形、バッジ、単語印刷は変えない。1件は原則1段／1頁内に収め、Chapter・Section・Group・Labelの見出しと最初の項目を一緒に送る。1件が空頁より高い場合は文字縮小や欠落で解決せず、ブラウザーの改ページに委ねる。
 
 **2027-01-02本人承認（複数語義の可変横並び）**：ネイティブ熟語印刷の複数語義は、番号と和訳を既存の1語義単位のノードのまま、印刷幅に自然に収まるときだけ次の語義と横並びにする。語義順、番号、既存フォント・色・ウェイト・文字サイズ・行送り・参照を保持し、横の間隔は0.7rem、折返し行の間隔は従来の0.35mm。長い語義は段幅内で自然に折り返し、次の語義を無理に同じ行へ押し込まない。1語義は従来のまま。採用時の実500熟語（616語義）では多義94件中69件に横並びができ、正式B5は20頁から19頁へ短縮した。通常閲覧・編集、単語印刷・索引、章改段や段末MEMO処理は変更しない。
+
+**2027-01-02本人承認（別形の見出し圧縮）**：同一正式番号内の等価な既存別形のうち審査済み39件は、冊子印刷の見出しだけを `as if/though SV` のように共通部分を一度示し、スラッシュ前後空白なしで表示する。任意要素は括弧を使用（`It is (about/high) time S 過去形`）、複数語のまとまりや文型・語義の差を省略して曖昧にしない。[IDIOM-EDITORIAL.md](IDIOM-EDITORIAL.md) の規則に従い、stable ID・現行正式番号・元見出し・別形列・aliasesが個別候補に一致するときのみ表示を圧縮する。語義・参照・関係・メモ・独立500件・通常閲覧・編集・索引を変更しない。語句の登録や番号変更を伴わない。
 
 正式B5はA4確定後に `scripts/scale-crossover-a4-to-b5.py` でJIS B5（182×257mm）へ均等縮小。直接B5・A5は比較用。「全体（版組）」の旧Paged.js経路は他の組版に影響させないため従来のままとし、正式熟語冊子は熟語単独またはネイティブ全体経路を使う。
 

@@ -116,3 +116,7 @@ for (const [word, ipa, start, end] of [
 assert.equal(render('DNA', '/different/', escape), 'DNA');
 assert.equal(render('RNA', '', escape), 'RNA');
 console.log('Four exact-reading stress exceptions and shared word-entry output passed');
+
+const sharedCss = fs.readFileSync(new URL('../../public/viewer/style.css', import.meta.url), 'utf8');
+assert.match(sharedCss, /\.headword\s+\.spelling-stress\s*\{[^}]*font-variant-ligatures:\s*none\s*;/, 'stress spans must not form a color-losing ligature across the boundary');
+console.log('Shared stress-span ligature isolation CSS passed');
