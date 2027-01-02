@@ -3143,3 +3143,73 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
   #bookBadges .cv-guide-mark-table { font-size:.94rem; }
   #bookBadges .cv-guide-mark-table p { font-size:.94rem; line-height:1.5; margin:.35rem 0; }
 }
+
+/* Crossover Chapters 5–6: the accepted wordbook C layout. Only the dedicated
+   standard print DOM sets these classes. All lexical fields and illustrations
+   remain rendered; the phrase list is hidden on paper, never edited. */
+@media print {
+  .word-list.print-three-column .cv-print-compact-chapter { display:block; }
+  body[data-print-pagination="standard"][data-print-part="all"] .word-list.print-three-column .cv-print-compact-chapter:not(:first-child),
+  body[data-print-pagination="standard"][data-print-part="all-paged"] .word-list.print-three-column .cv-print-compact-chapter:not(:first-child) { break-before:page; page-break-before:always; }
+  .word-list.print-three-column .cv-print-compact-columns {
+    display:block; column-count:2; column-gap:5mm; column-fill:auto;
+    column-rule:.5pt solid #c4c4c4;
+  }
+  .word-list.print-three-column .cv-print-compact-section {
+    display:block; padding-top:0; break-inside:auto; page-break-inside:auto;
+  }
+  .word-list.print-three-column .cv-print-compact-heading-keep,
+  .word-list.print-three-column .cv-print-compact-section .cv-print-label-entry-keep {
+    break-inside:avoid; page-break-inside:avoid;
+  }
+  .word-list.print-three-column .cv-print-compact-heading-keep > .print-heading-stack,
+  .word-list.print-three-column .cv-print-compact-heading-keep > .group-divider,
+  .word-list.print-three-column .cv-print-compact-heading-keep > .section-divider {
+    break-after:avoid; page-break-after:avoid;
+  }
+  .word-list.print-three-column .cv-print-compact-section .section-divider {
+    margin-top:1mm; padding:.75mm 0; min-height:0;
+  }
+  .word-list.print-three-column .cv-print-compact-entry {
+    --cv-print-number-inset:10mm; --cv-print-cell-padding:0mm;
+    grid-template-columns:minmax(0,1fr); break-inside:avoid; page-break-inside:avoid;
+    border-bottom:.5pt dashed var(--border);
+  }
+  .word-list.print-three-column .cv-print-compact-entry > :is(.cv-print-phrases,.cv-print-detail) {
+    display:none !important;
+  }
+  .word-list.print-three-column .cv-print-compact-entry .cv-print-main {
+    padding:1.2mm 0 1.2mm 10mm; border-right:0;
+  }
+  .word-list.print-three-column .cv-print-compact-entry .cv-print-main::before {
+    /* Independent column rail through the badge centre. */
+    left:4.35mm; width:.55pt; bottom:-.5pt;
+  }
+  .word-list.print-three-column .cv-print-compact-entry .cv-print-heading {
+    grid-template-columns:10mm minmax(0,1fr); margin-left:-10mm;
+  }
+  .word-list.print-three-column .cv-print-compact-entry .entry-no {
+    width:8.7mm; min-height:5.6mm;
+  }
+  .word-list.print-three-column .cv-print-compact-entry .entry-head {
+    display:flex; flex-flow:row wrap; align-items:baseline;
+    gap:0 1mm; margin-bottom:.35mm;
+  }
+  .word-list.print-three-column .cv-print-compact-entry .entry-head > :is(.headword,.pron) {
+    flex:0 1 auto; max-width:100%; overflow-wrap:anywhere;
+  }
+  .word-list.print-three-column .cv-print-compact-entry .cv-print-badges {
+    flex:0 0 100%; gap:.3mm .65mm; margin:.15mm 0 .35mm;
+  }
+  .word-list.print-three-column .cv-print-compact-content { display:flow-root; min-width:0; }
+  .word-list.print-three-column .cv-print-compact-content .sense-line + .sense-line { margin-top:.35mm; }
+  .word-list.print-three-column .cv-print-compact-content .entry-notes { margin:.45mm 0 0; clear:none; }
+  .word-list.print-three-column .cv-print-compact-content .entry-notes > * + * { margin-top:.7mm; }
+  .word-list.print-three-column .cv-print-compact-content .entry-illustration {
+    float:right; width:18mm; max-width:28%; margin:0 0 .8mm 1.5mm;
+  }
+  .word-list.print-three-column .cv-print-compact-content .entry-illustration img { background:white; }
+  .word-list.print-three-column .cv-print-compact-entry.cv-print-entry-oversize {
+    break-inside:auto !important; page-break-inside:auto !important;
+  }
+}

@@ -268,9 +268,9 @@ try {
  // Renderer-only upgrade: existing R2 HTML was built by an older renderer.
  // The first read serves the intact old publication and queues a single rebuild.
  const beforeRenderer=manifest.rendererVersion;
- assert.equal(beforeRenderer,'crossover-meaning-parenthetical-v8');
+ assert.equal(beforeRenderer,'crossover-compact-print-front-v9');
  const stale=structuredClone(manifest);
- delete stale.rendererVersion;
+ stale.rendererVersion='crossover-meaning-parenthetical-v8';
  const oldHtmlScopes=Object.entries(stale.chapters).filter(([,c])=>c.list==='snapshot-test');
  for(const [key,descriptor] of oldHtmlScopes) {
    const oldKey='legacy-renderer/'+encodeURIComponent(key);
@@ -281,7 +281,7 @@ try {
  assert.equal(await db.prepare("SELECT 1 FROM viewer_snapshot_dirty LIMIT 1").first(),null);
  const legacyPath='/mcp-viewer/api/lists/snapshot-test/viewer/chapters/99901';
  const legacyResponse=await api(legacyPath);
- assert.equal(legacyResponse.headers.get('x-viewer-renderer-version'),'legacy');
+ assert.equal(legacyResponse.headers.get('x-viewer-renderer-version'),'crossover-meaning-parenthetical-v8');
  assert.match(await legacyResponse.text(),/OLD AUTO LINK/);
  // Repeated access must not requeue a new full build once the current one has started.
  await Promise.all([api(legacyPath),api(legacyPath)]);

@@ -17,6 +17,7 @@ on:
       - '.github/tests/print-pagination.browser.mjs'
       - '.github/tests/print-three-column.browser.mjs'
       - '.github/tests/print-label-keep.browser.mjs'
+      - '.github/tests/print-compact-word-chapters.browser.mjs'
       - '.github/tests/index-balanced.browser.mjs'
       - '.github/tests/index-print-selection.integration.mjs'
       - '.github/tests/idiom-viewer.integration.mjs'
@@ -27,6 +28,8 @@ on:
       - 'worker/test/compact-idiom-print.browser.mjs'
       - 'scripts/apply-idiom-print-memo.py'
       - 'scripts/test-apply-idiom-print-memo.py'
+      - 'scripts/apply-compact-word-print-memo.py'
+      - 'scripts/test-apply-compact-word-print-memo.py'
       - 'public/assets/print-memo/**'
       - '.github/workflows/print-pagination.yml'
   workflow_dispatch: {}
@@ -52,6 +55,7 @@ jobs:
       - run: node .github/tests/print-three-column.browser.mjs
       - run: command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       - run: node .github/tests/print-label-keep.browser.mjs
+      - run: node .github/tests/print-compact-word-chapters.browser.mjs
       - run: node .github/tests/index-balanced.browser.mjs
       - run: node .github/tests/index-print-selection.integration.mjs
       - run: node .github/tests/idiom-viewer.integration.mjs
@@ -61,4 +65,5 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install pymupdf==1.26.6 pillow
       - run: python scripts/test-apply-idiom-print-memo.py
+      - run: python scripts/test-apply-compact-word-print-memo.py
       - run: node .github/tests/idiom-relations.browser.mjs

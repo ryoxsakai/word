@@ -24,9 +24,13 @@ export function ensurePrintLayoutControl(doc) {
   return select;
 }
 
+// The published Crossover-v3 chapter keys are stable IDs, not display order.
+const COMPACT_WORD_CHAPTER_KEYS = new Set(["18", "17"]);
+
 export function prepareCrossoverThreeColumn(wordList) {
   if (!wordList || wordList.classList.contains("print-three-column")) return;
   const doc = wordList.ownerDocument;
+  const compactChapters = doc.body.dataset.printPagination === "standard";
   wordList.classList.add("print-three-column");
   const make = (name) => {
     const node = doc.createElement("div");
@@ -69,9 +73,74 @@ export function prepareCrossoverThreeColumn(wordList) {
     entry.dataset.printParity = Number.parseInt(entry.dataset.no, 10) % 2 ? "odd" : "even";
     number.dataset.digits = String(number.textContent.trim().length);
     entry.replaceChildren(left, middle, right);
+    const chapter = entry.closest(".section-group[data-chapter-key]")?.dataset.chapterKey;
+    if (compactChapters && COMPACT_WORD_CHAPTER_KEYS.has(chapter)) {
+      entry.classList.add("cv-print-compact-entry");
+      // Preserve every original semantic/rendered node. The sole paper-only
+      // omission is the phrase/example list; it remains in this print DOM.
+      middle.setAttribute("aria-hidden", "true");
+      right.setAttribute("aria-hidden", "true");
+      const compact = make("cv-print-compact-content");
+      const figure = right.querySelector(":scope > .entry-illustration");
+      if (figure) compact.append(figure);
+      compact.append(...[...left.childNodes].filter(node => node !== heading));
+      compact.append(...right.childNodes);
+      left.append(compact);
+    }
   }
   for (const group of wordList.querySelectorAll(".section-entries")) {
     group.querySelector(".entry")?.classList.add("cv-print-section-first");
+  }
+  if (compactChapters) prepareCrossoverCompactChapters(wordList);
+}
+
+// Compact chapters flow continuously, left column then right, across their
+// Section boundaries. Keep actual headings with their first word, rather than
+// wrapping an entire Section (which would leave unnecessary blank columns).
+function prepareCrossoverCompactChapters(wordList) {
+  const doc = wordList.ownerDocument;
+  const groups = [...wordList.querySelectorAll(":scope > .section-group[data-chapter-key]")];
+  for (let i = 0; i < groups.length;) {
+    const key = groups[i].dataset.chapterKey;
+    let j = i + 1;
+    while (j < groups.length && groups[j].dataset.chapterKey === key) j++;
+    const chapterGroups = groups.slice(i, j);
+    i = j;
+    if (!COMPACT_WORD_CHAPTER_KEYS.has(key)) continue;
+    const first = chapterGroups[0];
+    const wrapper = doc.createElement("div");
+    wrapper.className = "cv-print-compact-chapter";
+    wrapper.dataset.chapterKey = key;
+    const columns = doc.createElement("div");
+    columns.className = "cv-print-compact-columns";
+    first.before(wrapper);
+    // The chapter band is a full-width sibling of the flow. Its tone is copied
+    // from the actual chapter group, not inferred from a display ordinal.
+    const band = first.querySelector(":scope > .chapter-divider");
+    if (band) {
+      const style = doc.defaultView.getComputedStyle(first);
+      for (const prop of ["--chapter-color", "--chapter-color-deep"]) {
+        wrapper.style.setProperty(prop, style.getPropertyValue(prop));
+      }
+      wrapper.append(band);
+      first.classList.remove("has-chapter-divider");
+    }
+    wrapper.append(columns);
+    for (const group of chapterGroups) {
+      group.classList.add("cv-print-compact-section");
+      columns.append(group);
+      const entries = group.querySelector(":scope > .section-entries");
+      const entry = entries?.querySelector(":scope > .entry[data-word-id]");
+      const headings = [...group.children].filter(node => node.matches(".group-divider, .section-divider, .print-heading-stack"));
+      if (!entry || !headings.length) continue;
+      const keep = doc.createElement("div");
+      keep.className = "cv-print-compact-heading-keep";
+      const label = entry.previousElementSibling?.matches(".label-divider") ? entry.previousElementSibling : null;
+      (label || entry).before(keep);
+      keep.append(...headings);
+      if (label) keep.append(label);
+      keep.append(entry);
+    }
   }
 }
 
@@ -180,6 +249,8 @@ export function distributeCrossoverPrintPhrases(wordList, pageSize) {
   };
   const candidates = [];
   for (const entry of entries) {
+    // Compact words intentionally retain their hidden phrase DOM unchanged.
+    if (entry.classList.contains("cv-print-compact-entry")) continue;
     const middle = entry.querySelector(":scope > .cv-print-phrases > .example-list");
     const right = entry.querySelector(":scope > .cv-print-detail");
     if (!middle || !right) continue;
@@ -252,6 +323,7 @@ export function alignCrossoverHeadwordNumbers(wordList, pageSize, fontSizePt) {
   // Subtract the 1px column rule; use the first printable spelling line on
   // narrow paper, not a screen viewport or the entire multiline word.
   const available = ((pageWidth - 24) * .30 - (size === "a5" ? 12 : 15)) * mm - 1;
+  const compactAvailable = ((pageWidth - 24 - 5) / 2 - 10) * mm;
   const measure = (element, scale, value, maxWidth = Infinity) => {
     const style = view.getComputedStyle(element);
     context.font = `${style.fontWeight} ${scale * remPx}px ${style.fontFamily}`;
@@ -280,7 +352,7 @@ export function alignCrossoverHeadwordNumbers(wordList, pageSize, fontSizePt) {
     const headScale = 1.5;
     const numberScale = size === "a5" ? (digits >= 5 ? .55 : digits === 4 ? .7 : .82)
       : (digits >= 5 ? .72 : digits === 4 ? .92 : 1);
-    const center = measure(head, headScale, head.textContent, available)
+    const center = measure(head, headScale, head.textContent, heading.closest(".cv-print-compact-entry") ? compactAvailable : available)
       - measure(label, numberScale, label.textContent);
     // Stay inside the row's 2mm top padding even at the largest print size.
     return {number, offset: Number.isFinite(center) ? Math.max(-1.6 * mm, Math.min(1.6 * mm, center)) : 0};
