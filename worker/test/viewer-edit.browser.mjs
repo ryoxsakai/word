@@ -521,7 +521,7 @@ try {
   assert.ok(await badges.evaluate(el => el === document.activeElement));
 
   await page.keyboard.press('Enter');
-  const spellingTile = badgeDialog.getByRole('button', { name: 'スペル', exact: true });
+  const spellingTile = badgeDialog.getByRole('button', { name: '綴り', exact: true });
   await spellingTile.focus();
   await page.keyboard.press('Space');
   assert.equal(await spellingTile.getAttribute('aria-pressed'), 'true');
