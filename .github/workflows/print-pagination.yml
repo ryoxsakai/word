@@ -30,6 +30,8 @@ on:
       - 'scripts/test-apply-idiom-print-memo.py'
       - 'scripts/apply-compact-word-print-memo.py'
       - 'scripts/test-apply-compact-word-print-memo.py'
+      - 'scripts/stitch-crossover-b5-book.py'
+      - 'scripts/test-stitch-crossover-b5-book.py'
       - 'public/assets/print-memo/**'
       - '.github/workflows/print-pagination.yml'
   workflow_dispatch: {}
@@ -66,4 +68,5 @@ jobs:
       - run: python -m pip install pymupdf==1.26.6 pillow
       - run: python scripts/test-apply-idiom-print-memo.py
       - run: python scripts/test-apply-compact-word-print-memo.py
+      - run: python scripts/test-stitch-crossover-b5-book.py
       - run: node .github/tests/idiom-relations.browser.mjs
