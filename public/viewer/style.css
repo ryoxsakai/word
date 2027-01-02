@@ -13,6 +13,7 @@
   --surface: #ffffff;
   --text: #172033;
   --text-muted: #657286;
+  --meaning-parenthetical-color: #6b6b6b;
   --accent: #1d5d8f;
   --accent-strong: #c45123;
   --mark-bg: #ffe58a;
@@ -54,6 +55,7 @@
   --card-bg-2: #241f30;
   --text: #eaeceb;
   --text-muted: #9aa2a6;
+  --meaning-parenthetical-color: #9aa2a6;
   --accent: #6fc2ee;
   --accent-strong: #ff9a6a;
   --mark-bg: #6b5a20;
@@ -91,6 +93,7 @@
     --card-bg-2: #241f30;
     --text: #eaeceb;
     --text-muted: #9aa2a6;
+    --meaning-parenthetical-color: #9aa2a6;
     --accent: #6fc2ee;
     --accent-strong: #ff9a6a;
     --mark-bg: #6b5a20;
@@ -1585,6 +1588,11 @@ body.is-printing-book > .loading-msg { display: none !important; }
   line-height: 1;
 }
 .sense-meaning { color: var(--accent-strong); font-weight: 600; }
+/* Parenthesized supplementary glosses are gray without changing glyph size,
+   weight, font, references, or the main red-sheet meaning color. */
+:is(.sense-meaning, .derivative-meaning) .meaning-parenthetical {
+  color: var(--meaning-parenthetical-color, #6b6b6b);
+}
 .sense-with-pron { min-width: 0; overflow-wrap: anywhere; }
 .sense-pron {
   display: inline-block;
@@ -2041,6 +2049,7 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     --title-border: rgba(110, 100, 200, 0.4) !important;
     --text: #111111 !important;
     --text-muted: #444444 !important;
+    --meaning-parenthetical-color: #6b6b6b !important;
     --border: #9aa2a6 !important;
     --accent: #155e8a !important;
     --accent-strong: #b3441a !important;

@@ -406,7 +406,17 @@ assert.equal(explicitMemo('https://example.com/path(a) （参照）'), 'https://
 console.log('Compact etymology and half-width memo typography passed');
 
 // Meaning-only half-width display preserves stored gloss and markup targets.
-assert.equal(renderMeaningMarkup('（損害など）を被る'), '(損害など)を被る');
-assert.equal(renderMeaningMarkup('[bold]（補足）[/bold]'), '<strong>(補足)</strong>');
+assert.equal(renderMeaningMarkup('（損害など）を被る'), '<span class="meaning-parenthetical">(損害など)</span>を被る');
+assert.equal(renderMeaningMarkup('[bold]（補足）[/bold]'), '<strong><span class="meaning-parenthetical">(補足)</span></strong>');
+assert.equal(renderMeaningMarkup('主（補足(入れ子)あり）末'), '主<span class="meaning-parenthetical">(補足(入れ子)あり)</span>末');
+assert.equal(renderMeaningMarkup('主（[bold]太字[/bold][italic]斜体[/italic]）末'), '主<span class="meaning-parenthetical">(</span><strong><span class="meaning-parenthetical">太字</span></strong><em><span class="meaning-parenthetical">斜体</span></em><span class="meaning-parenthetical">)</span>末');
+assert.equal(renderMeaningMarkup('未対応（開き'), '未対応(開き');
+assert.equal(renderMeaningMarkup('閉じ）未対応'), '閉じ)未対応');
+assert.equal(renderMeaningMarkup('https://example.test/path(a) (補足)'), 'https://example.test/path(a) <span class="meaning-parenthetical">(補足)</span>');
+const meaningRef = renderMeaningMarkup('前（[ref headword="target（id）"]参照[/ref] [ipa]ə[/ipa]）後',{resolve:()=>({found:true,id:'target（id）',no:2})});
+assert.match(meaningRef,/data-word-id="target（id）"/);
+assert.match(meaningRef,/class="pronunciation-inline"><span class="meaning-parenthetical">\/ə\/<\/span><\/span>/);
+assert.match(meaningRef,/<span class="meaning-parenthetical">参照<\/span>/);
+assert.equal(meaningRef.replace(/<[^>]*>/g,''),'前(参照 (no.2) /ə/)後');
 assert.equal(renderMarkup('（損害など）を被る'), '（損害など）を被る');
 console.log('Meaning display parentheses passed; generic markup unchanged');

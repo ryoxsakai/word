@@ -193,22 +193,97 @@ function compactEtymologySpacing(html) {
   }).join("");
 }
 
-// Meaning display preserves the original stored gloss and reference attributes.
-export function renderMeaningMarkup(raw, opts = {}) {
-  return normalizeRenderedParentheses(renderMarkup(raw, opts));
+// Match only balanced visible round parentheses. A source pair may cross
+// formatting/ref nodes; never wrap across HTML element boundaries or alter
+// an attribute, a URL, or an unmatched delimiter. Merge nested intervals.
+function meaningParentheticalRanges(text) {
+  const ranges = [], stack = [];
+  const urls = [...text.matchAll(URL_RE)].map(m => [m.index, m.index + m[0].length]);
+  let url = 0;
+  for (let i = 0; i < text.length; i++) {
+    while (url < urls.length && i >= urls[url][1]) url++;
+    if (url < urls.length && i >= urls[url][0]) { i = urls[url][1] - 1; continue; }
+    if (text[i] === "(") stack.push(i);
+    else if (text[i] === ")" && stack.length) ranges.push([stack.pop(), i + 1]);
+  }
+  const merged = [];
+  for (const [start, end] of ranges.sort((a,b) => a[0]-b[0])) {
+    const last = merged.at(-1);
+    if (last && start < last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start,end]);
+  }
+  return merged;
 }
 
-// An older immutable chapter can still be open while a renderer rebuild runs.
-// Normalize only the visible text nodes within meaning fields, preserving
-// reference event handlers, attributes and the original data source.
+// Intersect whole-field ranges with one visible-text chunk. Keep the
+// original markup tree: only insert inline span wrappers around text.
+function meaningTextSegments(chunk, offset, ranges) {
+  const segments = [];
+  let cursor = 0;
+  for (const [start,end] of ranges) {
+    const a = Math.max(0,start-offset), b = Math.min(chunk.length,end-offset);
+    if (b <= a) continue;
+    if (a > cursor) segments.push([chunk.slice(cursor,a),false]);
+    segments.push([chunk.slice(a,b),true]);
+    cursor = b;
+  }
+  if (cursor < chunk.length) segments.push([chunk.slice(cursor),false]);
+  return segments;
+}
+
+function markMeaningParentheticals(html) {
+  const chunks = html.split(/(<[^>]*>)/g);
+  const ranges = meaningParentheticalRanges(chunks.filter((_,i) => i % 2 === 0).join(""));
+  if (!ranges.length) return html;
+  let offset = 0;
+  return chunks.map((chunk,i) => {
+    if (i % 2) return chunk;
+    const marked = meaningTextSegments(chunk,offset,ranges).map(([text,inside]) =>
+      inside ? `<span class="meaning-parenthetical">${text}</span>` : text).join("");
+    offset += chunk.length;
+    return marked;
+  }).join("");
+}
+
+// Meaning display preserves the original stored gloss, safe HTML, references
+// and the primary meaning color outside balanced parentheses.
+export function renderMeaningMarkup(raw, opts = {}) {
+  return markMeaningParentheticals(normalizeRenderedParentheses(renderMarkup(raw, opts)));
+}
+
+// Older immutable chapters can still be open during a renderer update.
+// Normalize and color only visible meaning text, keeping all existing
+// elements, attributes and reference listeners. Idempotent for new HTML.
 export function normalizeMeaningTypography(root) {
   if (!root?.querySelectorAll) return;
   for (const field of root.querySelectorAll('.sense-meaning, .derivative-meaning')) {
-    if (!/[（）]/u.test(field.textContent)) continue;
-    const walk = field.ownerDocument.createTreeWalker(field, 4); // SHOW_TEXT
+    if (!/[()（）]/u.test(field.textContent)) continue;
+    const doc = field.ownerDocument, walk = doc.createTreeWalker(field, 4);
+    const nodes = [];
     for (let node = walk.nextNode(); node; node = walk.nextNode()) {
-      const text = normalizeRenderedParentheses(node.nodeValue);
+      const text = node.nodeValue.replace(/https?:\/\/[^\s<>（）]+|[（）]/g, token =>
+        token === "（" ? "(" : token === "）" ? ")" : token);
       if (text !== node.nodeValue) node.nodeValue = text;
+      nodes.push(node);
+    }
+    const ranges = meaningParentheticalRanges(nodes.map(n=>n.nodeValue).join(""));
+    if (!ranges.length) continue;
+    let offset = 0;
+    for (const node of nodes) {
+      const text = node.nodeValue, segments = meaningTextSegments(text,offset,ranges);
+      offset += text.length;
+      if (node.parentElement?.closest('.meaning-parenthetical') || !segments.some(([,inside])=>inside)) continue;
+      const fragment = doc.createDocumentFragment();
+      for (const [value,inside] of segments) {
+        if (!inside) fragment.append(doc.createTextNode(value));
+        else {
+          const span = doc.createElement("span");
+          span.className = "meaning-parenthetical";
+          span.textContent = value;
+          fragment.append(span);
+        }
+      }
+      node.replaceWith(fragment);
     }
   }
 }
