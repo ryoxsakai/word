@@ -356,6 +356,25 @@ assert.match(appSource, /function preparePrintIllustrationWrapping\(\)[\s\S]*pri
 assert.match(appSource, /preparePrintHierarchy\(three\);[\s\S]*if \(three\) prepareCrossoverThreeColumn\(el\.wordList\);[\s\S]*else \{[\s\S]*preparePrintEntryFlow\(\);[\s\S]*preparePrintIllustrationWrapping\(\);/);
 assert.match(appSource, /\["index", "all", "all-paged"\]\.includes\(PRINT_PART\)/);
 assert.match(appSource, /if \(!keepIds\.has\(panel\.id\)\) panel\.remove\(\)/);
+// The bound Crossover booklet retains its short front Chapter guide but no
+// standalone detailed TOC page. The reader/standalone route and other lists
+// continue to use the existing navigation and independently printed TOC.
+{
+  const panelCode=appSource.slice(appSource.indexOf("function printPanelIds("),appSource.indexOf("function prepareLightweightPrintDom("));
+  const panelVm=await import("node:vm");const c=panelVm.createContext({CROSSOVER_LIST_ID:"crossover-v3"});panelVm.runInContext(panelCode,c);
+  for(const part of ["all","all-paged"]) {
+    const ids=[...c.printPanelIds("crossover-v3",part)];
+    assert.deepEqual(ids,["bookIntroduction","bookStructure","bookBadges","bookAppGuide","wordList","idiomList","indexList"]);
+    assert.ok(c.printPanelIds("another",part).has("bookToc"));
+  }
+  assert.deepEqual([...c.printPanelIds("crossover-v3","front")],["bookIntroduction","bookStructure","bookBadges","bookAppGuide"]);
+  assert.deepEqual([...c.printPanelIds("crossover-v3","toc")],["bookToc"]);
+  assert.match(indexSource,/Chapter 1<\/strong>[\s\S]*?文法学習の重要語彙[\s\S]*?No\. 1–440/);
+  assert.match(indexSource,/Chapter 2<\/strong>[\s\S]*?英文読解の基本語彙[\s\S]*?No\. 441–1240/);
+  assert.match(indexSource,/Chapter 6<\/strong>[\s\S]*?医系関連語彙[\s\S]*?No\. 2761–3000/);
+  assert.match(indexSource,/Chapter 5・6のフレーズはWebで確認/);
+}
+
 assert.match(appSource, /if \(view === "index" && !state\.indexRendered\) renderAlphabeticalIndex\(\)/);
 assert.match(styleSource, /\.section-group:not\(:first-of-type\)\s*\{[\s\S]*break-before:\s*page/);
 assert.match(styleSource, /data-print-engine="native"/);

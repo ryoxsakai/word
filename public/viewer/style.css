@@ -3088,3 +3088,58 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
     margin: 0 0 0.2rem;
   }
 }
+
+/* Crossover's concise Chapter guide and current badge legend. Shared screen
+   guide retains accessible text and the same vector badges as the entries. */
+#bookStructure .cv-guide-chapters { display:grid; gap:.55rem; }
+#bookStructure .cv-guide-chapters article {
+  --chapter-color-deep:#123b63; --chapter-color:#1f6f9f;
+  display:grid; grid-template-columns:7em minmax(0,1fr) 10em; align-items:center; gap:.65rem;
+  border-left:3mm solid var(--chapter-color-deep); background:color-mix(in srgb,var(--chapter-color) 8%,var(--surface));
+  padding:.55rem .62rem; break-inside:avoid;
+}
+#bookStructure .cv-guide-chapters article.chapter-tone-2 { --chapter-color-deep:#14565c; --chapter-color:#23827e; }
+#bookStructure .cv-guide-chapters article.chapter-tone-3 { --chapter-color-deep:#353e76; --chapter-color:#5c67a5; }
+#bookStructure .cv-guide-chapters article.chapter-tone-4 { --chapter-color-deep:#5d365f; --chapter-color:#875987; }
+#bookStructure .cv-guide-chapters article.chapter-tone-5 { --chapter-color-deep:#713e30; --chapter-color:#a85c43; }
+#bookStructure .cv-guide-chapters article.chapter-tone-6 { --chapter-color-deep:#31563f; --chapter-color:#5c8265; }
+#bookStructure .cv-guide-chapters article>strong { font-size:.97rem; color:color-mix(in srgb,var(--chapter-color-deep) 75%,var(--text)); }
+#bookStructure .cv-guide-chapters article b { display:block; font-size:1rem; }
+#bookStructure .cv-guide-chapters article small { display:block; font-size:.86rem; color:var(--text-muted); }
+#bookStructure .cv-guide-chapters article>span { text-align:right; font-size:.91rem; line-height:1.25; font-variant-numeric:tabular-nums; }
+#bookStructure .cv-guide-print-note { font-size:.9rem; color:var(--text-muted); }
+#bookBadges .cv-guide-grade-row { display:flex; flex-wrap:wrap; gap:1.15rem; align-items:center; margin:.42rem 0; }
+#bookBadges :is(.learning-badge,.caution-badge).vector-pill-badge { font-size:.82rem; }
+#bookBadges .cv-guide-cautions { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+#bookBadges .cv-guide-cautions article {
+  display:grid; grid-template-columns:5rem minmax(0,1fr); gap:.45rem; align-items:center;
+  border:1px solid var(--border); border-radius:1.4mm; background:var(--bg-soft); padding:.54rem .42rem; break-inside:avoid;
+}
+#bookBadges .cv-guide-cautions article>span { justify-self:center; align-self:center; }
+#bookBadges .cv-guide-cautions b { font-size:.96rem; }
+#bookBadges .cv-guide-cautions p { font-size:.91rem; line-height:1.4; margin:.15rem 0; }
+#bookBadges .cv-guide-mark-row { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .8rem; margin:.35rem 0; }
+#bookBadges .cv-guide-mark-item { display:inline-flex; align-items:center; gap:.26em; min-width:0; }
+#bookBadges .cv-guide-mark-item > :first-child { flex:none; align-self:center; }
+#bookBadges .cv-guide-mark-text { display:block; line-height:1.5; }
+#bookBadges .cv-guide-mark-table .example-line { display:inline-flex; align-items:center; padding-left:0; gap:0; }
+#bookBadges .cv-guide-mark-table .example-line>.bullet { position:static; top:auto; left:auto; }
+#bookBadges .cv-guide-mark-table .notes-label { display:inline-flex; }
+@media screen and (max-width:560px) {
+  #bookStructure .cv-guide-chapters article { grid-template-columns:5em minmax(0,1fr); }
+  #bookStructure .cv-guide-chapters article>span { grid-column:2; text-align:left; }
+  #bookBadges .cv-guide-cautions { grid-template-columns:1fr; }
+}
+@media print {
+  #bookStructure h1,#bookBadges h1 { margin-bottom:.48rem; }
+  #bookStructure h2,#bookBadges h2 { margin:.90rem 0 .42rem; font-size:1.10rem; }
+  #bookStructure p,#bookBadges p { margin:.28rem 0; line-height:1.42; }
+  #bookStructure .book-structure-grid { gap:.55rem; margin:.55rem 0 .7rem; }
+  #bookStructure .book-structure-grid article { padding:.55rem .55rem .55rem 2.6rem; }
+  #bookStructure .book-structure-grid article h2 { margin:0; }
+  #bookStructure .book-step { top:.58rem; left:.5rem; }
+  #bookStructure .cv-guide-chapters { gap:.44rem; }
+  #bookBadges .cv-guide-cautions p { margin:.15rem 0; line-height:1.4; }
+  #bookBadges .cv-guide-mark-table { font-size:.94rem; }
+  #bookBadges .cv-guide-mark-table p { font-size:.94rem; line-height:1.5; margin:.35rem 0; }
+}
