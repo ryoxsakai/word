@@ -12,7 +12,7 @@ from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.transformPen import TransformPen
 
-CJK = '英凖準級名自他動形副代冠前接間助熟連数詞品能格スペル発音アクセント強勢多義活用語法派源類対反別関不規則同生メモ・／、（）句文限相当'
+CJK = '英凖準級名自他動形副代冠前接間助熟連数詞品能格スペル綴り発音アクセント強勢多義活用語法派源類対反別関不規則同生メモ・／、（）句文限相当'
 LATIN = 'ABCWL0123456789 -/.,:()&+?'
 
 def rounded(x):
