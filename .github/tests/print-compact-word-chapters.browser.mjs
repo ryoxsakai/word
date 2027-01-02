@@ -39,6 +39,17 @@ try {
       root.innerHTML=section('12',1,'NORMAL',[1,2],true)+section('18',5,'COMPACTONE',Array.from({length:16},(_,i)=>1841+i),true)+
         section('18',5,'COMPACTTWO',Array.from({length:16},(_,i)=>1857+i),false)+section('17',6,'COMPACTTHREE',Array.from({length:16},(_,i)=>2761+i),true);
       vectorizeBadges(root);
+      const original=root.innerHTML;
+      // Existing compact/section pagination uses the legacy three-column
+      // layout, even for chapters whose standard print is the two-column C.
+      for (const mode of ['compact','section']) {
+        document.body.dataset.printPagination=mode;
+        prepareCrossoverThreeColumn(root);
+        if(root.querySelector('.cv-print-compact-entry,.cv-print-compact-chapter')||
+           [...root.querySelectorAll('.cv-print-phrases')].some(x=>getComputedStyle(x).display==='none'))throw Error('Nonstandard pagination changed: '+mode);
+        root.innerHTML=original;root.classList.remove('print-three-column');
+      }
+      document.body.dataset.printPagination='standard';
       const initial=[...root.querySelectorAll('.entry[data-word-id]')];
       const fields=initial.map(n=>[...n.querySelectorAll('.sense-line,.example-line,.entry-notes,.entry-head,.entry-illustration')]);
       prepareCrossoverThreeColumn(root);await document.fonts.ready;

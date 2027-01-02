@@ -30,6 +30,7 @@ const COMPACT_WORD_CHAPTER_KEYS = new Set(["18", "17"]);
 export function prepareCrossoverThreeColumn(wordList) {
   if (!wordList || wordList.classList.contains("print-three-column")) return;
   const doc = wordList.ownerDocument;
+  const compactChapters = doc.body.dataset.printPagination === "standard";
   wordList.classList.add("print-three-column");
   const make = (name) => {
     const node = doc.createElement("div");
@@ -73,7 +74,7 @@ export function prepareCrossoverThreeColumn(wordList) {
     number.dataset.digits = String(number.textContent.trim().length);
     entry.replaceChildren(left, middle, right);
     const chapter = entry.closest(".section-group[data-chapter-key]")?.dataset.chapterKey;
-    if (COMPACT_WORD_CHAPTER_KEYS.has(chapter)) {
+    if (compactChapters && COMPACT_WORD_CHAPTER_KEYS.has(chapter)) {
       entry.classList.add("cv-print-compact-entry");
       // Preserve every original semantic/rendered node. The sole paper-only
       // omission is the phrase/example list; it remains in this print DOM.
@@ -90,7 +91,7 @@ export function prepareCrossoverThreeColumn(wordList) {
   for (const group of wordList.querySelectorAll(".section-entries")) {
     group.querySelector(".entry")?.classList.add("cv-print-section-first");
   }
-  prepareCrossoverCompactChapters(wordList);
+  if (compactChapters) prepareCrossoverCompactChapters(wordList);
 }
 
 // Compact chapters flow continuously, left column then right, across their
