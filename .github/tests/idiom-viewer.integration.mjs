@@ -210,3 +210,55 @@ console.log('Idiom Label headings: grouping, empty filters and HTML escaping pas
   state.currentListId='crossover-v3';context.PRINT_BOOK_MODE=false;assert.notEqual(heading(context.renderLabeledIdiomEntries(section)),display);
 }
 console.log('39 approved print-only idiom headings, exact alias guards and scope isolation passed');
+
+// Synthetic source records only: test the guarded projection without
+// copying original production data into the committed browser fixture.
+{
+  const {createHash}=await import('node:crypto');
+  const {sha256Utf8,idiomMemoFingerprint,createIdiomMemoProjection}=await import('../../public/viewer/idiom-memo-fingerprint.js');
+  const {CROSSOVER_IDIOM_PRINT_MEMOS: rows,compactCrossoverPrintIdiomMemo: compact}=await import('../../public/viewer/idiom-print-memos.js');
+  assert.equal(rows.length,289);assert.equal(new Set(rows.map(r=>r[0])).size,289);
+  assert.equal(rows.filter(r=>r[2]).length,101);
+  assert.ok(rows.every(r=>r.length===3&&/^[a-f0-9]{64}$/.test(r[1])&&typeof r[2]==='string'));
+  for(const text of ['', 'abc', '日本語・𠮷・\n', 'a'.repeat(55),'b'.repeat(56),'c'.repeat(64),'abc'.repeat(200)])
+    assert.equal(sha256Utf8(text),createHash('sha256').update(text,'utf8').digest('hex'));
+  const item={key:'synthetic-record',no:'1',phrase:'example O',notes:'長い元メモ。',meanings:[{id:'s1',meaning:'第一語義',refs:[{wordId:'word1',source:'phrase'}]},{id:'s2',meaning:'第二語義',refs:[]}]};
+  const digest=createHash('sha256').update(JSON.stringify([item.key,item.phrase,item.meanings.map(s=>[s.id,s.meaning,s.refs.map(r=>[r.wordId,r.source])]),item.notes]),'utf8').digest('hex');
+  assert.equal(idiomMemoFingerprint(item),digest);
+  const original=JSON.stringify(item);
+  const shorter=createIdiomMemoProjection([[item.key,digest,'短メモ']]);
+  const omit=createIdiomMemoProjection([[item.key,digest,'']]);
+  assert.equal(shorter(item),'短メモ');assert.equal(omit(item),'');
+  assert.equal(compact(item),item.notes,'unknown ID fallback');
+  for(const revised of [
+    {...item,key:'other'}, {...item,phrase:item.phrase+' new'}, {...item,notes:'更新済'},
+    {...item,notes:''}, {...item,notes:undefined}, {...item,meanings:[null]},
+    {...item,meanings:[{...item.meanings[0],refs:[null]}]},
+    {...item,meanings:[{...item.meanings[0],meaning:'changed'},item.meanings[1]]},
+    {...item,meanings:[{...item.meanings[0],id:'new'},item.meanings[1]]},
+    {...item,meanings:[{...item.meanings[0],refs:[{wordId:'changed',source:'phrase'}]},item.meanings[1]]},
+    {...item,meanings:[...item.meanings].reverse()},
+  ]){assert.equal(shorter(revised),revised.notes);assert.equal(omit(revised),revised.notes);}
+  assert.equal(JSON.stringify(item),original);
+  assert.equal(shorter({...item,no:'400'}),'短メモ','presentation number does not alter stable source');
+  assert.equal(shorter({...item,meanings:[{...item.meanings[0],refs:[{...item.meanings[0].refs[0],no:'99'}]},item.meanings[1]]}),'短メモ','hydrated reference number unchanged');
+  const regular=renderIdiomEntry(item,'https://vocab.lrnr.jp',{renderNotes:v=>escapeHtml(v)});
+  assert.equal(renderIdiomEntry(item,'https://vocab.lrnr.jp',{compactPrintMemo:true,renderNotes:v=>escapeHtml(v)}),regular);
+  const saved=context.renderIdiomEntry;let args;
+  context.renderIdiomEntry=(...a)=>{args=a[2];return saved(...a)};
+  const section={labels:[],items:[item]};
+  context.PRINT_BOOK_MODE=true;state.currentListId='crossover-v3';
+  for(const part of ['idioms','all','all-paged']){context.PRINT_PART=part;context.renderLabeledIdiomEntries(section);assert.equal(args.compactPrintMemo,true);}
+  context.PRINT_PART='index';context.renderLabeledIdiomEntries(section);assert.equal(args.compactPrintMemo,false);
+  context.PRINT_PART='idioms';state.currentListId='other-list';context.renderLabeledIdiomEntries(section);assert.equal(args.compactPrintMemo,false);
+  state.currentListId='crossover-v3';context.PRINT_BOOK_MODE=false;context.renderLabeledIdiomEntries(section);assert.equal(args.compactPrintMemo,false);context.renderIdiomEntry=saved;
+  const slot={key:'slot',no:'1',phrase:'would rather V1 (than V2)',meanings:[{meaning:'V2するよりV1したい'}],notes:'V1・V2の注意'};
+  const read=renderIdiomEntry(slot,'https://vocab.lrnr.jp');
+  const print=renderIdiomEntry(slot,'https://vocab.lrnr.jp',{compactPrintHeading:true});
+  assert.doesNotMatch(read,/cv-idiom-slot-index/);
+  assert.equal((print.match(/class="cv-idiom-slot-index"/g)||[]).length,2);
+  assert.equal(print.replace(/<span class="cv-idiom-indexed-slot">(<span class="idiom-(?:verb|subject)">V<\/span>)<span class="cv-idiom-slot-index">([12])<\/span><\/span>/g,'$1$2'),read);
+  assert.doesNotMatch(renderIdiomEntry({...slot,phrase:'V12 AV1 V2x V3'},'https://vocab.lrnr.jp',{compactPrintHeading:true}),/cv-idiom-slot-index/);
+  assert.doesNotMatch(renderIdiomEntry(slot,'https://vocab.lrnr.jp',{compactPrintHeading:true,edit:{selected:false}}),/cv-idiom-slot-index/);
+}
+console.log('Guarded print-only projections with SHA-256, exact fallback, synthetic source fixtures and V1/V2 markup passed');

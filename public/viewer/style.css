@@ -2881,6 +2881,9 @@ body.is-printing-book[data-print-part="all-paged"][data-print-page-size="a5"] .p
 /* Crossover idiom booklet, approved C: dedicated native print only.
    One continuous two-column flow, chapter starts in the next column. */
 @media print {
+  /* Crossover print grammar marker: half-size digits at the same baseline. */
+  .idiom-phrase .cv-idiom-slot-index { font-size: 50%; line-height: 0; vertical-align: baseline; }
+  .idiom-phrase .cv-idiom-indexed-slot { white-space: nowrap; }
   .word-list#idiomList.print-idioms-compact { max-width: none; padding: 0; margin: 0; }
   #idiomList.print-idioms-compact .cv-idiom-continuous {
     break-before: auto;
