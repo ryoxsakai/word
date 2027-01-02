@@ -210,3 +210,51 @@ console.log('Idiom Label headings: grouping, empty filters and HTML escaping pas
   state.currentListId='crossover-v3';context.PRINT_BOOK_MODE=false;assert.notEqual(heading(context.renderLabeledIdiomEntries(section)),display);
 }
 console.log('39 approved print-only idiom headings, exact alias guards and scope isolation passed');
+
+// Review all print-only note rows and fail closed if any original identity,
+// note, ordered sense or sense reference changes. Editors and ordinary
+// reader keep the full original, even if print projection is empty.
+{
+  const {CROSSOVER_IDIOM_PRINT_MEMOS: rows,compactCrossoverPrintIdiomMemo: project}=await import('../../public/viewer/idiom-print-memos.js');
+  assert.equal(rows.length,289);assert.equal(new Set(rows.map(r=>r[0])).size,289);
+  assert.equal(rows.filter(r=>r[4]).length,101);
+  const itemFor=([key,phrase,senses,notes])=>({key,no:'1',phrase,notes,meanings:senses.map(([id,meaning,refs])=>({id,meaning,refs:refs.map(([wordId,source])=>({wordId,source}))}))});
+  const notesOf=html=>html.match(/<div class="notes-block notes-memo"[^>]*>[\s\S]*?<\/div>/)?.[0]??'';
+  for(const row of rows){
+    const item=itemFor(row),before=JSON.stringify(item);
+    assert.equal(project(item),row[4],item.key);
+    assert.equal(project({...item,key:'unknown'}),item.notes);
+    assert.equal(project({...item,notes:'edited '+item.notes}),'edited '+item.notes);
+    assert.equal(project({...item,notes:''}),'');
+    assert.equal(project({...item,notes:undefined}),undefined);
+    assert.equal(project({...item,phrase:item.phrase+' revised'}),item.notes);
+    assert.equal(project({...item,meanings:[null]}),item.notes);
+    assert.equal(project({...item,meanings:[{...item.meanings[0],refs:[null]}]}),item.notes);
+    assert.equal(project({...item,meanings:item.meanings.map((s,i)=>i? s:{...s,meaning:s.meaning+' revised'})}),item.notes);
+    assert.equal(project({...item,meanings:item.meanings.map((s,i)=>i? s:{...s,id:'wrong-sense'})}),item.notes);
+    assert.equal(project({...item,meanings:item.meanings.map((s,i)=>i? s:{...s,refs:[...s.refs,{wordId:'new-ref',source:'phrase'}]})}),item.notes);
+    const regular=renderIdiomEntry(item,'https://vocab.lrnr.jp',{renderNotes:v=>escapeHtml(v)});
+    const printed=renderIdiomEntry(item,'https://vocab.lrnr.jp',{compactPrintMemo:true,renderNotes:v=>escapeHtml(v)});
+    assert.ok(notesOf(regular)); if(row[4])assert.ok(notesOf(printed));else assert.equal(notesOf(printed),'');
+    assert.equal(printed.replace(notesOf(printed),''),regular.replace(notesOf(regular),''),'only projected memo changes');
+    const editor=renderIdiomEntry(item,'https://vocab.lrnr.jp',{edit:{selected:false},compactPrintMemo:true,renderNotes:v=>escapeHtml(v)});
+    assert.ok(notesOf(editor).includes(escapeHtml(item.notes).replace(/\n/g,"<br>")));
+    assert.equal(JSON.stringify(item),before);
+  }
+  const item=itemFor(rows.find(r=>r[4]===''));
+  const section={labels:[],items:[item]};
+  context.PRINT_BOOK_MODE=true;state.currentListId='crossover-v3';
+  for(const part of ['idioms','all','all-paged']){context.PRINT_PART=part;assert.equal(notesOf(context.renderLabeledIdiomEntries(section)),'');}
+  context.PRINT_PART='index';assert.ok(notesOf(context.renderLabeledIdiomEntries(section)));
+  context.PRINT_PART='idioms';state.currentListId='other-list';assert.ok(notesOf(context.renderLabeledIdiomEntries(section)));
+  state.currentListId='crossover-v3';context.PRINT_BOOK_MODE=false;assert.ok(notesOf(context.renderLabeledIdiomEntries(section)));
+  const slot={key:'slot',no:'1',phrase:'would rather V1 (than V2)',meanings:[{meaning:'V2するよりV1したい'}],notes:'V1・V2の注意'};
+  const regular=renderIdiomEntry(slot,'https://vocab.lrnr.jp');
+  const print=renderIdiomEntry(slot,'https://vocab.lrnr.jp',{compactPrintHeading:true});
+  assert.doesNotMatch(regular,/cv-idiom-slot-index/);
+  assert.equal((print.match(/class="cv-idiom-slot-index"/g)||[]).length,2);
+  assert.equal(print.replace(/<span class="cv-idiom-indexed-slot">(<span class="idiom-(?:verb|subject)">V<\/span>)<span class="cv-idiom-slot-index">([12])<\/span><\/span>/g,'$1$2'),regular);
+  assert.doesNotMatch(renderIdiomEntry({...slot,phrase:'V12 AV1 V2x V3'},'https://vocab.lrnr.jp',{compactPrintHeading:true}),/cv-idiom-slot-index/);
+  assert.doesNotMatch(renderIdiomEntry(slot,'https://vocab.lrnr.jp',{compactPrintHeading:true,edit:{selected:false}}),/cv-idiom-slot-index/);
+}
+console.log('289 guarded print-only memo projections, original-data and scope protection, V1/V2 markup passed');

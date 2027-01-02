@@ -1,12 +1,13 @@
 import { idiomSelectionRelations, idiomRelationKey } from "../shared/idiom-selection-relations.js";
 import { compactCrossoverPrintIdiomHeading } from "./idiom-print-headings.js";
+import { compactCrossoverPrintIdiomMemo } from "./idiom-print-memos.js";
 import { idiomAlternateForms } from '../shared/idiom-forms.js';
 import { renderIdiomPrepositions } from '../shared/idiom-prepositions.js';
 import { escapeHtml, renderMeaningMarkup, renderWordListMarkup, parseWordListItems, createMemoRenderer } from "../shared/markup.js";
 import { renderWordIllustration } from "../shared/illustrations.js";
 
 // Wrap balanced parentheses after preposition markup so the context outside them is retained.
-function renderIdiomHeading(phrase) {
+function renderIdiomHeading(phrase, compactSlotNumbers = false) {
   let html = renderIdiomPrepositions(phrase);
   const stack = [], ranges = [];
   for (const match of html.matchAll(/[()（）]/g)) {
@@ -22,6 +23,11 @@ function renderIdiomHeading(phrase) {
   for (const [start, end] of ranges.reverse()) {
     html = html.slice(0, start) + '<span class="idiom-parenthetical">' +
       html.slice(start, end) + '</span>' + html.slice(end);
+  }
+  if (compactSlotNumbers) {
+    // Only V1/V2 immediately following a grammar-marker node.
+    html = html.replace(/(<span class="idiom-(?:verb|subject)">V<\/span>)([12])(?![A-Za-z0-9])/g,
+      '<span class="cv-idiom-indexed-slot">$1<span class="cv-idiom-slot-index">$2</span></span>');
   }
   return html;
 }
@@ -58,14 +64,14 @@ function rawDetailForDisplay(item, field, relations) {
 // Share the word card's structure, typography and registered illustration placement.
 // No placeholder is shown until an illustration is supplied.
 // edit（編集ページのみ）: 各欄にdata-edit属性を付け、選択中は空欄の入力位置も表示する。
-export function renderIdiomEntry(item, origin, {resolve, renderNotes, edit = null, compactPrintHeading = false} = {}) {
+export function renderIdiomEntry(item, origin, {resolve, renderNotes, edit = null, compactPrintHeading = false, compactPrintMemo = false} = {}) {
   const selected = !!edit?.selected;
   const showFields = edit?.showFields || new Set();
   const ed = path => edit ? ` data-edit="${escapeHtml(path)}"` : "";
   const relations = edit ? [] : idiomSelectionRelations(item);
   const details = [
     ["synonyms", "synonym", "同義語"], ["antonyms", "antonym", "対義語"], ["notes", "memo", "メモ"],
-  ].map(([field,type,label])=>[field,type,label,edit?item[field]:rawDetailForDisplay(item,field,relations)]).filter(([field,,,value]) => value || (edit && showFields.has(field))).map(([field,type,label,value]) => {
+  ].map(([field,type,label])=>[field,type,label,edit?item[field]:field==="notes"&&compactPrintMemo?compactCrossoverPrintIdiomMemo(item):rawDetailForDisplay(item,field,relations)]).filter(([field,,,value]) => value || (edit && showFields.has(field))).map(([field,type,label,value]) => {
     const html = !value ? "" : field === "notes"
       ? (renderNotes || createMemoRenderer({resolve}))(value).replace(/\n/g,"<br>")
       : renderWordListMarkup(value, {resolve});
@@ -80,7 +86,7 @@ export function renderIdiomEntry(item, origin, {resolve, renderNotes, edit = nul
     : forms.map(form => `<span class="idiom-alternate-form"> / ${escapeHtml(form)}</span>`).join("");
   const phraseHtml = edit
     ? (String(item.phrase || "").trim() ? `<span class="idiom-phrase-text" data-edit="phrase">${renderIdiomHeading(item.phrase)}</span>` : '<span class="edit-empty" data-edit="phrase">熟語を入力</span>')
-    : renderIdiomHeading(compactHeading || item.phrase);
+    : renderIdiomHeading(compactHeading || item.phrase, compactPrintHeading);
   const meaningHtml = (sense, index) => edit && !String(sense.meaning || "").trim()
     ? `<span class="sense-meaning edit-empty" data-edit="meanings.${index}.meaning">意味を入力</span>`
     : `<span class="sense-meaning"${ed(`meanings.${index}.meaning`)}>${renderMeaningMarkup(sense.meaning, {resolve})}</span>`;

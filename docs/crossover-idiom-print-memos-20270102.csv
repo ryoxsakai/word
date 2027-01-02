@@ -1,0 +1,290 @@
+reviewSequence,displayNumber,id,sectionKey,headword,meanings,beforeNotes,candidateNotes,decision,reason,originalRefTokens,referenceAction,productionHoldForRefMigration
+1,1,grammar-idiom-b52ea49d04a97182a5d8,cv-curated-v373-sec-3d534120fa0aa044,would like,〜が欲しい・〜したい（丁寧な希望）,##word:want|want##より丁寧。would like O / to V / O to Vで、Vingは取らない。否定はwould like O not to V。##word:wish|wish to V##はより改まった希望。,O / to V / O to Vを取りVingは不可,retain_short,最重要の文法・語法・誤解防止の一点に限定,##word:want|want## / ##word:wish|wish to V##,want / wishの類義語欄に既登録　リンク先IDを維持する正式参照移設または原文退避の確認が必要,True
+2,2,grammar-idiom-6db2188ce33b7981d48a,cv-curated-v373-sec-3d534120fa0aa044,would rather V1 (than V2),むしろ〜したい / V2するよりV1したい,thanの後ろも原形。否定はwould rather not V。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+3,3,grammar-idiom-d70ff8187a17ac49b093,cv-curated-v373-sec-3d534120fa0aa044,may as well V,ほかによい選択肢がないのでVしたほうがよい,might as well Vはmay as well Vより控えめ。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+4,4,grammar-idiom-57c505fbd39944a04a71,cv-curated-v373-sec-3d534120fa0aa044,might as well V1 as V2,V2するくらいならV1するほうがましだ,V1・V2は原形。どちらも好ましくない極端な比較で、単なる好みの##idiom:grammar-idiom-6db2188ce33b7981d48a|would rather V1 than V2##と区別。,##idiom:grammar-idiom-6db2188ce33b7981d48a|would rather V1 than V2##と違い両方が好ましくない,retain_short,最重要の文法・語法・誤解防止の一点に限定,##idiom:grammar-idiom-6db2188ce33b7981d48a|would rather V1 than V2##,既存の明示熟語リンクを候補にも同一tokenで保持,False
+5,5,grammar-idiom-cce1bf735616d719c8c1,cv-curated-v373-sec-3d534120fa0aa044,had better (not) V,Vしたほうがよい / Vしないほうがよい,hadは過去でなく、従わない場合の悪い結果を含む助言・警告。,hadは過去ではなく警告を含む,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+6,6,grammar-idiom-81a8445d4e5d34e47c72,cv-curated-v373-sec-3d534120fa0aa044,cannot V too ＋形容詞・副詞,いくら〜でもVしすぎることはない,tooを単独で訳さず、cannot ... too全体で否定の範囲を捉える。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+7,7,grammar-idiom-2da4d12632f89cb931c4,cv-curated-v373-sec-3d534120fa0aa044,cannot help Ving,Vせずにはいられない,##word:help|cannot help but V##ではbutの後ろに原形。,##word:help|cannot help but V##のbutの後ろは原形,retain_short,最重要の文法・語法・誤解防止の一点に限定,##word:help|cannot help but V##,既存の明示見出しリンクを候補にも同一tokenで保持,False
+8,9,grammar-idiom-d99cc16e4f53d6573f62,cv-curated-v373-sec-3d534120fa0aa044,used to V,以前はVしたものだ,wouldは通常反復行為のみ。used to V（過去の習慣・状態）とbe used to O / Ving（慣れ）を区別。,過去の状態にも用いるがwouldは通常反復行為のみ,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+9,10,ga-idiom-c820e5c0019b01952895,cv-curated-v373-sec-3d534120fa0aa044,May S V!,SがVしますように,Mayを文頭に置く祈願文で、Sの後は原形。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+10,11,ga-idiom-ef88994b1baa68c00159,cv-curated-v373-sec-3d534120fa0aa044,How dare you V!,よくもVできるね,##word:dare|dare##の後ろはtoなしの原形。怒り・非難で、質問ではない。,##word:dare|dare##の後ろはtoなしの原形,retain_short,最重要の文法・語法・誤解防止の一点に限定,##word:dare|dare##,既存の明示見出しリンクを候補にも同一tokenで保持,False
+11,12,grammar-idiom-ee551f515a7049b2947d,cv-curated-v373-sec-4b92c7e2b0f3028f,but for O,Oがなければ・Oがなかったなら,現在・過去の反実は主節のwould V / would have Vpp等で区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+12,13,grammar-idiom-605de7d2292d0009d5f7,cv-curated-v373-sec-4b92c7e2b0f3028f,if it were not for,〜がなければ（現在の反実仮想） / 〜がなかったなら（過去の反実仮想）,if it were not for Oは現在、if it had not been for Oは過去の反実。倒置はwere it not for O / had it not been for O。,過去の反実はif it had not been for O,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+13,14,grammar-idiom-c96e414377026130246c,cv-curated-v373-sec-4b92c7e2b0f3028f,I wish S 過去形,Sが〜ならよいのに / SがVしていたらよかったのに,現在の反実は過去形、過去への後悔はhad Vpp。beはwereも可。,過去への後悔はhad Vpp,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+14,15,grammar-idiom-b1511caca37a83415fa8,cv-curated-v373-sec-4b92c7e2b0f3028f,if only S 過去形,Sが〜でさえあればなあ / SがVしてさえいたらなあ,現在の願望は過去形、過去の後悔はhad Vpp。only if「〜の場合に限り」と区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+15,16,grammar-idiom-377d6f8547381541ffb3,cv-curated-v373-sec-4b92c7e2b0f3028f,as if SV,まるでSがVするかのように,現実の可能性は直説法、反実の想定は過去形、それ以前の反実はhad Vpp。as thoughも同様。,反実は過去形またはhad Vpp,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+16,17,grammar-idiom-6e17b24ecb4985514256,cv-curated-v373-sec-4b92c7e2b0f3028f,would rather S 過去形,Sが〜してくれたほうがよい / SがVしてくれていたほうがよかった,現在・未来への希望は過去形、過去への希望はhad Vpp。同じ主語の動作ならwould rather V。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+17,18,ga-idiom-5f9588412bc21502cdf0,cv-curated-v373-sec-4b92c7e2b0f3028f,It is time S 過去形,そろそろSが〜してよいころだ / もうSが〜してよいころだ,過去形でも意味は現在。high / about timeでは催促を含みやすい。,過去形でも意味は現在,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+18,19,ga-idiom-1eebd6bc44ae97429aa7,cv-curated-v373-sec-4b92c7e2b0f3028f,otherwise S would V,そうでなければSはVするだろう / そうでなかったならSはVしただろう,otherwiseの条件は直前の文脈。現在の反実はwould V、過去はwould have Vpp。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+19,24,grammar-idiom-b23e022652417515e9ea,cv-curated-v373-sec-15ad62d2e9188af2,to be sure,確かに,譲歩として認め、後にbut / yet等で反対の内容が続くことが多い。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+20,25,grammar-idiom-2603acf7c1e6b003402b,cv-curated-v373-sec-15ad62d2e9188af2,to begin with,まずはじめに,「そもそも」の意味でも用いる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+21,27,crossover-idiom-c799063ea132018315f2500c,cv-curated-v373-sec-28781911aeade6e8,look forward to O,O・Vすることを楽しみに待つ,toは前置詞なのでO / Vingを取り、to Vにしない。,toは前置詞なのでVingを取る,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+22,28,crossover-idiom-46b215e20f08366af263eb03,cv-curated-v373-sec-28781911aeade6e8,What do you say to Ving?,Vするのはどうですか,toは前置詞でVingを取る。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+23,29,crossover-idiom-1977b47d7efb72433117afc9,cv-curated-v373-sec-28781911aeade6e8,when it comes to O,Oのこととなると・Oをする段になると,toは前置詞でO / Vingを取る。,toは前置詞なのでVingを取る,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+24,30,crossover-idiom-1069a3177e444f6c895c589d,cv-curated-v373-sec-28781911aeade6e8,with a view to doing,Vする目的で,toは前置詞でVingを取る。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+25,31,grammar-idiom-d87777006c6733312ffa,cv-curated-v373-sec-28781911aeade6e8,be used to O,O・Vすることに慣れている,toは前置詞でO / Vingを取る。used to V（以前はVした）、be used to V（Vするために使われる）と区別。,used to Vおよびbe used to Vと区別,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+26,32,grammar-idiom-fde5a82f5456b9acb0ee,cv-curated-v373-sec-28781911aeade6e8,be accustomed to O,O・Vすることに慣れている,toは前置詞でO / Vingを取る。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+27,33,crossover-idiom-3722c5a87c5fba2c69e96350,cv-curated-v373-sec-28781911aeade6e8,be opposed to O,Oに反対している / O / Vすることに反対している,toは前置詞でO / Ving。opposeは他動詞なのでto不要。,他動詞opposeにtoは不要,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+28,34,crossover-idiom-f32dc970150c970b6f918a4c,cv-curated-v373-sec-28781911aeade6e8,come close to Ving,もう少しでVしそうになる,toは前置詞。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+29,35,grammar-idiom-fd9c336714028912faef,cv-curated-v373-sec-404443e1254e14e8,物 need Ving,物がVされる必要がある,Vingは受動の意味。need to be Vppと同じ。,Vingは受動の意味,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+30,36,grammar-idiom-3afc84976eb201b04645,cv-curated-v373-sec-404443e1254e14e8,be capable of Ving,〜できる,可能性を表すだけで、実際にVしたことまでは意味しない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+31,40,grammar-idiom-8a5e39cb0451cf784b67,cv-curated-v373-sec-404443e1254e14e8,be worth Ving,〜する価値がある,Vingの意味上の目的語が主語なら、Vingの後ろにitなどを補わない。worth to Vは不可。,主語がVingの目的語ならitを補わない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+32,41,grammar-idiom-26dd9ade758ed2c5a59d,cv-curated-v373-sec-404443e1254e14e8,have difficulty (in) Ving,〜するのに苦労する,difficulty / troubleは不可算、a hard timeはaを伴う。後ろは(in) Ving。,difficulty / troubleは不可算,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+33,45,grammar-idiom-3a4f5e686f7ce7fabc8b,cv-curated-v373-sec-404443e1254e14e8,on Ving,〜するとすぐに,Vingの意味上の主語は通常、主節の主語と一致。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+34,46,grammar-idiom-66534f40189022b29254,cv-curated-v373-sec-404443e1254e14e8,feel like Ving,〜したい気がする,likeは前置詞でVingを取る。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+35,47,grammar-idiom-cdd3d959afe4dcbe34d3,cv-curated-v373-sec-404443e1254e14e8,insist on Ving,〜するのを主張する,insist that S (should) Vは要求、insist that SVは事実だとの主張にもなる。,insist that SVは事実だと主張する意味もある,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+36,49,grammar-idiom-b3b0fda1c6e46977dd77,cv-curated-v373-sec-404443e1254e14e8,spend O (in) Ving,O を〜して費やす,Oは主に時間・金額。名詞を続ける場合はspend O on 名詞。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+37,50,grammar-idiom-c4be1ef13607b7cf6ee4,cv-curated-v373-sec-404443e1254e14e8,be busy (in) Ving,〜するのに忙しい,Vingを取り、名詞ならbe busy with O。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+38,51,crossover-idiom-efca9c852e436a3a24c625bb,cv-curated-v373-sec-95a869705641983f,generally speaking,一般的に言えば,独立分詞構文で、speakingの意味上の主語が主節の主語と異なってもよい。,独立分詞構文なので意味上の主語の一致は不要,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+39,54,grammar-idiom-9a2b6c1be49b3bc5640d,cv-curated-v373-sec-95a869705641983f,speaking of O,〜と言えば,前の話題を受けて使う。as forは新しい話題や対比にも使う。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+40,55,grammar-idiom-9a2ea65b8be0d086df1e,cv-curated-v373-sec-95a869705641983f,considering O,Oを考慮すると,considering that SVも可。考慮する人は主節の主語と同じでなくてもよい。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+41,56,grammar-idiom-5b729e0f619797fd6110,cv-curated-v373-sec-95a869705641983f,given O,Oを考慮すると,given that SVも可。「与えられた」と直訳しない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+42,57,grammar-idiom-188ebd22561a82b69812,cv-curated-v373-sec-95a869705641983f,all things considered,すべてを考慮すると,all thingsがconsideredの意味上の主語で、受動の関係。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+43,58,grammar-idiom-d54ffab98b3c38aa9cd8,cv-curated-v373-sec-95a869705641983f,judging from,〜から判断すると,判断主体は主節の主語と一致しなくてもよい。,判断する人は主節の主語と一致不要,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+44,59,ga-idiom-e77aab95f5609b705f48,cv-curated-v373-sec-95a869705641983f,Ving as S do,実際にSがVするので,doは主語・時制に応じてdoes / did等になる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+45,60,ga-idiom-30804f669a2c5b4c655b,cv-curated-v373-sec-95a869705641983f,Vpp as S be,実際にSがVされるので,beは主語・時制に合わせる。受動の理由を強調する。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+46,61,grammar-idiom-48e735f78e2f3b202895,cv-curated-v373-sec-ae4e960336b4a746,what is called O,いわゆるO,whatは先行詞を含む関係代名詞。so-calledは呼称への疑いを含むことも。,whatは先行詞を含む関係代名詞,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+47,62,ga-idiom-d9224824e84081da8740,cv-curated-v373-sec-ae4e960336b4a746,what S call O,SがOと呼ぶもの・いわゆるO,whatがcallの目的語、Oが補語。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+48,64,grammar-idiom-0db858e29cfa52cedc10,cv-curated-v373-sec-ae4e960336b4a746,what with A and (what with) B,A やら B やらで,A・Bは名詞・Ving。二つ目のwhat withは省略可。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+49,65,grammar-idiom-5e28fcc0cb1f229b75f3,cv-curated-v373-sec-ae4e960336b4a746,A is to B what C is to D,A の B に対する関係は C の D に対する関係と同じだ,A：B＝C：D。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+50,66,grammar-idiom-5fbb9845cf9b95dfa953,cv-curated-v373-sec-ae4e960336b4a746,what few＋複数名詞,少ないながらもあるだけの〜 / 少ないながらもあるだけの〜,what fewは複数可算名詞、what littleは不可算名詞。少ないものを全部という意味を含む。,不可算名詞にはwhat little,retain_short,最重要の文法・語法・誤解防止の一点に限定 / 同一語義の重複あり　今回対象外,,,False
+51,67,ga-idiom-04a59f9bb6506b294648,cv-curated-v373-sec-ae4e960336b4a746,what S is,かつてのS / かつてのS / 現在のS,Sの現在の人格・状態・立場などを表す名詞句。**what** S **was / used to be**は「かつてのS」。例：**He is not what he used to be.**（彼は昔の彼ではない）。,かつてのSはwhat S was / used to be,retain_short,最重要の文法・語法・誤解防止の一点に限定 / 見出しwhat S isに対し意味に「かつてのS」が2件混在　意味修正は別途承認,,,False
+52,68,grammar-idiom-b9c6aaf510fa3af21dca,cv-curated-v373-sec-ae4e960336b4a746,no matter + 疑問詞,たとえ〜でも・どんなに〜でも,what / who / whichが主語なら直後にV、目的語ならSV。no matter how＋形容詞・副詞＋SVで程度を強調。譲歩節では複合関係詞と対応するが、whatever等の名詞節、wheneverの反復・whereverの場所、however「しかし」とは置換不可。,譲歩節のみ複合関係詞との置換が可能,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+53,70,grammar-idiom-c655b98512877f741bd9,cv-curated-v373-sec-ae4e960336b4a746,as is often the case with O,Oにはよくあることだが / Oにはいつものことだが,asが主節を受け、as節内の主語を兼ねる。itを加えない。,asが節の主語を兼ねるのでitは不要,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+54,72,ga-idiom-1302f5f9865cd4e1f9be,cv-curated-v373-sec-ae4e960336b4a746,the same 名詞 that S V,SがVするのと同一の〜,thatの後ろは関係節。同じ物を指す用法が多いが、asは同種・thatは同一と固定しない。,asは同種 / thatは同一と固定しない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+55,73,ga-idiom-220a89f63213951e8ec4,cv-curated-v373-sec-ae4e960336b4a746,such 名詞 as O,Oのような〜,単数可算名詞ならsuch a / an＋名詞。,単数可算名詞にはsuch a / an,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+56,74,ga-idiom-0f6a51ca360e9e962ed3,cv-curated-v373-sec-ae4e960336b4a746,more than is necessary,必要以上に,than節の主語をitで補わない。,than節の主語にitを補わない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+57,75,grammar-idiom-0b0837cdd724cb64a8f3,cv-curated-v373-sec-2df2e3c7a4aa7403,What if S V?,もしSがVしたらどうだろう,必ずしも仮定法になるわけではない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+58,76,grammar-idiom-d4f354406ba2cb7c8505,cv-curated-v373-sec-2df2e3c7a4aa7403,Why not V?,Vしてはどうですか,単独のWhy not?は「いいですね」という承諾にも使う。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+59,77,grammar-idiom-2fab8d53f2bc2d062b66,cv-curated-v373-sec-2df2e3c7a4aa7403,What about O?,〜はどうか / Vしませんか / 〜はどうか / Vしませんか,aboutは前置詞でO / Vingを取る。提案のほか人・物の状況を尋ねる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足 / 同一語義の重複あり　今回対象外,,,False
+60,78,grammar-idiom-811b7e3ef4fea75a2ace,cv-curated-v373-sec-2df2e3c7a4aa7403,how do you like O?,〜はどうか,感想のほか、好む状態・方法を尋ねることもある。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+61,79,crossover-idiom-e74d5e53a39d6767389fc410,cv-curated-v373-sec-2df2e3c7a4aa7403,How come S V?,どうしてSがVするのか,how comeの後ろはSVの語順で、疑問文の倒置をしない。,疑問文の倒置をしない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+62,80,grammar-idiom-1fc82117afcb64a48f11,cv-curated-v373-sec-a08113ec17c2900c,by the time S V,〜までに,未来でも節内は通常現在形。untilはその時までの継続、by the timeはその時までの完了。,未来でも時の節内は通常現在形,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+63,81,grammar-idiom-c27bc4fcf7585919dfc3,cv-curated-v373-sec-a08113ec17c2900c,every time S V,〜するたびに,whenを加えない。,whenを加えない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+64,82,grammar-idiom-0c47012187b496b51a88,cv-curated-v373-sec-a08113ec17c2900c,as soon as S V,SがVするとすぐに,未来でも時の副詞節は通常現在形。on / upon Vingでは主節と意味上の主語をそろえる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+65,83,grammar-idiom-411c261b0edef831dc3e,cv-curated-v373-sec-a08113ec17c2900c,the moment S V,SがVするとすぐに,the moment / instant / minuteは接続詞として使い、whenを加えない。,whenを加えない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+66,84,grammar-idiom-27ce182a3b06b3e13461,cv-curated-v373-sec-a08113ec17c2900c,as long as SV,SがVするかぎり / SがVする間ずっと,条件と時間の継続の二用法。as far as SVの範囲限定、as long as Oの長さの比較と区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足 / 条件・継続の両義は意味欄に既存,,,False
+67,85,grammar-idiom-555677aa3d327fab5002,cv-curated-v373-sec-a08113ec17c2900c,on condition that S V,SがVするという条件で・もしSがVするなら,conditionはこの定型では無冠詞・単数。,conditionは無冠詞の単数,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+68,86,grammar-idiom-18455a2b8c837ed1c062,cv-curated-v373-sec-a08113ec17c2900c,provided (that) S V,SがVするという条件で・もしSがVするなら,過去分詞の形だが、過去の事柄に限定しない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+69,87,grammar-idiom-207cec321add80cf85a7,cv-curated-v373-sec-a08113ec17c2900c,in case SV,SがVする場合に備えて / SがVするといけないので,ifと違い、事前の備え。in case of Oは名詞句、未来でも節内は通常現在形。,ifと異なり事前の備えを表す,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+70,88,grammar-idiom-d95603a12248f869bf6e,cv-curated-v373-sec-a08113ec17c2900c,for fear that S V,SがVするといけないので,may / might / should等を取ることがある。回避の意味から機械的にnotを加えない。,否定を機械的に加えない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+71,89,grammar-idiom-474355544e1bc23ce4e0,cv-curated-v373-sec-a08113ec17c2900c,lest S V,SがVするといけないので,節内は原形またはshould＋原形が基本。回避の意味を含むので機械的にnotを加えない。,節内は原形またはshould Vが基本,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+72,91,grammar-idiom-b9390b9e6b7e7da310b9,cv-curated-v373-sec-a08113ec17c2900c,now that SV,今や〜なので,新しく成立した状況を理由とする。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+73,92,ga-idiom-569e5bbb38248997eba4,cv-curated-v373-sec-a08113ec17c2900c,suppose (that) S V,もしSがVするとしたら / SがVするという条件で・もしSがVするなら,仮定の内容に応じて現在形・過去形等を使う。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+74,94,grammar-idiom-6a872578212e59219dc4,cv-curated-v373-sec-8c58cd7cdfc15b0a,even if SV,たとえSがVしても,仮の条件を認めるeven ifと、事実を認めるeven thoughを区別。,事実を認めるeven thoughと区別,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+75,96,grammar-idiom-e5e4dfda761d9f128837,cv-curated-v373-sec-8c58cd7cdfc15b0a,whereas S V,一方でSがVするのに対して,whileと異なり、それ自体に時間の意味はない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+76,97,ga-idiom-e93528ae72ef363f1ddd,cv-curated-v373-sec-8c58cd7cdfc15b0a,whether S V or not,SがVしてもしなくても / SがVするかどうか,名詞節は「〜かどうか」、副詞節は譲歩。whether or not SVも可、if or not SVは不可。,whether or not SVも可能だがif or not SVは不可,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+77,98,ga-idiom-c36b8aae13f07c17ba9b,cv-curated-v373-sec-8c58cd7cdfc15b0a,whether A or B,AであろうとBであろうと / AかBか,A・Bは同じ文法形式。名詞節と譲歩の副詞節を区別。,AとBの文法形式をそろえる,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+78,99,ga-idiom-bcf80172ac63547e0c6e,cv-curated-v373-sec-8c58cd7cdfc15b0a,granting that S V,たとえSがVすると認めても,仮に認めて反論・留保を続ける。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+79,100,ga-idiom-b8d135e074aa62ee1c5a,cv-curated-v373-sec-8c58cd7cdfc15b0a,形容詞 as S V,Sがどれほど〜であっても・〜ではあるが,譲歩の倒置。名詞を前に出す場合、単数可算名詞のaを落とす（Child as he is）。,名詞を前置するときは不定冠詞を落とす,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+80,101,ga-idiom-cb96959a04506a187020,cv-curated-v373-sec-8c58cd7cdfc15b0a,be it A or B,AであれBであれ,beは原形、it isの語順にしない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+81,102,ga-idiom-a57ee068de997def67e4,cv-curated-v373-sec-8c58cd7cdfc15b0a,be it ever so 形容詞,どんなに〜であっても,beは原形で、it isにしない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+82,103,ga-idiom-58598725bcddba916a45,cv-curated-v373-sec-8c58cd7cdfc15b0a,so that SV,SがVするように・SがVできるように / その結果SがVする,目的はcan / will（過去はcould / would等）を伴うことが多い。結果のso that SVとso ... that SVを区別。,目的はcan / couldなどを伴うことが多い,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+83,104,grammar-idiom-66f913333815d798256d,cv-curated-v373-sec-e80419ca09770bfb,both A and B,A と B の両方,主語なら通常複数。not bothは部分否定。,主語のnot bothは部分否定,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+84,105,grammar-idiom-0ed4c3662fa3c7b235fa,cv-curated-v373-sec-e80419ca09770bfb,either A or B,A か B のどちらか,主語なら通常、動詞は近いBに一致。,主語なら通常動詞は近いBに一致,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+85,106,grammar-idiom-9748c82bf07e2e2948ac,cv-curated-v373-sec-e80419ca09770bfb,neither A nor B,A も B もない,neither自体が否定。主語なら通常、動詞は近いBに一致。,主語なら通常動詞は近いBに一致,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+86,107,grammar-idiom-67a49760fe3d5c774088,cv-curated-v373-sec-e80419ca09770bfb,not A but B,A ではなく B,主語なら通常、動詞はBに一致。,主語なら通常動詞はBに一致,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+87,108,grammar-idiom-41fcf60dbcb53a24f0c0,cv-curated-v373-sec-e80419ca09770bfb,not only A but (also) B,A だけでなく B も,not onlyを節頭に置くと、その節は倒置。,not onlyが節頭に来るとその節は倒置,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+88,109,grammar-idiom-f1722b57faea481a55c3,cv-curated-v373-sec-e80419ca09770bfb,"命令文, and S V",〜しなさい、そうすればSがVする,条件を表し、後半のwillは必須ではない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+89,111,crossover-idiom-b007111afd2f85aab335b6bb,cv-curated-v373-sec-127338986f948dc8,in that SV,SがVする点で・SがVするので,insofar asは成立範囲の限定で、in thatとは異なる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+90,112,crossover-idiom-a3255618a1895efa15ec8783,cv-curated-v373-sec-127338986f948dc8,see (to it) that S V,SがVするように取り計らう・気をつける,itはthat節を受ける形式目的語。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+91,113,grammar-idiom-6aa3993538150e60e19e,cv-curated-v373-sec-127338986f948dc8,The fact is (that) S V,実は〜,the fact that SVという同格の名詞句と区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+92,116,grammar-idiom-4b64d0fedc8585ed5f18,cv-curated-v373-sec-127338986f948dc8,The trouble is (that) S V,困ったことに〜,troubleはここでは不可算。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+93,118,grammar-idiom-b491c4ad316473943d48,cv-curated-v373-sec-127338986f948dc8,take it for granted that S V,SがVするのを当然と思う,itは形式目的語。人・好意を目的語とするtake O for grantedには「ありがたみを認めない」の意味も。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+94,119,grammar-idiom-2d600491be9a92cf26e6,cv-curated-v373-sec-127338986f948dc8,the way S V,〜するように,the way howと重ねない。the way SVは名詞句「方法」にもなる。,the way howと重ねない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+95,120,grammar-idiom-9622395572cca51c0cef,cv-curated-v373-sec-127338986f948dc8,except that S V,〜を除いて,except thatは節、except forは通常名詞句を取る。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+96,121,grammar-idiom-e4158a4cce9521a71a2a,cv-curated-v373-sec-127338986f948dc8,as far as S V,〜限り,範囲の限定。条件・時間のas long asと区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+97,122,crossover-idiom-5a5746075a3a50500e22dad2,cv-curated-v373-sec-2fdaee4139b18fa3,be anxious for O,Oを切望している・Oを心配している,欲しい結果は切望、人の安全などは心配。be anxious to Vは切望。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+98,124,crossover-idiom-e3eb969d7bfca96a649096e9,cv-curated-v373-sec-2fdaee4139b18fa3,be concerned with O,Oに関係している・Oを扱っている / Oに関心を持っている,withは関わる対象、aboutは主に心配。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+99,128,crossover-idiom-90111c32013c32fffcb7a61d,cv-curated-v373-sec-2fdaee4139b18fa3,be familiar to O,Oにとってなじみがある,主語は知られる物・人、Oは知っている人。,主語は知られている対象,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+100,129,crossover-idiom-453d1c50d33b3de799772e53,cv-curated-v373-sec-2fdaee4139b18fa3,be familiar with O,Oに精通している,主語は知っている人、Oは知っている対象。toの場合と逆。,主語は知っている人,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+101,130,g12-idiom-b30c0ed66400e9835579,cv-curated-v373-sec-2fdaee4139b18fa3,endow A with B,Aに能力・資質のBを授ける,be endowed with Bという受動形が多い。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+102,131,g12-idiom-3bd6148b284cb6d0365a,cv-curated-v373-sec-2fdaee4139b18fa3,equate A with B,AをBと同等と見なす,単なる関連付け##word:associate|associate##より強いが、実際の同一性は保証しない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,##word:associate|associate##,associateは単なる関連の対比　同義扱いせず原文退避または関係注記への移設を確認,True
+103,132,crossover-idiom-be4c870e08b57c2d98baf528,cv-curated-v373-sec-38772e67eef01835,in time,間に合って・やがて,in time for O / to V。on timeと違い、予定時刻どおりとは限らない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+104,134,grammar-idiom-b29424ec2d9f76138c15,cv-curated-v373-sec-38772e67eef01835,out of O,〜の外に / 〜から,材料・動機・不足にも使用（out of curiosity / stock）。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+105,135,grammar-idiom-75aaf0cd83d4dee3779b,cv-curated-v373-sec-38772e67eef01835,in front of O,〜の前方に,in the front of Oは車などの内部の前部。,in the front of Oは内部の前部,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+106,136,grammar-idiom-a128fe6c087c6e9777cb,cv-curated-v373-sec-38772e67eef01835,to the contrary,それとは反対の,接続表現on the contraryと区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+107,137,crossover-idiom-f2c137763be2a9dfcb285530,cv-curated-v373-sec-38772e67eef01835,on the contrary,それどころか・反対に,前述の発言を否定する。単なる対比on the other handとは異なる。,前述を否定するので単なる対比には用いない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+108,139,ga-idiom-117e2049049cd8c6c91c,cv-curated-v373-sec-38772e67eef01835,on fire,燃えて,catch fireは火がつく変化、set O on fireは火をつける行為。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+109,141,grammar-idiom-b669ffe28b63f1e936dc,cv-curated-v373-sec-38772e67eef01835,under control,制御・管理されて / Oの影響を受けて,**under control**は制御できている状態。**bring** O **under control**は制御下に置くこと。併記の**under the influence of** OはOの影響下にある意で、同義ではない。,under the influence of Oとは同義ではない,retain_short,最重要の文法・語法・誤解防止の一点に限定 / under controlにunder the influence ofの異義が混在　意味欄別途精査,,,False
+110,143,ga-idiom-e4d176ffca54820f22a7,cv-curated-v373-sec-38772e67eef01835,for one’s age,年齢の割には,forは評価の基準で、理由ではない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+111,145,crossover-idiom-d19cb4f526f982c8fc3ac584,cv-curated-v373-sec-68596f45064154aa,as of O,O現在で・Oの時点で,Oから効力を持って、という用法も。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+112,147,crossover-idiom-90942dda5be0e5011209d65b,cv-curated-v373-sec-68596f45064154aa,with regard to O,Oに関して,as to whether SVは「〜かどうかについて」。regardは入試では単数形。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足 / with regard toとas toの関係は既存意味と別　対象外,,,False
+113,148,grammar-idiom-a96ea0d45241c4c8260a,cv-curated-v373-sec-68596f45064154aa,according to O,〜によれば,自分の意見は通常in my opinion。according toは情報源・基準。,自分の意見には通常in my opinion,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+114,150,crossover-idiom-c8c544435e3f626f112b8846,cv-curated-v373-sec-68596f45064154aa,by means of O,Oを用いて・Oによって,meansのsを落とさない。,meansのsを落とさない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+115,152,crossover-idiom-d81ec8710d11c3264e0c11ff,cv-curated-v373-sec-68596f45064154aa,for fear of O,O・Vすることを恐れて / Vするといけないから,for fear that SVは節を取る。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+116,153,crossover-idiom-8b44d0548721bb430c5a7562,cv-curated-v373-sec-68596f45064154aa,in charge of O,Oを預かって・管理して,in the charge of 人は人の管理下で、関係が逆。,in the charge of 人は管理される側,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+117,155,crossover-idiom-32fe9dd241a91f508bda88f2,cv-curated-v373-sec-68596f45064154aa,in honor of O,Oに敬意を表して・Oのために,in memory ofは亡くなった人などをしのぶ意味。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+118,157,grammar-idiom-745fa172f15a7baf0317,cv-curated-v373-sec-68596f45064154aa,in search of O,〜を探して,search for Oは探す対象、search 場所は捜索する場所が目的語。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+119,158,grammar-idiom-edfad3ad4e570ad0af94,cv-curated-v373-sec-68596f45064154aa,up to O,〜まで / O次第で,be up to 人は人次第・人の責任。数量上限のup toはbe不要。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+120,161,grammar-idiom-145d258bd62325cf4b62,cv-curated-v373-sec-87b4dd8484a38e5c,instead of O,〜の代わりに,instead単独は副詞。in place（ofなし）は所定の位置・準備完了。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+121,162,grammar-idiom-8244e5bca060d0ab7872,cv-curated-v373-sec-87b4dd8484a38e5c,along with O,〜とともに,A along with Bが主語なら動詞はAに一致。,A along with Bが主語なら動詞はAに一致,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+122,163,grammar-idiom-3512cedce59df5b50ba4,cv-curated-v373-sec-87b4dd8484a38e5c,in addition to O,〜に加えて,toは前置詞なのでO / Ving。,toは前置詞なのでVingを取る,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+123,164,grammar-idiom-ebe8222c3a9805bda843,cv-curated-v373-sec-87b4dd8484a38e5c,apart from O,〜は別にすると / 〜は別にすると,追加「Oに加えて」と除外「Oを除いて」の両方。,追加と除外の両用法,retain_short,最重要の文法・語法・誤解防止の一点に限定 / 追加義がメモにしかない可能性　重要な意味は残す,,,False
+124,165,grammar-idiom-88b574008ee6f181bccb,cv-curated-v373-sec-87b4dd8484a38e5c,except for O,〜以外の点では,exceptとの区別を同種類・異種類だけで絶対化しない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+125,168,crossover-idiom-10797a16dd2364c9d975abaa,cv-curated-v373-sec-65977b2b4e02a7cc,for lack of O,Oがない・不足しているために,for want ofのwantは「欠如」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+126,169,grammar-idiom-17ba1f7f7e9e23a1b842,cv-curated-v373-sec-65977b2b4e02a7cc,in the wake of O,〜に続いて,単に時間的に後でなく、先行事象の影響を含むことが多い。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+127,170,crossover-idiom-eced58bca49b2e989f1f1d0b,cv-curated-v373-sec-65977b2b4e02a7cc,for all O,Oにもかかわらず,譲歩のfor allと、通常の「全てのOのために」を文脈で区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+128,171,ga-idiom-887dd4197cc8697f7334,cv-curated-v373-sec-65977b2b4e02a7cc,because of O,Oのために,because ofは名詞句、becauseは節。on account ofとon no account（決して〜ない）を区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+129,172,ga-idiom-38f89e19d2ff919414cd,cv-curated-v373-sec-65977b2b4e02a7cc,due to O,Oが原因で・Oのために,be due to Vはto不定詞で「Vする予定」。原因のdue to / owing toは前置詞句。,be due to VはVする予定,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+130,173,ga-idiom-c8fe879784a9de50aafb,cv-curated-v373-sec-65977b2b4e02a7cc,thanks to O,Oのおかげで,好ましい原因が多いが皮肉にも使える。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+131,174,ga-idiom-9d3125112cf0fff07611,cv-curated-v373-sec-65977b2b4e02a7cc,by virtue of O,Oによって・Oのおかげで,virtueを「美徳」と直訳せず、能力・資格・性質などを根拠にする。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+132,175,crossover-idiom-a806ebd164f77df8d036838d,cv-curated-v373-sec-65977b2b4e02a7cc,at the cost of O,Oを犠牲にして,at the expense of OはOの不利益・犠牲のほか、Oの費用負担という別義もある。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+133,176,grammar-idiom-cabdf5ea7a523c92740a,cv-curated-v373-sec-65977b2b4e02a7cc,at the risk of O,〜の危険を犯して,at the risk of Vingも可。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+134,177,crossover-idiom-2f140e12231c697ea04c4205,cv-curated-v373-sec-65977b2b4e02a7cc,in spite of,〜にもかかわらず,節ならthe fact that SVを介す。despiteにはof不要。,despiteにはof不要,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+135,178,grammar-idiom-4c8f0d89b02d854a4466,cv-curated-v373-sec-65977b2b4e02a7cc,in the face of O,〜に直面して,困難等に直面して、またはそれにもかかわらず。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+136,179,grammar-idiom-4fcf155e594b84c3024d,cv-curated-v373-sec-b3f46d60f67e77ae,a number of,たくさんの〜,複数可算名詞を取り、主語なら動詞も複数。,複数名詞を取り動詞も複数,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+137,180,grammar-idiom-f7f4b7833d36f7e6a730,cv-curated-v373-sec-b3f46d60f67e77ae,the number of,〜の数,the numberが主語の中心なので動詞は単数。,主語なら動詞は単数,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+138,181,ga-idiom-562a3f2d52df000aac51,cv-curated-v373-sec-b3f46d60f67e77ae,by the＋単位,〜単位で / ガロン単位で / 時間単位で,単数単位名詞にthe。by weight / volume等は無冠詞。,単位名詞はthe＋単数形,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+139,183,crossover-idiom-25feb888c8ddaaf9a107dea1,cv-curated-v373-sec-b3f46d60f67e77ae,take turns Ving,交替でVする / 交代でする,take turns to Vも可。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+140,185,crossover-idiom-a2943e8c761872a6f12487e3,cv-curated-v373-sec-b3f46d60f67e77ae,take O by the arm,人の腕をつかむ / Oの腕を取る / Oの腕をつかんでいる,Oは人、身体部位には所有格でなくthe。,身体部位の前は所有格でなくthe,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+141,186,ga-idiom-21f1ef473791949d590f,cv-curated-v373-sec-b3f46d60f67e77ae,stare O in the face,Oの顔をじっと見つめる,危険・困難などが主語なら目の前に迫る比喩にもなる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+142,187,ga-idiom-98d649b7e840ce75b1c6,cv-curated-v373-sec-b3f46d60f67e77ae,hit O on the＋身体部位,Oの頭をたたく / Oの肩を軽くたたく,身体部位の前は所有格でなくthe。Oは人。,身体部位の前は所有格でなくthe,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+143,188,ga-idiom-64a8ce35b7df7ad53481,cv-curated-v373-sec-b3f46d60f67e77ae,of＋抽象名詞,重要な / 役に立つ / 役に立つ / 価値のある / 価値のある,形容詞相当。great等で程度を強められるが、すべての抽象名詞で自由に作れない。,形容詞相当だがすべての抽象名詞には使えない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+144,189,ga-idiom-cfa070fe8c811a8b1a2c,cv-curated-v373-sec-b3f46d60f67e77ae,with＋抽象名詞,容易に / 注意深く / 確実に,副詞相当。程度は名詞の前の形容詞で示す。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+145,190,grammar-idiom-13f5773c3532550ea39f,cv-curated-v373-sec-c1bec170cde37392,each other,お互いに / お互いに,each otherとone anotherの人数による区別は絶対でない。所有格はeach other's / one another's。,each otherとone anotherの人数の区別は絶対でない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+146,191,grammar-idiom-546a165227343af28bc7,cv-curated-v373-sec-c1bec170cde37392,one after the other,順に・次々に,the otherでも対象が必ず二つとは限らない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+147,194,grammar-idiom-7fe9c96ddf6a811c6171,cv-curated-v373-sec-c1bec170cde37392,none other than,まさしく〜,noneを単独の否定と訳さない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+148,199,ga-idiom-785ee63f532f5f99f940,cv-curated-v373-sec-c1bec170cde37392,some … others …,あるものは…、ほかのものは…,othersは残り全部とは限らず、the othersは残り全部。,the othersは残り全部,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+149,201,grammar-idiom-7cf0787cf6d85985535b,cv-curated-v373-sec-c1bec170cde37392,every + 数詞 + 複数形名詞,〜ごとに,every three daysは3日ごと。「3日おき」ではない。,every three daysは3日ごとで3日おきではない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+150,203,grammar-idiom-429e359b539cb182d6bb,cv-curated-v373-sec-c1bec170cde37392,none of your business,あなたには関係ない,干渉を拒む強い表現。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+151,204,grammar-idiom-ccf5127213fbac10b410,cv-curated-v373-sec-c1bec170cde37392,second to none,誰にも劣らない・最高である,単独の1位とは限らない。secondの後ろはthanではなくto。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+152,213,ga-idiom-0f48340d9197efcf4b6c,cv-curated-v373-sec-9e4ac2f7c7a0c966,beside oneself,我を忘れて,with joy / anger等で感情を示す。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+153,214,crossover-idiom-48602430f01e2813cfc1e58d,cv-curated-v373-sec-9e4ac2f7c7a0c966,make it,成功する・うまくやる・間に合う・出席する,make it to 場所・行事は到着・参加できる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+154,215,grammar-idiom-905271a9c8ab9275d568,cv-curated-v373-sec-9e4ac2f7c7a0c966,take it easy,気楽にやる,easyをeasilyにしない。,easyをeasilyにしない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+155,216,grammar-idiom-ae370659c467705a5b4b,cv-curated-v373-sec-9e4ac2f7c7a0c966,That's it.,これでおしまい,「そのとおり・それだ」と正解・発見を示すことも。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+156,219,grammar-idiom-3d7e3310cde62af0c0bf,cv-curated-v373-sec-9e4ac2f7c7a0c966,It can't be helped.,仕方がない,helpはここでは「避ける・防ぐ」。cannot help Vingと構文が違う。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+157,220,crossover-idiom-5d234619d467686207d73348,cv-curated-v373-sec-738c664094f79c71,without so much as Ving,Vさえせずに,so much asはevenに相当。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+158,221,grammar-idiom-424a318de7c97e1a7f7b,cv-curated-v373-sec-738c664094f79c71,not so much as V,〜さえしない,so much asはevenに相当。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+159,222,grammar-idiom-2345515a3f84086f9859,cv-curated-v373-sec-738c664094f79c71,as＋形容詞・副詞＋as possible,できるだけ〜 / Sにできるだけ〜,as ... as S can / couldも可。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+160,225,grammar-idiom-51d9f5f3003d58b090dd,cv-curated-v373-sec-738c664094f79c71,as good as O,Oも同然で,Oに形容詞・分詞も可。通常の同等比較とは区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+161,226,grammar-idiom-a45cc2ed9dda8d26b514,cv-curated-v373-sec-738c664094f79c71,not so much A as B,A というよりむしろ B,Aを完全に否定するとは限らない。A・Bの文法形式をそろえる。,AとBの文法形式をそろえる,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+162,227,ga-idiom-753e7536a20032b321aa,cv-curated-v373-sec-738c664094f79c71,no better than O,Oも同然で・Oよりよいということはない,not better thanは単に優劣の否定、no better thanは否定的強調になりやすい。,not better thanは単なる優劣の否定,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+163,229,grammar-idiom-d6eae03fe447fd3bb3ad,cv-curated-v373-sec-738c664094f79c71,比較級 and 比較級,ますます〜,more型はmore and more＋形容詞。,more型はmore and more＋形容詞,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+164,230,grammar-idiom-066925e91e057bb7a580,cv-curated-v373-sec-738c664094f79c71,all the 比較級 + 理由,〜なのでさらに〜,理由はfor＋名詞句／because＋節など。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+165,231,grammar-idiom-35cad14beeb0f792e5ec,cv-curated-v373-sec-738c664094f79c71,more or less,多かれ少なかれ,数量概算のほか「ほぼ」の意味。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+166,233,ga-idiom-e2972963e4f8c2693add,cv-curated-v373-sec-738c664094f79c71,rather B than A,AというよりむしろB,B rather than Aも可。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+167,235,ga-idiom-7e971aa6d4023d1ed330,cv-curated-v373-sec-738c664094f79c71,not more than 数量,多くとも〜,no more thanの少なさを強調する「たった〜」と区別。,no more thanは少なさを強調,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+168,236,ga-idiom-707aa472104b59b30538,cv-curated-v373-sec-738c664094f79c71,not less than 数量,少なくとも〜,no less thanの多さを強調する「〜も」と区別。,no less thanは多さを強調,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+169,244,grammar-idiom-f423a9f1e96434568615,cv-curated-v373-sec-e94a3ed45bd95011,at one's best,最高の状態で,do one's bestは最善を尽くす行為。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+170,245,crossover-idiom-8fabd7e1bc5d3ff11d461d8f,cv-curated-v373-sec-e571124a271a5af0,in short,要するに,in other wordsのような言い換えでなく要点の要約。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+171,246,crossover-idiom-ac01fd23bf6517195d2975fa,cv-curated-v373-sec-e571124a271a5af0,in other words,言い換えれば / namelyの「具体的には」と異なり、別の表現で言い直す,namelyは具体的な同定にも使う。that is (to say)＝i.e.は言い換え・明確化で、例示のe.g.と区別。,i.e.は言い換えでe.g.は例示,retain_short,最重要の文法・語法・誤解防止の一点に限定 / 意味欄に比較説明が混在　対象外,,,False
+172,247,grammar-idiom-7b9b725711159aac240f,cv-curated-v373-sec-e571124a271a5af0,as a result,その結果,as a result of OのOは原因。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+173,249,grammar-idiom-30c93564628f4660b586,cv-curated-v373-sec-e571124a271a5af0,for example,例えば,for exampleは文も導く。such asは主に名詞句内。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+174,250,ga-idiom-9c8027f087cf896826c0,cv-curated-v373-sec-e571124a271a5af0,in addition,さらに・加えて,対象を直接続けるならin addition to O。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+175,251,grammar-idiom-f696c1c41ac987970d80,cv-curated-v373-sec-ba5e3c1cb5e93fb1,have yet to V,まだ〜していない,notなしでも否定。have to Vとは区別。,notなしでも否定,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+176,252,grammar-idiom-27e35779a6ab6da85082,cv-curated-v373-sec-ba5e3c1cb5e93fb1,remain to be Vpp,まだVされていない・今後Vされる必要がある,It remains to be seen whether ...は「…かまだ分からない」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+177,253,grammar-idiom-65b6122967c4e1652a20,cv-curated-v373-sec-ba5e3c1cb5e93fb1,It was not long before S V,ほどなくSが〜した / まもなくSがVするだろう,未来はIt will not be long before SV、before節は通常現在形。,未来のbefore節は通常現在形,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+178,254,grammar-idiom-aa2eeb54d5f1a063ac0e,cv-curated-v373-sec-ba5e3c1cb5e93fb1,no more,〈量・程度が〉もはや〜ない,名詞を後ろに置く「それ以上ない」と、動詞修飾の「もはやない」を区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+179,256,grammar-idiom-14528cef4e18b760aa66,cv-curated-v373-sec-ba5e3c1cb5e93fb1,the last A to V,最もVしそうにないA,文字通り最後にVするAとの区別は文脈による。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+180,257,grammar-idiom-cf0c31f2786890117873,cv-curated-v373-sec-ba5e3c1cb5e93fb1,be free from,〜がない,be free to Vは「自由にVできる」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+181,258,grammar-idiom-88c7f08d0be5407e361c,cv-curated-v373-sec-ba5e3c1cb5e93fb1,above A,人のAには理解できない,above criticismは「批判の余地がない」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+182,259,grammar-idiom-53c011ad30f782b6f083,cv-curated-v373-sec-ba5e3c1cb5e93fb1,beyond + 動作名詞,〜を超えている・〜できない,beyond repair等は受動的に「修理できない」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+183,260,grammar-idiom-102804d061833b188e3d,cv-curated-v373-sec-ba5e3c1cb5e93fb1,nothing but,〜だけ,butは「〜を除いて」。対象のみを肯定する。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+184,261,grammar-idiom-5aeae323d0e38770bdb7,cv-curated-v373-sec-ba5e3c1cb5e93fb1,do nothing but V,〜ばかりしている,butの後ろは原形で、Vingにしない。,butの後ろは原形,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+185,262,grammar-idiom-3a4301ea31e47af0b950,cv-curated-v373-sec-ba5e3c1cb5e93fb1,anything but O,決してOではない,強い否定と、文字通り「O以外なら何でも」を文脈で区別。,文字通りO以外なら何でもの意味もある,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+186,263,grammar-idiom-aa38c250c5a58c612468,cv-curated-v373-sec-f595b1f37524759e,not necessarily,必ずしも〜ではない,必然性の部分否定。not alwaysは頻度の否定。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+187,264,ga-idiom-45be01d6ec755883f77b,cv-curated-v373-sec-f595b1f37524759e,hardly ever V,めったにVしない,hardly自体が否定的で通常notを重ねない。文頭なら倒置。,文頭に来ると倒置,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+188,265,ga-idiom-6bd83c258dcdcc06fd47,cv-curated-v373-sec-f595b1f37524759e,hardly any O,ほとんどOがない,Oは不可算・複数可算名詞など。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+189,266,ga-idiom-e420658f604c3e6d07af,cv-curated-v373-sec-f595b1f37524759e,not … because S V,SがVするから…というわけではない（理由を否定する場合）,notが理由を否定する場合と、because節が否定行為の理由となる場合を区別。,否定の範囲に注意,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+190,270,crossover-idiom-2cd338f0eba4701d0a998eca,cv-curated-v373-sec-f595b1f37524759e,by no means,決して〜ない,文頭では主語と助動詞が倒置。by no means / in no wayは句自体が否定を含み、notを重ねない。,文頭に来ると倒置,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+191,271,ga-idiom-256d8ff97a25c1d41f5e,cv-curated-v373-sec-f595b1f37524759e,under no circumstances,どんな事情でも決して…ない,文頭では主語と助動詞が倒置。on no accountは句自体が否定を含み、notを重ねない。on account of O（理由）と区別。,文頭に来ると倒置,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+192,272,ga-idiom-c387f3edf9d77751352b,cv-curated-v373-sec-f595b1f37524759e,not … at all,全く…ない,Not at all.は礼への応答等にも用いる。whatsoeverは主にno / not ... anyで否定された名詞の後置で、at allと常に置換不可。not ... in the leastとnot least「特に」を区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+193,275,grammar-idiom-2163d3f5d11cb5ec496f,cv-curated-v373-sec-bc0b5be20620f66e,I'm afraid so.,残念ながらそうだ / 残念ながら違う,afraidはここでは「残念ながら」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+194,277,grammar-idiom-216ddb6ac3158872f6a2,cv-curated-v373-sec-bc0b5be20620f66e,if not (O),そう(〜)でないなら,"good, if not excellent等はさらに強い評価を補足する。",,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+195,278,grammar-idiom-b42d04e8b7cb6201e2a9,cv-curated-v373-sec-bc0b5be20620f66e,if any,もしあるなら・あるにしても,"few, if any, ...は「仮にあっても、ほとんどない」。",,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+196,279,grammar-idiom-f7ef9768e9610b087b7f,cv-curated-v373-sec-bc0b5be20620f66e,if ever,もしするなら・するにしても,"rarely, if ever, ...は「起こるとしてもめったにない」。if anyは存在・数量。",if anyは存在や数量に用いる,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+197,280,grammar-idiom-d7a70c860cef13680f4f,cv-curated-v373-sec-bc0b5be20620f66e,if anything,どちらかといえば,直前の判断を控えめに修正。文字通り「何かあるなら」と区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+198,282,crossover-idiom-113dea2e3d8e5870dec63754,cv-curated-v373-sec-5038617fc5fc1fc1,keep O in mind,Oを心に留めておく・忘れない,Oにthat節も置ける。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+199,283,crossover-idiom-364d0f2428cb2d82dc81f68e,cv-curated-v373-sec-5038617fc5fc1fc1,catch up with O,Oに追いつく / 過去の行為・問題などの悪影響が人のOに及ぶ,追いつく意ではtoも可。悪影響を及ぼす意味はwith。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+200,285,crossover-idiom-2a82f0fa7d5f50d2e8654816,cv-curated-v373-sec-5038617fc5fc1fc1,get down to O,Oに本気で取りかかる,toは前置詞でVingを取る。,toは前置詞なのでVingを取る,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+201,286,grammar-idiom-21d28ce3ddeadb21cff6,cv-curated-v373-sec-5038617fc5fc1fc1,add up to O,合計〜になる,add up単独は「つじつまが合う」の意味も。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+202,287,grammar-idiom-3d54956469d5ba0096da,cv-curated-v373-sec-5038617fc5fc1fc1,get through with O,Oを終える・済ませる,get through単独は電話がつながるなどの意味。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+203,290,crossover-idiom-a0596a4bd39ad349117711f3,cv-curated-v373-sec-2b5023ab86b55907,fall out with O,Oと仲たがいする,原因はover Oなどで示す。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+204,296,crossover-idiom-4195634741cd99010fd7c324,cv-curated-v373-sec-2b5023ab86b55907,talk down to O,Oを見下したような口調で話す,talk O downとは語順・意味が異なる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+205,300,crossover-idiom-a3d597857fc1916eced2e42f,cv-curated-v373-sec-5540955c8dcee8e4,get away with O,罰を受けずにOをうまくやる・Oを持ち逃げする,withは名詞・Vingを取る。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+206,301,crossover-idiom-5330ac37eb99bdcd1e0c51a2,cv-curated-v373-sec-5540955c8dcee8e4,get out of O,Oから出る / 車などのOから降りる,車からはget out of、バス・電車などからはget off。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+207,304,crossover-idiom-de3d17de6793834afcd7b6b5,cv-curated-v373-sec-5540955c8dcee8e4,run out of O,Oを使い果たす,物を主語にするならrun out（ofなし）。,物が主語ならrun out,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+208,312,crossover-idiom-96c6deb3a2938ecfab271653,cv-curated-v373-sec-5540955c8dcee8e4,come up with O,Oを思いつく,hit on Oはふと思いつくことに重点。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+209,313,crossover-idiom-de59a05ed6a88bebdf5662dd,cv-curated-v373-sec-96cf9c0bcbab515f,make sense,意味をなす / 意味をなす・道理にかなう,make sense of Oは「Oを理解する」で構文が異なる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+210,314,crossover-idiom-0d2216989b3ed911b8219fcf,cv-curated-v373-sec-96cf9c0bcbab515f,take place,起こる / 行われる / 起こる・行われる,自動詞句なので受動態にしない。,自動詞句なので受動態にしない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+211,316,grammar-idiom-cbd945b30c756e063591,cv-curated-v373-sec-96cf9c0bcbab515f,keep time,時計が正確に時を刻む / 拍子を取る,時計はkeep good time、音楽はkeep time with O。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+212,320,crossover-idiom-6a78a16a2410e397ce78129b,cv-curated-v373-sec-9af38b4e7c4ea2bc,All one has to do is (to) V,ただVすればよい,主語部分にdoがあるので補語の不定詞のtoは省略可。,主語部分にdoがあるので補語のtoは省略可,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+213,321,crossover-idiom-7408dc33f7032c1a10c3c03c,cv-curated-v373-sec-9af38b4e7c4ea2bc,come in handy,役に立つ,handyは形容詞。handilyにしない。,handyをhandilyにしない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+214,322,crossover-idiom-6c669007b811696f57f44283,cv-curated-v373-sec-9af38b4e7c4ea2bc,bring A home to B,AをBに痛感させる,Aは事実・重大さ等、Bはそれを痛感する人。homeは副詞。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+215,324,crossover-idiom-4e3c7c073273364cc22577c8,cv-curated-v373-sec-9af38b4e7c4ea2bc,come to light,明るみに出る・現れる,事実・情報が主語の自動詞句で、受動態にしない。,自動詞句なので受動態にしない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+216,326,crossover-idiom-4f519530bc487171ac6f737d,cv-curated-v373-sec-9af38b4e7c4ea2bc,take in O,Oを取り入れる・Oを理解する / Oをだます / Oを見物する,だます意味ではbe taken inという受動が多い。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+217,331,crossover-idiom-cb426fc0217752786b9681ff,cv-curated-v373-sec-a1c961df56657918,set about O,O・Vすることに取りかかる,set about Vingとset out to Vを区別。,set out to Vと区別,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+218,332,crossover-idiom-dc748b5dc17d0bb370025b38,cv-curated-v373-sec-a1c961df56657918,work out (O),うまくいく / Oを計画する・Oを解決する・Oの答えを出す / 運動する / 解決する,自動詞では運動する・うまくいく、他動詞では解決・計算等。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+219,335,crossover-idiom-86a95a65dc9db0758c39bba5,cv-curated-v373-sec-a1c961df56657918,come of age,成人になる,制度・技術などが成熟する意味にも。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+220,338,crossover-idiom-a8faacaaed7fef56c26dd9c2,cv-curated-v373-sec-a1c961df56657918,run the risk of Ving,Vする危険を冒す,動詞riskもVingを取る。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+221,339,crossover-idiom-656c4ed3b87c6c943c58b2ce,cv-curated-v373-sec-2c40875fe6df2f3d,catch on,人気が出る・流行する / 理解する・気づく,理解の対象を続ける場合はcatch on to O。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+222,340,crossover-idiom-99e46a56bcc88885610c0da6,cv-curated-v373-sec-2c40875fe6df2f3d,go through O,Oを通過する・Oを経験する / Oをくまなく調べる,目的語はgoとthroughの間に移さない。,Oをgoとthroughの間に置かない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+223,344,crossover-idiom-384eefccc2ecd584c1522321,cv-curated-v373-sec-2c40875fe6df2f3d,come across as C,Cという印象を与える,Cは形容詞・名詞。come across O（偶然出会う）と区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+224,345,crossover-idiom-d5701fc12295d5701467cd41,cv-curated-v373-sec-2c40875fe6df2f3d,come out,現れる・明らかになる・出版される / 汚れなどが落ちる,出版の意味でも自動詞で受動にしない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+225,348,crossover-idiom-d18de381232a04d6a597947a,cv-curated-v373-sec-2c40875fe6df2f3d,make up one's mind (to V),決心する / Vする決心をする,主語が複数ならmake up their minds等が多い。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+226,349,crossover-idiom-d15733a5c93281925bb31e35,cv-curated-v373-sec-2c40875fe6df2f3d,give O away,Oを配る・ただでやる / 秘密などを漏らす,give oneself awayは正体・気持ちをうっかり示す。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+227,350,crossover-idiom-c8eeccddcb77e0fb7082f089,cv-curated-v373-sec-84d72af95dbde003,get by,なんとかやっていく / 通り抜ける,get by on 金額／with 物・能力などで資源を示す。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+228,352,crossover-idiom-1b91134914079790f928f509,cv-curated-v373-sec-84d72af95dbde003,make do (with O),Oで間に合わせる,doは原形・make dueと書かない。,make dueと書かない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+229,353,crossover-idiom-9f5c1c6a92c89395117b0dec,cv-curated-v373-sec-84d72af95dbde003,come to terms with O,Oと折り合いをつける・Oを受け入れる,termsは複数。交渉相手と合意する意味も。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+230,357,crossover-idiom-119fd9a0afd3a6feacea505d,cv-curated-v373-sec-84d72af95dbde003,pull O off,Oを引っ張って取り外す / 難しいOをやり遂げる,"[ref headword=""remove"" /] のうち、引っ張って外すこと。pull it offは「うまくやり遂げる」。",,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,"[ref headword=""remove"" /]",remove Oは既存類義語欄にあり　明示リンクの移設確認まで本番削除保留,True
+231,359,crossover-idiom-8420a5e5da3fa08571a211d5,cv-curated-v373-sec-84d72af95dbde003,could do with O,Oが欲しい・Oがあればありがたい,couldは単なる過去の能力でなく控えめな希望。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+232,362,crossover-idiom-e93e58d83935c04fdc7fb3ed,cv-curated-v373-sec-84d72af95dbde003,take over (O),Oを引き継ぐ・Oを支配する,take over from 人で前任者を示す。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+233,364,crossover-idiom-0da2689281f33e3480415dd5,cv-curated-v373-sec-dfdea419a0cbb309,go off,出かける・去る・電灯などが消える / 仕掛けが作動する・爆発する・発射される,アラームが鳴り始める一方、電灯は消える。offを停止と決めつけない。,警報は鳴り始めるが電灯は消える,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+234,365,crossover-idiom-8ae4be4b14fd3479edf04da2,cv-curated-v373-sec-dfdea419a0cbb309,pull through,病気・危機を乗り越える,pull 人 throughは人を危機から切り抜けさせる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+235,366,crossover-idiom-9f2bc7108cc435a0bc81624d,cv-curated-v373-sec-dfdea419a0cbb309,take off,離陸する・(流行・売上などが)急増する,take O off（服などを脱ぐ）と目的語の有無を区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+236,368,crossover-idiom-93d391ac6c38a68cf0f0e7e8,cv-curated-v373-sec-dfdea419a0cbb309,set off (O),出発する / Oを作動・爆発させる / Oを引き起こす,目的語なしは出発、ありは引き起こす。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+237,369,crossover-idiom-ebb17737616128bce85faff3,cv-curated-v373-sec-dfdea419a0cbb309,come to,意識を取り戻す,come to one's sensesは冷静さ・判断力を取り戻す意にも。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+238,371,crossover-idiom-ddf695370a72efec55dec7af,cv-curated-v373-sec-dfdea419a0cbb309,come about,起こる,出来事が主語の自動詞。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+239,372,crossover-idiom-8a3408554120ca3712705e68,cv-curated-v373-sec-dfdea419a0cbb309,set in,（好ましくない状況などが）始まる,しばらく続く状況が主語の自動詞。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+240,377,crossover-idiom-643c2a168482aff6300bd9ce,cv-curated-v373-sec-82b4cd2a1371ca42,for good,永久に,「善のために」でなく「永久に・これきり」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+241,378,crossover-idiom-f410628ade69df5713ce97db,cv-curated-v373-sec-82b4cd2a1371ca42,in advance,前もって,in advance of OはOより前に。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+242,380,grammar-idiom-7258c015275d90e49d04,cv-curated-v373-sec-82b4cd2a1371ca42,at present,現在のところ,presentlyは「まもなく」の意味にもなる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+243,393,crossover-idiom-89a964397b4b8b63cd3f023e,cv-curated-v373-sec-3c0fb8a5474f95d3,in haste,急いで、あわてて,"in a hurryより硬く、不注意を伴うことも。[ref headword=""rush"" /] は動詞にもなる。",,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,"[ref headword=""rush"" /]",rushは関連動詞　既存類義語hastilyと異なるため原文退避か型付き関連へ移設確認,True
+244,394,crossover-idiom-edce70cca8ad470186057ced,cv-curated-v373-sec-3c0fb8a5474f95d3,under way,計画などが進行中で,underwayとも書く。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+245,397,grammar-idiom-00d975d34b01b98957da,cv-curated-v373-sec-3c0fb8a5474f95d3,all at once,突然に,同時に、という意味もある。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+246,398,grammar-idiom-f59a214e9dc12c1fdb0c,cv-curated-v373-sec-3c0fb8a5474f95d3,as yet,今までのところ,特に否定文で未実現を述べる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+247,399,grammar-idiom-e5cc8988a92db3750946,cv-curated-v373-sec-3c0fb8a5474f95d3,so far,今までのところ,距離では「そこまで」の意味も。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+248,401,grammar-idiom-6e4d3ff3c995db8d1ff4,cv-curated-v373-sec-3c0fb8a5474f95d3,in the first place,まず初めに,「そもそも」の意味で前提を振り返る場合も。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+249,405,ga-idiom-bef6a4bb30a9d489f3b5,cv-curated-v373-sec-3c0fb8a5474f95d3,up to date,最新で・時代に合って,名詞前ではup-to-dateとハイフンを付ける。,名詞前ではup-to-date,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+250,406,ga-idiom-30d18dfd715afd71d56b,cv-curated-v373-sec-3c0fb8a5474f95d3,out of date,時代遅れで・古くなって,名詞前ではout-of-dateとハイフンを付ける。,名詞前ではout-of-date,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+251,408,crossover-idiom-9ccdb1c977dc99f2bde3b0f1,cv-curated-v373-sec-d9aab7a21c1f1127,in a hurry,急いで・あせって,"be in a hurry to V。in hasteより日常的。[ref headword=""rush"" /] は動詞にもなる。",,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,"[ref headword=""rush"" /]",rushは関連動詞　既存類義語hurriedlyと異なるため原文退避か型付き関連へ移設確認,True
+252,410,crossover-idiom-d0d54e47ad1b596839da628f,cv-curated-v373-sec-d9aab7a21c1f1127,on the spot,その場で・即座に / 窮地に立って,put O on the spotはOを答えにくい立場に置く。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+253,416,crossover-idiom-2f77e37a2c511064fe7f9451,cv-curated-v373-sec-7dc267b369140f30,to oneself,自分だけで・自分自身に・心の中で,have a room to oneselfは部屋を独占する。by oneselfとは区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+254,421,crossover-idiom-e336dc460bc12006adc8e901,cv-curated-v373-sec-7dc267b369140f30,all over (O),(Oの)至る所に・一面に,be all overは「すっかり終わる」の別義も。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+255,422,crossover-idiom-86f57c80de01d75842080cab,cv-curated-v373-sec-7dc267b369140f30,out of reach,手が届かないところに,out of / within reachは実現不可能 / 可能という比喩にも使う。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+256,427,crossover-idiom-2f1b018d6e64f550774f38e4,cv-curated-v373-sec-32cf69ad12869226,at ease,くつろいで、安心して,put O at easeは「Oを安心させる」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+257,428,crossover-idiom-48b58cc991347c14df2f8357,cv-curated-v373-sec-32cf69ad12869226,at risk,危険な状態で,at risk of Vingで「Vする危険がある」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+258,429,crossover-idiom-adda7fd69f65047460d68185,cv-curated-v373-sec-32cf69ad12869226,at stake,危機にさらされて,命・評判等、成り行き次第で失い得る大切なものが主語。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+259,430,crossover-idiom-6e1065e1108c5dff3d3b7cfb,cv-curated-v373-sec-32cf69ad12869226,for nothing,無料で・無駄に,for freeは無料の意味のみ（freely「自由に」と区別）。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+260,432,crossover-idiom-cefd7da7e20c695dbef0b718,cv-curated-v373-sec-32cf69ad12869226,on sale,特売で・発売中で,特に米語では特売、発売中の意味もあり必ず安売りではない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+261,435,crossover-idiom-31db1e064fa12386e640e8dd,cv-curated-v373-sec-32cf69ad12869226,at a loss,途方に暮れて・困って / 損をして,be at a loss what to do「どうすべきか途方に暮れる」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+262,438,crossover-idiom-63be856a06e4817df7943a1e,cv-curated-v373-sec-32cf69ad12869226,in order,整頓されて・順調で・適切で,in order to V「Vするために」と区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+263,440,crossover-idiom-2f413248584a6e0f42fac7db,cv-curated-v373-sec-32cf69ad12869226,in the air,未決定で・空中で・雰囲気などが感じられて,未決定の意味ではup in the airが一般的。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+264,442,crossover-idiom-a220ae7caccd3cf52d747d43,cv-curated-v373-sec-32cf69ad12869226,out of hand,手に負えない / 即座に,reject O out of handはろくに検討せず即座に退ける。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+265,445,crossover-idiom-2086baa5bdabd16eca53106e,cv-curated-v373-sec-32cf69ad12869226,on the verge of O,Oの瀬戸際で・今にもVしそうで,of Vingで、to Vにしない。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+266,447,crossover-idiom-4e774603588930f05f0c2d0b,cv-curated-v373-sec-a250a4110c24b613,between you and me,ここだけの話だが・内緒だが,betweenの後は目的格me。you and Iにはしない。,betweenの後は目的格me,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+267,449,crossover-idiom-ba638a6fe92ea1d9f56892d8,cv-curated-v373-sec-a250a4110c24b613,from the bottom of one's heart,心の底から,"[ref headword=""sincere"" /] は「本心からの」という形容詞。",,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,"[ref headword=""sincere"" /]",sincereは形容詞　既存類義語sincerelyとは別の見出しリンクなので原文退避か型付き関連へ移設確認,True
+268,453,crossover-idiom-84f9cf1a18d650c27147868f,cv-curated-v373-sec-a250a4110c24b613,out of the question,あり得ない・不可能で,beyond question「疑いなく」と区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+269,454,crossover-idiom-b0c2b81afc822eab1444a4c3,cv-curated-v373-sec-a250a4110c24b613,be well off,裕福である,比較級better off。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+270,455,grammar-idiom-c71d34fe2e5b32e47620,cv-curated-v373-sec-a250a4110c24b613,be badly off,暮らし向きが悪い・貧しい,比較級worse off。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+271,457,crossover-idiom-d2c3ee82dc8179e0207780cd,cv-curated-v373-sec-a250a4110c24b613,let alone O,Oは言うまでもなく,主に否定的内容に続く「ましてOはなおさら〜ない」。,主に否定的内容に続く,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+272,458,grammar-idiom-2c5965e9002be16013c4,cv-curated-v373-sec-a250a4110c24b613,all but,ほとんど,all but finishedはほぼ、all but oneは一つを除く全部。,all but oneは一つを除く全部,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+273,459,grammar-idiom-71aef9e0e61a4df25d86,cv-curated-v373-sec-a250a4110c24b613,inside out,表裏が逆に,know O inside outでは「Oを熟知する」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+274,461,grammar-idiom-761f02c658cb60dcaa2c,cv-curated-v373-sec-a250a4110c24b613,in and out,出たり入ったり,the ins and outs of Oは「Oの詳しい事情」で別の形。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+275,463,crossover-idiom-89488a56170e544fca1d6210,cv-curated-v373-sec-04f0b056932be048,at all,(否定文で)まったく・(疑問文で)一体・そもそも・(肯定文で)ともかく,if節などでは「少しでも」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+276,464,crossover-idiom-20b811dd8e129ed4f10717f5,cv-curated-v373-sec-04f0b056932be048,at best,よくても・せいぜい / 最も好条件の場合でも,at one's best（最良の状態）とは異なる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+277,465,crossover-idiom-015aa05f6548d631b35e9cd6,cv-curated-v373-sec-04f0b056932be048,beyond doubt,疑いの余地なく,without questionは文脈により「異議を唱えずに」の別義も。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+278,469,crossover-idiom-2d2f1ff5563752b231180923,cv-curated-v373-sec-04f0b056932be048,as a matter of course,当然のこととして,as a matter of fact「実際には」と区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+279,471,grammar-idiom-38a0f45d43e27895135b,cv-curated-v373-sec-04f0b056932be048,the other way around,あべこべで,vice versaは逆の関係も成り立つ場合。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+280,473,crossover-idiom-935768f78ea9ed3b3f3f44d4,cv-curated-v373-sec-a3aeb08db84234e5,after all,結局は・やっぱり / 予想との食い違いや再考を表す,予想に反する結末「結局」と、理由を添える「だって・何しろ」を区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足 / becauseの補足理由義が意味欄に欠ける可能性　意味欄別途精査,,,False
+281,474,crossover-idiom-f4323a8f754a3a3dd2efcfdf,cv-curated-v373-sec-a3aeb08db84234e5,as such,そういうものとして・それ自体では,suchは前述の身分・性質を受け、常に「それゆえ」には置換できない。,常にそれゆえとは訳せない,retain_short,最重要の文法・語法・誤解防止の一点に限定,,,False
+282,475,crossover-idiom-2fdd5e8ef5411912cff4d6cb,cv-curated-v373-sec-a3aeb08db84234e5,in fact,実際に,前の内容の訂正・補足にも使う。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+283,480,grammar-idiom-4c239780a873bd99f159,cv-curated-v373-sec-a3aeb08db84234e5,in common,共通した,have O in commonで「Oを共通に持つ」。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+284,482,grammar-idiom-b2f3d512ff46c20dc81f,cv-curated-v373-sec-a3aeb08db84234e5,in any case,いずれにしても,at any rateは「少なくとも確かな点」を述べることもあり、「いずれにせよ」の意味で重なる。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+285,485,crossover-idiom-d20f644d5c6f6fcd8dca656a,cv-curated-v373-sec-a3aeb08db84234e5,for that matter,そのことなら、ついでに言えば,前の内容が別の関連事項にも当てはまることを付け加える。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+286,491,grammar-idiom-2f600f226520818650e4,cv-curated-v373-sec-9a4fedaf682a8f78,by chance,たまたま,過失を表すby mistakeと区別。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+287,493,crossover-idiom-8e31fed6e13c2ab0bf04ea43,cv-curated-v373-sec-9a4fedaf682a8f78,(at) first hand,直接に・じかに,名詞前はfirst-hand（直接の）。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+288,494,crossover-idiom-746c9493a743fcb974ac4e14,cv-curated-v373-sec-9a4fedaf682a8f78,at second hand,間接的に、人づてに,second-handには「中古の」の意味もある。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
+289,499,grammar-idiom-f920474c5437b81de002,cv-curated-v373-sec-9a4fedaf682a8f78,at all costs,どんな犠牲を払っても・是非とも,costsは複数形。,,blank,見出し・既存意味・類義語で学習可能 または優先度の低い派生用法／補足,,,False
