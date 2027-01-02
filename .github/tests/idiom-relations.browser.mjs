@@ -78,6 +78,21 @@ try {
   assert.equal(r.rels,5);assert.ok(r.labels.every(x=>x[1]));assert.ok(r.curatedVisible&&r.noOverflow);
   assert.equal(r.rawSynVisible,mode==="screen");assert.deepEqual(r.links,[["opp","(熟 2)"],["rep","(熟 1)"]]);
  }
+ // A printed grammar marker's numeric suffix is half-size at the same
+ // baseline, never a subscript, and applies only to the printed heading.
+ const slotItem={key:"slot-test",no:"1",phrase:"would rather V1 (than V2)",meanings:[{meaning:"V2するよりV1したい"}],notes:"V1・V2の注意"};
+ const slotPrint=renderIdiomEntry(slotItem,"https://vocab.lrnr.jp",{compactPrintHeading:true});
+ const slotRead=renderIdiomEntry(slotItem,"https://vocab.lrnr.jp");
+ await page.setContent(`<html><head><style>${css}</style></head><body><main id="idiomList" class="word-list idiom-list print-idioms-compact"><div class="cv-idiom-print-columns">${slotPrint}</div></main></body></html>`);
+ await page.emulateMedia({media:"print"});
+ const slots=await page.evaluate(()=>[...document.querySelectorAll(".cv-idiom-indexed-slot")].map(pair=>{
+  const v=pair.firstElementChild,n=pair.lastElementChild;
+  const vs=getComputedStyle(v),ns=getComputedStyle(n);
+  return {text:pair.textContent,ratio:parseFloat(ns.fontSize)/parseFloat(vs.fontSize),vertical:ns.verticalAlign,wrap:getComputedStyle(pair).whiteSpace};
+ }));
+ assert.deepEqual(slots.map(s=>s.text),["V1","V2"]);
+ assert.ok(slots.every(s=>Math.abs(s.ratio-.5)<.00001&&s.vertical==="baseline"&&s.wrap==="nowrap"));
+ assert.ok(!slotRead.includes("cv-idiom-slot-index"));
  await page.close();
 } finally {await browser.close()}
 console.log("Typed idiom relations, independent priority, archive label and print SVG badges passed.");

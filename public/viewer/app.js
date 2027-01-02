@@ -1107,9 +1107,10 @@ function renderLabeledIdiomEntries(section) {
     const key = label?.key || null;
     const heading = key && key !== previous ? `<div class="label-divider" role="heading" aria-level="5">${hierarchyIcon("label")}<span class="label-title">${escapeHtml(label.name)}</span></div>` : '';
     previous = key;
+    const compactCrossoverPrint = PRINT_BOOK_MODE && state.currentListId === CROSSOVER_LIST_ID &&
+      ["idioms", "all", "all-paged"].includes(PRINT_PART);
     return heading + renderIdiomEntry(item, VIEWER_API_BASE, {resolve:resolveRef, renderNotes:state.renderNotesMarkup,
-      compactPrintHeading: PRINT_BOOK_MODE && state.currentListId === CROSSOVER_LIST_ID &&
-        ["idioms", "all", "all-paged"].includes(PRINT_PART)});
+      compactPrintHeading:compactCrossoverPrint, compactPrintMemo:compactCrossoverPrint});
   }).join('');
 }
 
