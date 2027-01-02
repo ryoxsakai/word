@@ -89,3 +89,34 @@ for (const [group, count, first, last] of [['four', 120, 20, 25], ['five', 180, 
   }
   console.log(`Group ${group}: all ${count} primary-stress spans and HTML outputs passed`);
 }
+
+// 2027-01-02: four previously unaligned readings. Only a verified exact
+// pronunciation may enable the reviewed exception. Other readings retain
+// the ordinary conservative alignment / fallback behavior.
+const { inferStressedSpellingRange: infer } = await import(
+  'data:text/javascript;base64,' + fs.readFileSync(new URL('../../public/shared/spelling-stress.js', import.meta.url)).toString('base64')
+);
+const { renderWordEntry } = await import('../../public/viewer/word-entry.js');
+const noRef = () => ({ found: false });
+const context = { resolveRef: noRef, resolveHeadwordRef: noRef, renderNotesMarkup: escape, origin: 'https://vocab.lrnr.jp', listId: 'crossover-v3' };
+for (const [word, ipa, start, end] of [
+  ['business', '/ˈbɪznəs/', 1, 2], ['bury', '/ˈberi/', 1, 2],
+  ['DNA', '/ˌdiː.enˈeɪ/', 2, 3], ['RNA', '/ˌɑːr.enˈeɪ/', 2, 3],
+]) {
+  const expected = word.slice(0, start) + '<span class="spelling-stress">' + word.slice(start, end) + '</span>' + word.slice(end);
+  assert.deepEqual(range(word, ipa), [start, end], word);
+  assert.equal(render(word, ipa, escape), expected, word);
+  assert.deepEqual(range(word, '/different/'), infer(word, '/different/'), word + ' reading guard');
+  assert.equal(range(word, ''), null, word + ' missing IPA');
+  const fixture = { id: word.toLowerCase(), spelling: word, pronunciation: ipa, seqNo: '1', senses: [] };
+  // Both normal viewing and printing use the same word-entry HTML.
+  assert.ok(renderWordEntry(fixture, context).includes('<span class="headword">' + expected + '</span>'), word);
+  assert.ok(renderWordEntry(fixture, { ...context, edit: { selected: true } }).includes('<span class="headword" data-edit="spelling">' + expected + '</span>'), word + ' edit');
+}
+assert.equal(render('DNA', '/different/', escape), 'DNA');
+assert.equal(render('RNA', '', escape), 'RNA');
+console.log('Four exact-reading stress exceptions and shared word-entry output passed');
+
+const sharedCss = fs.readFileSync(new URL('../../public/viewer/style.css', import.meta.url), 'utf8');
+assert.match(sharedCss, /\.headword\s+\.spelling-stress\s*\{[^}]*font-variant-ligatures:\s*none\s*;/, 'stress spans must not form a color-losing ligature across the boundary');
+console.log('Shared stress-span ligature isolation CSS passed');

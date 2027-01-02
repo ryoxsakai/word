@@ -27,6 +27,11 @@ const REVIEWED_STRESS_READINGS = [
   ["eyeball", "/ˈaɪ.bɔːl/", [0, 3]],
   ["eyelid", "/ˈaɪ.lɪd/", [0, 3]],
   ["miscarriage", "/ˈmɪsˌkær.ɪdʒ/", [1, 2]],
+  // Reviewed 2027-01-02: irregular written vowels and spoken letter names.
+  ["business", "/ˈbɪznəs/", [1, 2]],
+  ["bury", "/ˈberi/", [1, 2]],
+  ["dna", "/ˌdiː.enˈeɪ/", [2, 3]],
+  ["rna", "/ˌɑːr.enˈeɪ/", [2, 3]],
 ];
 
 // Conservative display-only alignment. Ambiguous spellings keep their normal color.
